@@ -1,0 +1,7 @@
+build/
+*.c4z
+__pycache__/
+.ruff_cache/
+.DS_Store
+# Private notes, captures and Denon's original driver: never tracked.
+local/
