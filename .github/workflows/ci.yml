@@ -19,10 +19,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Install Lua 5.1, luacheck and busted
         run: |
           sudo apt-get update
-          sudo apt-get install -y lua5.1 liblua5.1-0-dev luarocks
+          sudo apt-get install -y lua5.1 liblua5.1-0-dev luarocks python3-lxml
           sudo luarocks --lua-version=5.1 install luacheck 1.2.0-1
           sudo luarocks --lua-version=5.1 install busted 2.2.0-1
           pipx install ruff
