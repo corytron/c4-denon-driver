@@ -1,0 +1,16 @@
+c4-denon-driver: RealAVR for Denon AVR-X2600H, a Control4 driver
+Copyright 2026 Cory Fair
+
+Licensed under the Apache License, Version 2.0; see the LICENSE file.
+
+This driver is an independent, clean-room implementation. How the receiver is
+controlled comes from Denon's publicly published control-protocol sheets and
+from open-source projects, each cited where it is used. No code or text of
+Denon's, D&M Holdings', Sound United's, Snap One's or another project is
+copied into this one.
+
+Denon is a trademark of Sound United, LLC (a Masimo company). The name is used
+only to say which receiver the driver works with. RealAVR is this project's
+own name. Control4, Composer and DriverWorks are trademarks of Snap One, LLC.
+This project is not affiliated with, endorsed by or supported by Denon,
+Sound United, D&M Holdings or Snap One.

@@ -1,0 +1,42 @@
+<devicedata>
+	<copyright>Copyright 2026 Cory Fair. Licensed under the Apache License, Version 2.0 (see LICENSE). Not affiliated with Denon, Sound United or Snap One.</copyright>
+	<creator>corytron (community)</creator>
+	<manufacturer>Denon</manufacturer>
+	<name>RealAVR for Denon AVR-X2600H</name>
+	<model>AVR-X2600H (RealAVR)</model>
+	<created>12/08/2026 12:00 PM</created>
+	<modified>12/08/2026 12:00 PM</modified>
+	<!-- tools/build.sh stamps the git commit count here in the staged copy. -->
+	<version>1</version>
+	<control>lua_gen</control>
+	<controlmethod>ip</controlmethod>
+	<driver>DriverWorks</driver>
+	<composer_categories>
+		<category>Audio/Video</category>
+	</composer_categories>
+	<!-- Stand-in until the v1 contract justifies the minimum (docs/design.md). -->
+	<minimum_os_version>3.3.0</minimum_os_version>
+	<!-- Skeleton: no proxy yet. The v1 contract decides the proxies, which can
+	     never change after the first release. -->
+	<config>
+		<script jit="1" file="driver.lua"></script>
+		<documentation file="www/documentation.html"/>
+		<properties>
+			<property>
+				<name>Driver Version</name>
+				<type>STRING</type>
+				<readonly>true</readonly>
+				<default></default>
+			</property>
+			<property>
+				<name>Debug Mode</name>
+				<type>LIST</type>
+				<items>
+					<item>Off</item>
+					<item>On</item>
+				</items>
+				<default>Off</default>
+			</property>
+		</properties>
+	</config>
+</devicedata>
