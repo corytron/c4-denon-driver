@@ -91,12 +91,25 @@ function M.new(deps, net, hooks, opts)
 		end
 	end
 
+	-- `expected` is one value or a list of allowed values (R37: Bluetooth may echo NET).
+	local function echoes(expected, value)
+		if type(expected) == "table" then
+			for _, v in ipairs(expected) do
+				if v == value then
+					return true
+				end
+			end
+			return false
+		end
+		return value == expected
+	end
+
 	local function on_line(line)
 		local ev = parser.parse(line)
 		local changed, path = state:apply(ev)
 		if path and pending[path] then
 			local p = pending[path]
-			if state:get(path) == p.expected then
+			if echoes(p.expected, state:get(path)) then
 				if p.timer then
 					p.timer:cancel()
 				end
@@ -186,11 +199,17 @@ function M.new(deps, net, hooks, opts)
 	})
 
 	-- A command with no expected echo (a query, a step, a toggle).
+	-- Withdraw a command still waiting in the queue (by its meta.key).
+	function self.drop(_, key)
+		return queue:drop(key)
+	end
+
 	function self.send(_, cmd, meta)
 		queue:push(cmd, meta or { kind = "set" })
 	end
 
-	-- D17: a set that counts only when the receiver echoes `expected` at `path`.
+	-- D17: a set that counts only when the receiver echoes `expected` at `path`. `expected`
+	-- is one value or a table of allowed values; an echo of any of them clears the set.
 	function self.set(_, cmd, meta, path, expected)
 		meta = meta or { kind = "set" }
 		local old = pending[path]

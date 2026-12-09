@@ -2,8 +2,48 @@
 <html><head><meta charset="utf-8"><title>RealAVR for Denon AVR-X2600H</title></head>
 <body>
 <h1>RealAVR for Denon AVR-X2600H</h1>
-<p>A free, open-source Control4 driver for the Denon AVR-X2600H. This build is a
-development skeleton: it does not control the receiver yet.</p>
+<p>A free, open-source Control4 driver for the Denon AVR-X2600H, talking to the receiver over its
+network control port (telnet, TCP 23). This is a pre-release build: the receiver proxy (power, volume,
+mute, inputs) works; the tuner, surround modes and the Programming commands are still to come.</p>
+
+<h2>Before you add it</h2>
+<ul>
+<li>The receiver accepts <b>one</b> network control client. Disconnect any other driver or app that
+holds its telnet port (for example a previous Denon driver's network connection) first; otherwise this
+driver shows <i>Refused: another client may hold the receiver</i>.</li>
+<li>To control the receiver from standby, turn on <i>Network Control</i> (set to <i>Always On</i>) in
+the receiver's network settings.</li>
+</ul>
+
+<h2>Setup</h2>
+<ol>
+<li>Add the driver, then give the <i>Receiver Telnet</i> connection the receiver's address on the
+Connections &gt; Network page.</li>
+<li>Bind the sources to the inputs named as the receiver names its sources (CBL/SAT, DVD, Blu-ray,
+Game, Media Player, AUX1, AUX2, TV Audio, CD, Phono). Bind <i>Main Zone Out</i> and <i>HDMI Monitor
+Out</i> to the room's speakers and display, and <i>Zone 2 Out</i> if Zone 2 is used.</li>
+<li>Bind the driver's own sources: <i>Tuner Out</i> to the <i>Tuner</i> input, <i>HEOS Music Out</i> to
+the <i>HEOS Music</i> input and <i>Bluetooth Out</i> to the <i>Bluetooth</i> input. The driver never
+makes these bindings itself.</li>
+</ol>
+
+<h2>How it behaves</h2>
+<ul>
+<li><b>Power.</b> A room turns a zone on and off (main zone or Zone 2). The proxy's plain ON and OFF
+are ignored, so turning one room off never cuts the other zone. <i>Standby When All Zones Are Off</i>
+(default Off) puts the receiver in standby when the last zone goes off; the receiver's own auto standby
+usually does this anyway. The <i>Receiver Standby</i> action does it at once.</li>
+<li><b>Volume.</b> 0-100 % maps linearly onto the receiver's volume from its minimum up to
+<i>Max Volume (dB)</i> (default 0 dB) or the receiver's own volume limit, whichever is lower. With
+<i>Enforce Max Volume</i> On, a volume set above that by the receiver itself (an app, a Quick Select) is
+brought back once. Up and down steps follow <i>Volume Step Main (dB)</i> and <i>Volume Step Zone 2 (dB)</i>.</li>
+<li><b>Feedback.</b> Everything shown in Control4 comes from what the receiver reports; a command the
+receiver does not confirm within 5 seconds is named in <i>Last Refused</i>.</li>
+<li><b>Connection.</b> The driver reads the receiver at every connect, checks it every 30 seconds when
+nothing else is heard, and reconnects by itself. <i>Connection</i> shows the state; the
+<i>Reconnect</i> action starts over.</li>
+</ul>
+
 <p>Not affiliated with Denon, Sound United or Snap One. Denon is a trademark of
 Sound United, LLC; Control4 is a trademark of Snap One, LLC. Apache License 2.0.</p>
 </body></html>

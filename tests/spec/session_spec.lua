@@ -185,3 +185,147 @@ describe("session connect read details (#12)", function()
 		assert.are.equal("zone2", parser.parse("Z2CVEND").zone)
 	end)
 end)
+
+describe("session:set with a table of allowed echoes (stage2-design 4.1, R37)", function()
+	local fake, rcv, s, refused
+
+	before_each(function()
+		fresh_modules()
+		fake = fake_c4.install({})
+		-- no BT on this receiver's list: SIBT is ignored, so only the NET echo the spec emits answers
+		rcv = fake_receiver.new(fake.clock, {
+			power = "on",
+			inputs = { "CD", "BD", "SAT/CBL", "NET" },
+		})
+		fake:attach_receiver(rcv)
+		local runtime = require("dn.runtime")
+		refused = {}
+		s = require("dn.session").new(fake.deps(), runtime.net(), {
+			on_refused = function(name, _, expected)
+				table.insert(refused, { name = name, expected = expected })
+			end,
+		})
+		rawset(_G, "ReceivedFromNetwork", function(_, _, d)
+			s:data(d)
+		end)
+		rawset(_G, "OnConnectionStatusChanged", function(_, _, st)
+			s:status(st == "ONLINE")
+		end)
+		s:start()
+		fake.clock:advance(15000)
+	end)
+
+	after_each(function()
+		s:stop()
+		rawset(_G, "ReceivedFromNetwork", nil)
+		rawset(_G, "OnConnectionStatusChanged", nil)
+		fake_c4.uninstall(fake)
+	end)
+
+	local function set_bt()
+		s:set("SIBT", { kind = "input", key = "SI0", name = "Input" }, "main.input", { "BT", "NET" })
+	end
+
+	it("clears the pending set on an echo of any allowed value", function()
+		set_bt()
+		fake.clock:advance(200)
+		rcv:emit("SINET")
+		fake.clock:advance(6000)
+		assert.are.same({}, refused)
+		assert.are.equal("NET", s:state():get("main.input"))
+	end)
+
+	it("clears it when the echoed value equals the state already held", function()
+		rcv:front_panel("SINET")
+		fake.clock:advance(500)
+		set_bt()
+		fake.clock:advance(200)
+		rcv:emit("SINET")
+		fake.clock:advance(6000)
+		assert.are.same({}, refused)
+	end)
+
+	it("still refuses when the echo is none of the allowed values", function()
+		set_bt()
+		fake.clock:advance(200)
+		rcv:emit("SICD")
+		fake.clock:advance(6000)
+		assert.are.equal(1, #refused)
+		assert.are.equal("Input", refused[1].name)
+		assert.are.same({ "BT", "NET" }, refused[1].expected)
+	end)
+
+	it("keeps a single expected value working as before", function()
+		s:set("SIBD", { kind = "input", key = "SI0", name = "Input" }, "main.input", "BD")
+		fake.clock:advance(6000)
+		assert.are.same({}, refused)
+		assert.are.equal("BD", s:state():get("main.input"))
+	end)
+end)
+
+describe("driver.lua with the receiver proxy (#15)", function()
+	local fake, rcv
+
+	before_each(function()
+		fresh_modules()
+		package.loaded["dn.avproxy"] = nil
+		package.loaded["dn.volume"] = nil
+		package.loaded["dn.inputs"] = nil
+		fake = fake_c4.install({})
+		rcv = fake_receiver.new(fake.clock, { power = "standby" })
+		fake:attach_receiver(rcv)
+		dofile("src/realavr_x2600h/driver.lua")
+		OnDriverInit()
+		OnDriverLateInit()
+		fake.clock:advance(10000)
+	end)
+
+	after_each(function()
+		OnDriverDestroyed()
+		fake_c4.uninstall(fake)
+	end)
+
+	it("turns the main zone on and selects the input a room asks for", function()
+		ReceivedFromProxy(5001, "CONNECT_OUTPUT", { OUTPUT = "4000" })
+		ReceivedFromProxy(5001, "SET_INPUT", { INPUT = "1004", OUTPUT = "4000" })
+		fake.clock:advance(10000)
+		local sent = {}
+		for _, e in ipairs(rcv:log()) do
+			if e.dir == "rx" then
+				sent[e.line] = true
+			end
+		end
+		assert.is_true(sent.ZMON)
+		assert.is_true(sent.SIGAME)
+		local io = false
+		for _, p in ipairs(fake.proxy) do
+			if p.command == "INPUT_OUTPUT_CHANGED" and tostring(p.params.INPUT) == "1004" then
+				io = true
+			end
+		end
+		assert.is_true(io)
+	end)
+
+	it("ignores the proxy's plain OFF (D24)", function()
+		ReceivedFromProxy(5001, "CONNECT_OUTPUT", { OUTPUT = "4000" })
+		fake.clock:advance(10000)
+		local before = #rcv:log()
+		ReceivedFromProxy(5001, "OFF", {})
+		fake.clock:advance(2000)
+		for i = before + 1, #rcv:log() do
+			assert.are_not.equal("ZMOFF", rcv:log()[i].line)
+		end
+	end)
+
+	it("runs the Receiver Standby action", function()
+		ExecuteCommand("LUA_ACTION", { ACTION = "Receiver Standby" })
+		fake.clock:advance(2000)
+		local found = false
+		for _, e in ipairs(rcv:log()) do
+			if e.dir == "rx" and e.line == "PWSTANDBY" then
+				found = true
+			end
+		end
+		assert.is_true(found)
+	end)
+end)

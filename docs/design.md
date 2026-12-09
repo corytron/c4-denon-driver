@@ -156,7 +156,7 @@ Composer cannot update Denon's driver in place to this one. One Windows-session 
 1. Add RealAVR beside Denon's driver.
 2. Disconnect Denon's driver from the network binding first (one telnet client, K2).
 3. Rebind the connections, room endpoints and video path to RealAVR.
-4. Re-point programming that names Denon's device, listing each script for the owner.
+4. Re-point programming that names Denon's device, listing each script for the owner. Every "set volume to N %" (programming, scenes, room presets) changes meaning: the stock driver reads N as the receiver's `MV` number (80 % = 0 dB), while RealAVR maps 0-100 % up to the cap (D4). Convert each to `round(N × 100 / 80)` for a 0 dB cap (anything above 80 becomes 100), and list them for the owner.
 5. Keep Denon's driver, unbound, until RealAVR passes the acceptance list. Then the owner removes it.
 
 ## 10. Simulation (D12)

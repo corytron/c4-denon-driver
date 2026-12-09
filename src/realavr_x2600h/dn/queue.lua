@@ -108,6 +108,17 @@ function Queue:push(cmd, meta)
 	self:_pump()
 end
 
+-- Drop the waiting entry with this meta.key, if any (#15 review: a re-on cancels a waiting standby).
+function Queue:drop(key)
+	for i, entry in ipairs(self.entries) do
+		if entry.meta.key == key then
+			table.remove(self.entries, i)
+			return true
+		end
+	end
+	return false
+end
+
 -- Drop every waiting entry (link loss). The spacing already owed stays.
 function Queue:clear()
 	self.entries = {}
