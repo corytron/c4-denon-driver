@@ -71,13 +71,27 @@ function M.new(deps, net, hooks, opts)
 		end
 	end
 
+	local function arm_echo(path, entry)
+		entry.timer = deps.after(M.ECHO_TIMEOUT_MS, function()
+			if pending[path] == entry then
+				pending[path] = nil
+				deps.log.debug("no echo for " .. entry.name)
+				if hooks.on_refused then
+					hooks.on_refused(entry.name, path, entry.expected)
+				end
+			end
+		end)
+	end
+
 	local function on_line(line)
 		local ev = parser.parse(line)
 		local changed, path = state:apply(ev)
 		if path and pending[path] then
 			local p = pending[path]
 			if state:get(path) == p.expected then
-				p.timer:cancel()
+				if p.timer then
+					p.timer:cancel()
+				end
 				pending[path] = nil
 			end
 		end
@@ -110,11 +124,8 @@ function M.new(deps, net, hooks, opts)
 	local function on_connected()
 		silent = true
 		saw_cvend = false
-		probe_timer = deps.after(M.PROBE_TIMEOUT_MS, function()
-			probe_timer = nil
-			deps.log.debug("connect read timed out")
-			end_probe()
-		end)
+		-- The 5 s guard starts when the last query goes out (see the send path), so a
+		-- slow Command Spacing never ends the silent read early.
 		for _, q in ipairs(M.PROBE) do
 			queue:push(q, { key = "probe:" .. q, kind = "query" })
 		end
@@ -128,6 +139,20 @@ function M.new(deps, net, hooks, opts)
 	queue = queue_mod.new(deps, {
 		send = function(data)
 			link:send(data)
+			local line = data:gsub("\r$", "")
+			if silent and not probe_timer and line == M.PROBE[#M.PROBE] then
+				probe_timer = deps.after(M.PROBE_TIMEOUT_MS, function()
+					probe_timer = nil
+					deps.log.debug("connect read timed out")
+					end_probe()
+				end)
+			end
+			-- D17: the echo deadline runs from the moment the set is written.
+			for path, p in pairs(pending) do
+				if p.cmd == line and not p.timer then
+					arm_echo(path, p)
+				end
+			end
 		end,
 		can_send = function()
 			return link:state() == "connected"
@@ -146,20 +171,10 @@ function M.new(deps, net, hooks, opts)
 	function self.set(_, cmd, meta, path, expected)
 		meta = meta or { kind = "set" }
 		local old = pending[path]
-		if old then
+		if old and old.timer then
 			old.timer:cancel()
 		end
-		local entry = { expected = expected, name = meta.name or cmd }
-		entry.timer = deps.after(M.ECHO_TIMEOUT_MS, function()
-			if pending[path] == entry then
-				pending[path] = nil
-				deps.log.debug("no echo for " .. entry.name)
-				if hooks.on_refused then
-					hooks.on_refused(entry.name, path, expected)
-				end
-			end
-		end)
-		pending[path] = entry
+		pending[path] = { expected = expected, name = meta.name or cmd, cmd = cmd }
 		queue:push(cmd, meta)
 	end
 

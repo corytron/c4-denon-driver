@@ -68,8 +68,15 @@ end
 
 -- 32_serial_network_device/_28-OnNetworkBindingChanged.md: an address was set or removed.
 function OnNetworkBindingChanged(idBinding, bIsBound)
-	if idBinding == runtime.BINDING and bIsBound then
+	if idBinding ~= runtime.BINDING then
+		return
+	end
+	if bIsBound then
 		start_session()
+	elseif session then
+		session:stop()
+		session = nil
+		C4:UpdateProperty("Connection", "Not connected")
 	end
 end
 

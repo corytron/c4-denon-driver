@@ -111,3 +111,60 @@ describe("session through driver.lua", function()
 		end
 	end)
 end)
+
+describe("session timing with a slow Command Spacing (review of #10)", function()
+	local fake, rcv, s, changes, refused
+
+	before_each(function()
+		fresh_modules()
+		fake = fake_c4.install({})
+		rcv = fake_receiver.new(fake.clock, { power = "on" })
+		fake:attach_receiver(rcv)
+		local runtime = require("dn.runtime")
+		changes, refused = {}, {}
+		s = require("dn.session").new(runtime.deps(), runtime.net(), {
+			on_change = function(path)
+				table.insert(changes, path)
+			end,
+			on_refused = function(name)
+				table.insert(refused, name)
+			end,
+		}, { spacing_ms = 500 })
+		rawset(_G, "ReceivedFromNetwork", function(_, _, d)
+			s:data(d)
+		end)
+		rawset(_G, "OnConnectionStatusChanged", function(_, _, st)
+			s:status(st == "ONLINE")
+		end)
+		s:start()
+	end)
+
+	after_each(function()
+		s:stop()
+		rawset(_G, "ReceivedFromNetwork", nil)
+		rawset(_G, "OnConnectionStatusChanged", nil)
+		fake_c4.uninstall(fake)
+	end)
+
+	it("keeps the whole connect read silent", function()
+		fake.clock:advance(40000)
+		assert.is_false(s:silent())
+		assert.are.same({}, changes)
+	end)
+
+	it("starts the echo deadline when the set is written, not when it is queued", function()
+		fake.clock:advance(1500)
+		s:set("MV33", { kind = "volume", key = "MV", name = "Volume" }, "main.volume", 33)
+		fake.clock:advance(40000)
+		assert.are.same({}, refused)
+		assert.are.equal(33, s:state():get("main.volume"))
+	end)
+
+	it("still reports a set the receiver never echoes", function()
+		fake.clock:advance(40000)
+		rcv:set_greyed("BAS", true)
+		s:set("PSBAS 52", { kind = "set", key = "PSBAS", name = "Bass" }, "settings.BAS", 1)
+		fake.clock:advance(6000)
+		assert.are.same({ "Bass" }, refused)
+	end)
+end)

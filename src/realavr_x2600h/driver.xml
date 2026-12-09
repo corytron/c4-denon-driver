@@ -36,7 +36,6 @@
 							<auto_connect>False</auto_connect>
 							<monitor_connection>False</monitor_connection>
 							<keep_connection>False</keep_connection>
-							<keep_alive>True</keep_alive>
 						</port>
 					</ports>
 				</class>
