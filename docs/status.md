@@ -4,5 +4,5 @@
 
 - Board: GitHub project 7 "Denon AVR driver".
 - #1 project start: research done (differential, behaviour spec, protocol inventory); skeleton driver and CI.
-- #2 v1 contract: [`design.md`](design.md) (draft), edge cases, owner questions.
+- #2 v1 contract: [`design.md`](design.md), with 87 edge cases on both sides; two owner questions in #4.
 - Before any hardware test: the read-only probe of #3. Then a test install beside Denon's driver, with Denon's driver disconnected (one telnet client at a time). Then the cut-over in Composer.
