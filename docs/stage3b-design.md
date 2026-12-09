@@ -1,6 +1,6 @@
 # Stage 3b contract: finding the receiver and knowing it is the same one (#21)
 
-Status: **built**, 2026-12-09, branch `feature/stage3b-21`. It implements [`design.md`](design.md) D2 (address), D15 and D18, and settles D9. Conventions as in [`stage3-design.md`](stage3-design.md). Built inline by the coordinator (small, closely coupled pieces).
+Status: **built**, 2026-12-09 (review fixes of #24 folded in), branch `feature/stage3b-21`. It implements [`design.md`](design.md) D2 (address), D15 and D18, and settles D9. Conventions as in [`stage3-design.md`](stage3-design.md). Built inline by the coordinator (small, closely coupled pieces).
 
 ## 1. The address comes from SDDP (D2)
 
@@ -11,14 +11,14 @@ Status: **built**, 2026-12-09, branch `feature/stage3b-21`. It implements [`desi
 - `<identify_text>` (in `<config>`) tells the dealer how to make the receiver identify itself. The front-panel combination is a hardware fact: hold DIMMER and ZONE2 ON/OFF together for 3 seconds. The wording is ours.
 - **No "IP Address" property.** The first design offered it as an override. Composer's Network tab already accepts a typed address for a house without SDDP, and a second place to set the address could disagree with the first. design.md D2 is updated.
 - **Reconnect when the receiver comes back.**
-  - The driver registers for the system event `OnSDDPDeviceStatus` (API `7_event/_5.5`).
-  - On any such event while the link is `lost` or `refused`, it reconnects at once (`session:retry_now()`) instead of waiting out the backoff.
-  - The event's data format is not documented beyond "uuid and online", so the driver does not parse it: a needless retry costs one connect attempt.
+  - The driver registers for the system event `OnSDDPDeviceStatus` (API `7_event/_5.5`) for device 0, the documented "all devices" (`7_event/_1`). Filtering by its own device id is not documented.
+  - On any such event while the link is `lost` or `refused`, it reconnects at once (`session:retry_now()`) instead of waiting out the backoff. It does this at most once every 10 s.
+  - The event's data format is not documented beyond "uuid and online", so the driver does not parse it: another device's event costs at most one connect attempt.
   - Otherwise the backoff (5-60 s) already follows a changed address, because every connect uses the binding's current address.
 
 ## 2. Identity (D15)
 
-- **Read:** `VIALL2?` joins the probe, before `CV?`. The stock driver uses this query for model, serial and firmware. Its reply lines and what they become:
+- **Read:** `VIALL2?` is the first query of the probe. The stock driver uses this query for model, serial and firmware. Its reply lines and what they become:
 
   | Line | Event | State |
   |---|---|---|
@@ -27,6 +27,7 @@ Status: **built**, 2026-12-09, branch `feature/stage3b-21`. It implements [`desi
   | `VIALL2<model>` (no colon, not `S/N.`) | `{kind="info", key="model", value=<model>}` | `info.model` |
 
   A reply the parser cannot place stays `other`. Hardware check 14 reads it once.
+- **Routing:** identity lines go to the session's own `on_identity` hook, both in the silent read and after it, and never to `on_change`, whose debug log would carry the serial. `state.info` is cleared at every connect, so only this connection's answer counts.
 - **`dn.identity`**: `identity.new(deps, store, show)`.
   - `store` is `{get(name), set(name, value)}` over `C4:PersistGetValue`/`PersistSetValue` (API `26.5_persistence`).
   - `show(status, model, serial, firmware)` updates the read-only properties.
@@ -37,7 +38,11 @@ Status: **built**, 2026-12-09, branch `feature/stage3b-21`. It implements [`desi
   - A serial that differs: status `"Receiver changed: run Confirm New Receiver"`, and the driver **controls nothing** until the action. It still reads the receiver and shows its state; proxy commands and Programming commands are refused and logged. This covers R38 and R42.
   - **Confirm New Receiver** stores the current serial and unblocks.
   - A model that does not contain `X2600H` gets the status `"<model>: tested on the AVR-X2600H only"` and keeps working (R39).
-  - No reply to `VIALL2?` never blocks. The status stays `"Not read yet"`.
+  - **While a serial is stored, control waits for this connection's serial.** This covers the time from driver start, and from every change of the link, until `VIALL2?` is answered. `VIALL2?` goes first, so the wait is about one command spacing.
+    - Commands in that window are refused, not held (#24 review). That includes commands that arrive while the link is down.
+    - Identity runs first in `on_probe_done`, so the power-on sets avproxy holds are not released to an unchecked receiver.
+  - No reply to `VIALL2?` never blocks: a connect read that ends without one opens the gate. The status stays `"Not read yet"` until a serial is read.
+  - Allowed while blocked: the Max Volume enforcement (`avproxy` `_enforce`), which only lowers the volume to the cap. It is protective, so it is not gated.
   - The serial is never written to the log. It is shown only in the Composer property, behaviour spec C5.
 - **Properties** (read-only): Receiver Identity (the status), Model, Serial Number, Firmware (the `MAIN` version).
 - **Actions:**
@@ -57,7 +62,7 @@ Neither the protocol inventory nor the probe has a telnet command to read or set
 - `dn/link.lua`: `Link:retry_now()`. When the link is `lost` or `refused`, it cancels the reconnect timer, resets the backoff and connects.
 - `dn/session.lua`: `retry_now()`, `refresh()`, and `VIALL2?` in `PROBE`.
 - `dn/parser.lua`, `dn/state.lua`: the `info` rows.
-- `dn/identity.lua`: new.
+- `dn/identity.lua`: new (`on_link`, `on_change`, `on_probe_done`, `blocked`, `why`, `confirm`).
 - `dn/runtime.lua`: `store()`.
 - `driver.lua`:
   - the identity, its properties and the gate on `ReceivedFromProxy` and `ExecuteCommand`;

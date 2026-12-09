@@ -7,6 +7,8 @@ local M = {}
 
 -- D16: the connect-time read, in order. CV? goes last so that CVEND closes it.
 M.PROBE = {
+	-- stage 3b (#21): model, serial, firmware first, so the identity gate opens within one spacing
+	"VIALL2?",
 	"PW?", "ZM?", "Z2?", "SI?", "MV?", "MU?", "MS?", "MSQUICK ?",
 	"PSTONE CTRL ?", "PSBAS ?", "PSTRE ?", "PSMULTEQ: ?", "PSDYNEQ ?", "PSREFLEV ?",
 	"PSDYNVOL ?", "PSLOM ?", "PSCINEMA EQ. ?", "PSDRC ?", "PSRSTR ?", "PSGEQ ?",
@@ -16,8 +18,6 @@ M.PROBE = {
 	-- stage 3 (#20, stage3-design 1)
 	"PSCLV ?", "PSNEURAL ?", "PSRSZ ?", "PSSPV ?", "PSCES ?", "PSFRONT?", "BTTX ?",
 	"VSMONI ?", "VSAUDIO ?", "VSVPM ?", "PV?", "Z2QUICK ?", "TMAN?", "TFAN?", "TPAN?",
-	-- stage 3b (#21): model, serial, firmware
-	"VIALL2?",
 	"CV?",
 }
 
@@ -121,7 +121,13 @@ function M.new(deps, net, hooks, opts)
 				pending[path] = nil
 			end
 		end
-		if changed and not silent and hooks.on_change then
+		-- Stage 3b: identity lines go to their own hook, silent read or not, and never to on_change
+		-- (whose debug log would carry the serial).
+		if ev.kind == "info" then
+			if hooks.on_identity then
+				hooks.on_identity(path, state:get(path))
+			end
+		elseif changed and not silent and hooks.on_change then
 			hooks.on_change(path, state:get(path), ev)
 		end
 		-- The receiver came out of standby, during the connect read or after it: read
@@ -153,6 +159,7 @@ function M.new(deps, net, hooks, opts)
 	end
 
 	local function on_connected()
+		state.info = {} -- this connection's identity only (stage3b-design 2)
 		silent = true
 		saw_cvend = false
 		reread_after_timeout = false

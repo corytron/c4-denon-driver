@@ -1,6 +1,8 @@
 -- RealAVR: which receiver this is (D15). Copyright 2026 Cory Fair. Apache-2.0.
 -- Contract: docs/stage3b-design.md section 2. The first serial read claims the receiver; a different
--- serial later blocks control until Confirm New Receiver. The serial is never logged.
+-- serial later blocks control until Confirm New Receiver. While a serial is stored, control also waits
+-- from every link change until this connection's serial is read (or the read ends without one).
+-- The serial is never logged.
 
 local M = {}
 
@@ -23,6 +25,7 @@ function M.new(deps, store, show)
 		serial = nil,
 		firmware = nil,
 		mismatch = false,
+		verified = false, -- this connection's serial was read, or its read ended without one
 	}, Identity)
 end
 
@@ -62,12 +65,18 @@ function Identity:_check_serial()
 	end
 end
 
--- From the session's on_change: info.model, info.serial, info.fw_MAIN.
+-- The link left or entered "connected": the next connection must show its serial again.
+function Identity:on_link(_state)
+	self.verified = false
+end
+
+-- From the session's on_identity hook (silent read or not): info.model, info.serial, info.fw_MAIN.
 function Identity:on_change(path, value)
 	if path == "info.model" then
 		self.model = value
 	elseif path == "info.serial" then
 		self.serial = value
+		self.verified = true
 		self:_check_serial()
 	elseif path == "info.fw_MAIN" then
 		self.firmware = value
@@ -77,21 +86,29 @@ function Identity:on_change(path, value)
 	self:_show()
 end
 
--- After the silent first read (it reports no changes): take what it found. `state` has get(path).
-function Identity:on_probe_done(state)
-	self.model = state:get("info.model") or self.model
-	self.firmware = state:get("info.fw_MAIN") or self.firmware
-	local serial = state:get("info.serial")
-	if serial then
-		self.serial = serial
-		self:_check_serial()
-	end
-	self:_show()
+-- The connect read ended. No serial in it never blocks (stage3b-design 2): open the gate.
+function Identity:on_probe_done()
+	self.verified = true
 end
 
 -- True while a different receiver answers and nobody has confirmed it.
 function Identity:blocked()
-	return self.mismatch
+	if self.mismatch then
+		return true
+	end
+	if self.verified then
+		return false
+	end
+	local stored = self.store.get(KEY)
+	return stored ~= nil and stored ~= ""
+end
+
+-- Why blocked() refuses, for the log.
+function Identity:why()
+	if self.mismatch then
+		return M.CHANGED
+	end
+	return "the receiver's serial is not read yet on this connection"
 end
 
 -- The Confirm New Receiver action. Returns false when no serial has been read yet.

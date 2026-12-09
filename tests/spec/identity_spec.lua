@@ -102,19 +102,22 @@ describe("dn.identity", function()
 		end
 	end)
 
-	it("takes the silent first read at probe end", function()
+	it("waits for this connection's serial while one is stored (#24 review)", function()
 		stored.receiver_serial = "DNTEST0000001"
-		local vals = { ["info.model"] = "AVR-X2600H", ["info.serial"] = "DNTEST0000002", ["info.fw_MAIN"] = "1.0" }
-		id:on_probe_done({
-			get = function(_, p)
-				return vals[p]
-			end,
-		})
+		assert.is_true(id:blocked()) -- driver start
+		id:on_change("info.serial", "DNTEST0000001")
+		assert.is_false(id:blocked())
+		id:on_link("lost")
 		assert.is_true(id:blocked())
-		assert.are.same(
-			{ status = identity.CHANGED, model = "AVR-X2600H", serial = "DNTEST0000002", firmware = "1.0" },
-			shown
-		)
+		id:on_link("connected")
+		assert.is_true(id:blocked())
+		id:on_probe_done() -- a read with no serial never blocks
+		assert.is_false(id:blocked())
+	end)
+
+	it("does not wait when no serial is stored yet", function()
+		id:on_link("connected")
+		assert.is_false(id:blocked())
 	end)
 
 	it("ignores other paths", function()

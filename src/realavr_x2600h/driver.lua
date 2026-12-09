@@ -21,7 +21,7 @@ local identity -- also for the whole life (stage3b-design 2)
 -- Stage 3b (#21): while a different receiver answers, the driver reads but controls nothing.
 local function blocked(what)
 	if identity and identity:blocked() then
-		log.info("refused " .. tostring(what) .. ": " .. identity_mod.CHANGED)
+		log.info("refused " .. tostring(what) .. ": " .. identity:why())
 		return true
 	end
 	return false
@@ -105,16 +105,21 @@ local function start_session()
 	hooks.on_connection = function(label, state)
 		C4:UpdateProperty("Connection", label)
 		log.info("connection: " .. label)
+		if identity then
+			identity:on_link(state)
+		end
 		proxy:on_connection(state)
+	end
+	hooks.on_identity = function(path, value)
+		if identity then
+			identity:on_change(path, value)
+		end
 	end
 	hooks.on_change = function(path, value)
 		log.debug("state " .. tostring(path) .. " = " .. tostring(value))
 		proxy:on_change(path, value)
 		snd:on_change(path, value)
 		tun:on_change(path, value)
-		if identity then
-			identity:on_change(path, value)
-		end
 		if programming then
 			programming:on_change(path, value)
 		end
@@ -123,12 +128,13 @@ local function start_session()
 		C4:UpdateProperty("Last Refused", name .. " at " .. os.date("%Y-%m-%d %H:%M:%S"))
 	end
 	hooks.on_probe_done = function()
+		-- identity first: the held power-on sets below must not reach a different receiver (#24 review)
+		if identity then
+			identity:on_probe_done()
+		end
 		proxy:on_probe_done()
 		snd:on_probe_done()
 		tun:on_probe_done()
-		if identity and session then
-			identity:on_probe_done(session:state())
-		end
 		if programming then
 			programming:on_probe_done()
 		end
@@ -148,15 +154,27 @@ function OnDriverInit()
 		C4:UpdateProperty("Serial Number", serial)
 		C4:UpdateProperty("Firmware", firmware)
 	end)
-	-- API 7_event/_5.5-RegisterSystemEvent.md, event 78 OnSDDPDeviceStatus: the receiver came or went on SDDP.
+	-- API 7_event/_5.5-RegisterSystemEvent.md, event 78 OnSDDPDeviceStatus: a device came or went on SDDP.
+	-- Device 0 is the documented "all devices" (7_event/_1-RegisteringforSystemEvents.md); a stranger's event
+	-- costs at most one connect attempt per SDDP_RETRY_MS, and only while the link is down.
 	local ev = (C4SystemEvents and C4SystemEvents["OnSDDPDeviceStatus"]) or 78
-	C4:RegisterSystemEvent(ev, C4:GetDeviceID())
+	C4:RegisterSystemEvent(ev, 0)
 end
 
 -- API 7_event/_4.2-OnSystemEvent.md. Only OnSDDPDeviceStatus is registered; its data is not parsed
 -- (stage3b-design 1): a lost or refused link simply tries again now.
+local SDDP_RETRY_MS = 10000
+local last_sddp_retry
 function OnSystemEvent(_data)
-	if session and session:retry_now() then
+	if not session then
+		return
+	end
+	local now = C4:GetTime()
+	if last_sddp_retry and now - last_sddp_retry < SDDP_RETRY_MS then
+		return
+	end
+	if session:retry_now() then
+		last_sddp_retry = now
 		log.info("SDDP status changed: reconnecting now")
 	end
 end
