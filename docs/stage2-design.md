@@ -51,13 +51,13 @@ Pure functions; no deps.
 | Function | Meaning |
 |---|---|
 | `cap_half(max_db, mvmax)` | The effective maximum in half-steps (D14): `min((max_db + 80) * 2, mvmax * 2)`, then clamped to 0…196. `max_db` is the property (default 0). `mvmax` is the receiver's `volume_max` in receiver units, or nil when unknown (then only the property limits). |
-| `level_to_half(level, cap)` | `math.floor(level * cap / 100 + 0.5)`, with level clamped to 0…100 |
-| `half_to_level(half, cap)` | `math.floor(half * 100 / cap + 0.5)`, clamped to 0…100; `cap == 0` → 0 |
+| `level_to_half(level, cap)` | The stock driver's scale (#18): `min(round(level) * 2, cap)`, with level clamped to 0…98 (level N is `MV` N) |
+| `half_to_level(half, cap)` | `floor(half / 2)` (the whole-dB `MV` number), 98 and above → 100; `cap` is not used |
 | `to_half(mv)` / `from_half(half)` | receiver units ↔ half-steps (`45.5` ↔ `91`) |
 | `text(half)` | `MV` argument: even → `%02d` of half/2; odd → `%03d` of (half−1)/2×10+5 (`91` → `455`) |
 | `step(half, step_db, dir, cap)` | `half + dir * step_db * 2`, clamped to 0…cap |
 
-Round trip: `half_to_level(level_to_half(L, cap), cap) == L` for every L when `cap ≥ 100`. The spec proves it for every cap 100…196.
+Round trip: `half_to_level(level_to_half(L, cap), cap)` is `min(L, 98, floor(cap / 2))`, with 98 shown as 100. The spec proves it for every cap 0…196.
 
 ## 3. `dn.inputs` (agent A)
 
@@ -140,7 +140,7 @@ Every timer is created through `deps.after`. Nothing acts while the link is not 
   - Zone 2 volume goes out in whole dB only (`Z2<nn>`, inventory §5).
   - A `DISCONNECT_OUTPUT` of the video output (2000) does not switch zone power: only 4000/4001 do.
   - A ramp whose STOP never arrives ends after 10 s.
-- **Known limit.** With Max Volume at −30 dB or lower (a cap of 100 half-steps or fewer), several levels share one receiver step. The slider can then rest one level off what was asked.
+- **#18.** `refresh()` re-clamps the last volume queued (`asked`), not the target: the echo of an earlier identical write clears the target while a repeat still waits (avrsim, one over_cap in 10⁶).
 
 ## 5. Properties and actions (coordinator, driver.xml)
 
@@ -172,7 +172,7 @@ This comparison follows the rule that the stock driver is consulted every time. 
 
 | Area | Stock driver | RealAVR | Decision |
 |---|---|---|---|
-| Volume scale | Level is the receiver's `MV` number one to one (whole dB only): 80 % = 0 dB, 100 % = +18 dB. The half-dB digit is dropped. | 0-100 % onto `MV` 0 up to the cap (default 0 dB), in half-dB steps (D4) | **Departure** (owner, 2026-12-08). **Migration impact:** a programming or scene "set volume to N" means a different loudness after the cut-over. D11 step 4 lists each one and converts it (§9 of `design.md`). |
+| Volume scale | Level is the receiver's `MV` number one to one (whole dB only): 80 % = 0 dB, 100 % = +18 dB. The half-dB digit is dropped. | The same scale (owner, 2026-12-09, #18), with Max Volume (default 0 dB) bounding what is sent | **Same**, plus the cap. Programming keeps its meaning at the cut-over; a level above 80 now stops at the default 0 dB cap. |
 | Volume pulses and ramps | The receiver's own `MVUP`/`MVDOWN` (0.5 dB a step) | Absolute steps of the "Volume Step" property (default 1 dB) from the last target | Departure (D4): an absolute step coalesces and cannot overshoot the cap |
 | Bluetooth reported as `NET` | Read as Bluetooth when the last selection was Bluetooth | The same (`inputs.resolve`) | Kept |
 | Input after a power-on | When a selection waits on a power-on and the receiver comes up on another input, it selects the asked one again, once | I4: once, within 15 s of our own ON | Kept, with a time bound |

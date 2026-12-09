@@ -43,17 +43,20 @@ describe("dn.volume", function()
 		end)
 	end)
 
-	describe("level_to_half / half_to_level", function()
+	describe("level_to_half / half_to_level (the stock driver's scale, #18)", function()
 		local rows = {
 			-- level, cap, half
 			{ 0, 160, 0 },
+			{ 80, 160, 160 },
 			{ 100, 160, 160 },
-			{ 50, 160, 80 },
+			{ 50, 160, 100 },
 			{ 1, 160, 2 },
-			{ 33, 100, 33 },
-			{ 50, 101, 51 },
+			{ 33, 196, 66 },
+			{ 98, 196, 196 },
+			{ 100, 196, 196 },
+			{ 150, 196, 196 },
+			{ 90, 179, 179 },
 			{ 50, 0, 0 },
-			{ 150, 160, 160 },
 			{ -5, 160, 0 },
 		}
 		for _, r in ipairs(rows) do
@@ -62,26 +65,29 @@ describe("dn.volume", function()
 			end)
 		end
 
-		it("maps half to level with rounding and clamping", function()
+		it("reports the whole-dB MV number, +18 dB as 100", function()
 			assert.are.equal(0, volume.half_to_level(0, 160))
-			assert.are.equal(100, volume.half_to_level(160, 160))
-			assert.are.equal(50, volume.half_to_level(80, 160))
-			assert.are.equal(100, volume.half_to_level(200, 160))
+			assert.are.equal(80, volume.half_to_level(160, 160))
+			assert.are.equal(45, volume.half_to_level(91, 160))
+			assert.are.equal(97, volume.half_to_level(195, 196))
+			assert.are.equal(100, volume.half_to_level(196, 196))
+			assert.are.equal(100, volume.half_to_level(250, 196))
 			assert.are.equal(0, volume.half_to_level(-4, 160))
-			assert.are.equal(1, volume.half_to_level(1, 160))
 		end)
 
-		it("gives 0 for a cap of 0", function()
-			assert.are.equal(0, volume.half_to_level(0, 0))
-			assert.are.equal(0, volume.half_to_level(50, 0))
+		it("does not scale the report by the cap", function()
+			assert.are.equal(25, volume.half_to_level(50, 0))
+			assert.are.equal(25, volume.half_to_level(50, 196))
 		end)
 
-		it("round-trips every level for every cap 100..196", function()
-			for cap = 100, 196 do
+		it("round-trips every level up to the cap, for every cap", function()
+			for cap = 0, 196 do
 				for level = 0, 100 do
 					local half = volume.level_to_half(level, cap)
 					assert.is_true(half >= 0 and half <= cap)
-					assert.are.equal(level, volume.half_to_level(half, cap), ("cap %d level %d"):format(cap, level))
+					local want = math.min(level, 98, math.floor(cap / 2))
+					local back = volume.half_to_level(half, cap)
+					assert.are.equal(want >= 98 and 100 or want, back, ("cap %d level %d"):format(cap, level))
 				end
 			end
 		end)

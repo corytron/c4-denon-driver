@@ -316,6 +316,8 @@ R6, as decided: a level set before `MVMAX` is known maps against the property ca
 - A2 waits for the connect read (C21): a burst the proxy holds by design is released only at `on_probe_done`.
 - A ramp of the room counts as another action for its whole span, for C11 (C22).
 
+**#18 (2026-12-09): the stock driver's volume scale.** `level_to_half`/`half_to_level` changed in the driver and the engine together (level N is `MV` N, capped; the report is the whole-dB number, 98 as 100). Parity: `--parity 20000` identical, `--device-parity 262144` identical. 10⁶ trials: slider_lost 2 027 → 379 (R6 is gone: a level no longer scales with a cap that is not yet known; the rest sit in #14 silent windows, 5 of 5 sampled), state_stale 998, proxy_stale 1 203, standby_other_on 11 (all #14), enforce_rate 7 (by design). The new scale exposed one over_cap: the echo of a first write cleared the target while an identical repeat still waited, so `refresh()` did not see it. `refresh()` now re-clamps the last volume queued (`asked`, engine and driver alike, avproxy spec "R5 (#18)"); over_cap back to 0.
+
 **Also seen, no counter:** a release from the hold timer (R7) read as a ramp step (context *timer*) by B6 and B13; round 5 gave it the context *hold* (C23).
 
 ## 9. Stage 2: the proxy layer (#15)

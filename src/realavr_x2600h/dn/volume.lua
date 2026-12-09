@@ -27,15 +27,20 @@ function M.cap_half(max_db, mvmax)
 	return clamp(cap, 0, MAX_HALF)
 end
 
+-- The stock driver's scale (#18): level N is MV N, so 80 = 0 dB and 98 = +18 dB. A level above 98 sends 98;
+-- the cap (Max Volume, MVMAX) still bounds what is sent.
 function M.level_to_half(level, cap)
-	return round(clamp(level, 0, 100) * cap / 100)
+	return math.min(round(clamp(level, 0, 98)) * 2, cap)
 end
 
-function M.half_to_level(half, cap)
-	if cap <= 0 then
-		return 0
+-- The reported level is the whole-dB MV number (a half-dB is truncated); +18 dB (98) reports as 100, as the
+-- stock driver does. The cap does not scale the report.
+function M.half_to_level(half, _cap)
+	local level = math.floor(clamp(half, 0, MAX_HALF) / 2)
+	if level >= 98 then
+		return 100
 	end
-	return clamp(round(half * 100 / cap), 0, 100)
+	return level
 end
 
 -- Receiver units (45.5) to half-steps (91) and back.
