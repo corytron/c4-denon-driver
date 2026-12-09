@@ -301,7 +301,7 @@ function M.new(clock, opts)
 		},
 		settings = settings,
 		levels = {},
-		tuner = { freq = "087500", am_freq = "000530", fm_freq = "087500",
+		tuner = { freq = "008750", am_freq = "053000", fm_freq = "008750",
 			preset = "OFF", band = "FM", mode = "AUTO", memory = {} },
 	}
 	self.state.channels = self:_levels_for(self.state.main.input)
@@ -947,8 +947,8 @@ function Receiver:_zone2_set(rest)
 end
 
 -- ---------------------------------------------------------------------
--- tuner (INV S10; AM scaling is unverified, so AM frequencies are only
--- stored and echoed as six digits)
+-- tuner (stage3-design 3.1: six digits, `nnnn.nn` with the point removed: FM 010570 =
+-- 105.70 MHz, AM 101000 = 1010 kHz; AM values are >= 050000, FM values <= 010800)
 
 function Receiver:_tuner_event_freq()
 	return "TFAN" .. self.state.tuner.freq
@@ -969,7 +969,7 @@ function Receiver:_tuner_set(line)
 		local freq
 		if arg == "UP" or arg == "DOWN" then
 			local n = tonumber(t.freq)
-			local step = n >= 50000 and 200 or 10
+			local step = n >= 50000 and 1000 or 20
 			n = n + (arg == "UP" and step or -step)
 			if n < 0 then
 				n = 0
@@ -982,9 +982,11 @@ function Receiver:_tuner_set(line)
 		end
 		t.freq = freq
 		if tonumber(freq) >= 50000 then
-			t.fm_freq = freq
-		else
 			t.am_freq = freq
+			t.band = "AM"
+		else
+			t.fm_freq = freq
+			t.band = "FM"
 		end
 		local lines = { "TFAN" .. freq }
 		if t.preset ~= "OFF" then

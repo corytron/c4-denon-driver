@@ -48,4 +48,21 @@ function M.net()
 	}
 end
 
+-- The Programming surface's variables and events (stage3-design 4). API sources (DriverWorks API reference):
+-- 36_variable/_1-AddVariable.md (OnDriverInit only; the read-only flag), _7-SetVariable.md (not in
+-- OnDriverInit), 7_event/_4-FireEventByID.md (events are declared in driver.xml; not in OnDriverInit).
+function M.variables()
+	return {
+		add = function(name, value, kind, read_only)
+			return C4:AddVariable(name, value, kind, read_only and true or false)
+		end,
+		set = function(name, value)
+			C4:SetVariable(name, value)
+		end,
+		fire = function(event_id)
+			C4:FireEventByID(event_id)
+		end,
+	}
+end
+
 return M

@@ -72,6 +72,12 @@ function State:apply(e)
 		local key = e.zone == "zone2" and ("Z2" .. e.key) or e.key
 		return put(self.settings, key, e.value), "settings." .. key
 	elseif kind == "tuner" then
+		if e.key == "freq" and e.band then
+			-- one event sets the frequency and its band (stage3-design 3.1)
+			local f = put(self.tuner, "freq", e.value)
+			local b = put(self.tuner, "band", e.band)
+			return f or b, "tuner.freq"
+		end
 		return put(self.tuner, e.key, e.value), "tuner." .. e.key
 	end
 	return false, nil

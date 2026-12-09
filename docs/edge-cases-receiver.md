@@ -157,3 +157,4 @@ Receiver behaviour for invalid commands is not documented (see §0). Everything 
 10. Turn the unit off at the front panel and note how the connection ends (RST, silence). (R9, R13)
 11. Time from `PWON` (standby, network control on) until the receiver acts on and echoes the next command; and whether it pushes its state (SI, MV, MS, PS…) after power-on by itself. (avrsim boot model, #12)
 12. In a room that watches through the receiver and then listens to an audio source through it: which DISCONNECT_OUTPUT outputs Director sends (video only, or video and audio), and whether Zone 2 accepts a half-dB `Z2<nnn>` volume. (#15 review)
+13. With the tuner on a known FM station and then a known AM station, one `TFAN?` each: confirm the `nnnn.nn` format the stock driver uses (FM 105.70 MHz = `TFAN010570`, AM 1010 kHz = `TFAN101000`), which reverses INV §10. Read-only. (stage 3, #20)

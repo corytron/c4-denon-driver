@@ -37,16 +37,146 @@
 		<has_up_down_volume_control>True</has_up_down_volume_control>
 		<has_discrete_mute_control>True</has_discrete_mute_control>
 		<has_toggle_mute_control>True</has_toggle_mute_control>
-		<has_discrete_bass_control>False</has_discrete_bass_control>
-		<has_discrete_treble_control>False</has_discrete_treble_control>
+		<has_discrete_bass_control>True</has_discrete_bass_control>
+		<has_discrete_treble_control>True</has_discrete_treble_control>
 		<has_discrete_balance_control>False</has_discrete_balance_control>
 		<has_discrete_loudness_control>False</has_discrete_loudness_control>
-		<has_up_down_bass_control>False</has_up_down_bass_control>
-		<has_up_down_treble_control>False</has_up_down_treble_control>
+		<has_up_down_bass_control>True</has_up_down_bass_control>
+		<has_up_down_treble_control>True</has_up_down_treble_control>
 		<has_up_down_balance_control>False</has_up_down_balance_control>
 		<has_audio_signal_sense>False</has_audio_signal_sense>
 		<has_video_signal_sense>False</has_video_signal_sense>
 		<throttled_vol_ms_rate>250</throttled_vol_ms_rate>
+		<!-- stage 3 (#20): surround (D20, docs/stage3-design.md section 2) -->
+		<has_discrete_surround_mode_select>True</has_discrete_surround_mode_select>
+		<has_toad_surround_mode_select>False</has_toad_surround_mode_select>
+		<surround_modes>
+			<!-- surface:surround -->
+			<surround_mode><id>21630</id><name>Movie</name></surround_mode>
+			<surround_mode><id>21631</id><name>Music</name></surround_mode>
+			<surround_mode><id>21632</id><name>Game</name></surround_mode>
+			<surround_mode><id>21618</id><name>Direct</name></surround_mode>
+			<surround_mode><id>21695</id><name>Pure Direct</name></surround_mode>
+			<surround_mode><id>21606</id><name>Stereo</name></surround_mode>
+			<surround_mode><id>21633</id><name>Auto</name></surround_mode>
+			<surround_mode><id>21697</id><name>MCH Stereo</name></surround_mode>
+			<surround_mode><id>21605</id><name>Rock Arena</name></surround_mode>
+			<surround_mode><id>21604</id><name>Jazz Club</name></surround_mode>
+			<surround_mode><id>21609</id><name>Mono Movie</name></surround_mode>
+			<surround_mode><id>21603</id><name>Matrix</name></surround_mode>
+			<surround_mode><id>21607</id><name>Video Game</name></surround_mode>
+			<surround_mode><id>21608</id><name>Virtual</name></surround_mode>
+			<surround_mode><id>21619</id><name>Dolby Digital</name></surround_mode>
+			<surround_mode><id>30001</id><name>DOLBY PRO LOGIC</name></surround_mode>
+			<surround_mode><id>30002</id><name>DOLBY PLII MV</name></surround_mode>
+			<surround_mode><id>30003</id><name>DOLBY PLII MS</name></surround_mode>
+			<surround_mode><id>30004</id><name>DOLBY PLII GM</name></surround_mode>
+			<surround_mode><id>30005</id><name>DOLBY PL2X C</name></surround_mode>
+			<surround_mode><id>30006</id><name>DOLBY PL2X M</name></surround_mode>
+			<surround_mode><id>30007</id><name>DOLBY PL2Z H</name></surround_mode>
+			<surround_mode><id>30008</id><name>DOLBY ATMOS</name></surround_mode>
+			<surround_mode><id>30009</id><name>DOLBY AUDIO-DSUR</name></surround_mode>
+			<surround_mode><id>30010</id><name>DOLBY AUDIO-DD</name></surround_mode>
+			<surround_mode><id>30011</id><name>DOLBY D EX</name></surround_mode>
+			<surround_mode><id>30012</id><name>DOLBY D+PL2X C</name></surround_mode>
+			<surround_mode><id>30013</id><name>DOLBY D+PL2X M</name></surround_mode>
+			<surround_mode><id>30014</id><name>DOLBY D+PL2Z H</name></surround_mode>
+			<surround_mode><id>30015</id><name>DOLBY AUDIO-DD+DSUR</name></surround_mode>
+			<surround_mode><id>30016</id><name>DOLBY D+NEO:X C</name></surround_mode>
+			<surround_mode><id>30017</id><name>DOLBY D+NEO:X M</name></surround_mode>
+			<surround_mode><id>30018</id><name>DOLBY D+NEO:X G</name></surround_mode>
+			<surround_mode><id>30019</id><name>DOLBY AUDIO-DD+NEURAL:X</name></surround_mode>
+			<surround_mode><id>30020</id><name>DOLBY AUDIO-DD+</name></surround_mode>
+			<surround_mode><id>30021</id><name>DOLBY D+ +EX</name></surround_mode>
+			<surround_mode><id>30022</id><name>DOLBY D+ +PL2X C</name></surround_mode>
+			<surround_mode><id>30023</id><name>DOLBY D+ +PL2X M</name></surround_mode>
+			<surround_mode><id>30024</id><name>DOLBY D+ +PL2Z H</name></surround_mode>
+			<surround_mode><id>30025</id><name>DOLBY AUDIO-DD+ +DSUR</name></surround_mode>
+			<surround_mode><id>30026</id><name>DOLBY D+ +NEO:X C</name></surround_mode>
+			<surround_mode><id>30027</id><name>DOLBY D+ +NEO:X M</name></surround_mode>
+			<surround_mode><id>30028</id><name>DOLBY D+ +NEO:X G</name></surround_mode>
+			<surround_mode><id>30029</id><name>DOLBY AUDIO-DD+ +NEURAL:X</name></surround_mode>
+			<surround_mode><id>30030</id><name>DOLBY AUDIO-TRUEHD</name></surround_mode>
+			<surround_mode><id>30031</id><name>DOLBY HD+EX</name></surround_mode>
+			<surround_mode><id>30032</id><name>DOLBY HD+PL2X C</name></surround_mode>
+			<surround_mode><id>30033</id><name>DOLBY HD+PL2X M</name></surround_mode>
+			<surround_mode><id>30034</id><name>DOLBY HD+PL2Z H</name></surround_mode>
+			<surround_mode><id>30035</id><name>DOLBY AUDIO-TRUEHD+DSUR</name></surround_mode>
+			<surround_mode><id>30036</id><name>DOLBY HD+NEO:X C</name></surround_mode>
+			<surround_mode><id>30037</id><name>DOLBY HD+NEO:X M</name></surround_mode>
+			<surround_mode><id>30038</id><name>DOLBY HD+NEO:X G</name></surround_mode>
+			<surround_mode><id>30039</id><name>DOLBY AUDIO-TRUEHD+NEURAL:X</name></surround_mode>
+			<surround_mode><id>30040</id><name>DOLBY SURROUND</name></surround_mode>
+			<surround_mode><id>30041</id><name>DOLBY D+DS</name></surround_mode>
+			<surround_mode><id>30042</id><name>DOLBY D+</name></surround_mode>
+			<surround_mode><id>30043</id><name>DOLBY D+ +DS</name></surround_mode>
+			<surround_mode><id>30044</id><name>DOLBY HD</name></surround_mode>
+			<surround_mode><id>30045</id><name>DOLBY HD+DS</name></surround_mode>
+			<surround_mode><id>21620</id><name>DTS Surround</name></surround_mode>
+			<surround_mode><id>30046</id><name>DTS NEO:6 C</name></surround_mode>
+			<surround_mode><id>30047</id><name>DTS NEO:6 M</name></surround_mode>
+			<surround_mode><id>30048</id><name>DTS NEO:X C</name></surround_mode>
+			<surround_mode><id>30049</id><name>DTS NEO:X M</name></surround_mode>
+			<surround_mode><id>30050</id><name>DTS NEO:X G</name></surround_mode>
+			<surround_mode><id>30051</id><name>NEURAL:X</name></surround_mode>
+			<surround_mode><id>30052</id><name>VIRTUAL:X</name></surround_mode>
+			<surround_mode><id>30053</id><name>DTS ES DSCRT6.1</name></surround_mode>
+			<surround_mode><id>30054</id><name>DTS ES MTRX6.1</name></surround_mode>
+			<surround_mode><id>30055</id><name>DTS+PL2X C</name></surround_mode>
+			<surround_mode><id>30056</id><name>DTS+PL2X M</name></surround_mode>
+			<surround_mode><id>30057</id><name>DTS+PL2Z H</name></surround_mode>
+			<surround_mode><id>30058</id><name>DTS+DSUR</name></surround_mode>
+			<surround_mode><id>30059</id><name>DTS96/24</name></surround_mode>
+			<surround_mode><id>30060</id><name>DTS96 ES MTRX</name></surround_mode>
+			<surround_mode><id>30061</id><name>DTS+NEO:6</name></surround_mode>
+			<surround_mode><id>30062</id><name>DTS+NEO:X C</name></surround_mode>
+			<surround_mode><id>30063</id><name>DTS+NEO:X M</name></surround_mode>
+			<surround_mode><id>30064</id><name>DTS+NEO:X G</name></surround_mode>
+			<surround_mode><id>30065</id><name>DTS+NEURAL:X</name></surround_mode>
+			<surround_mode><id>30066</id><name>DTS+VIRTUAL:X</name></surround_mode>
+			<surround_mode><id>30067</id><name>DTS ES MTRX+NEURAL:X</name></surround_mode>
+			<surround_mode><id>30068</id><name>DTS ES DSCRT+NEURAL:X</name></surround_mode>
+			<surround_mode><id>30069</id><name>DTS ES 8CH DSCRT</name></surround_mode>
+			<surround_mode><id>30070</id><name>DTS EXPRESS</name></surround_mode>
+			<surround_mode><id>30071</id><name>DTS HD</name></surround_mode>
+			<surround_mode><id>30072</id><name>DTS HD MSTR</name></surround_mode>
+			<surround_mode><id>30073</id><name>DTS HD+PL2X C</name></surround_mode>
+			<surround_mode><id>30074</id><name>DTS HD+PL2X M</name></surround_mode>
+			<surround_mode><id>30075</id><name>DTS HD+PL2Z H</name></surround_mode>
+			<surround_mode><id>30076</id><name>DTS HD+DSUR</name></surround_mode>
+			<surround_mode><id>30077</id><name>DTS HD+NEO:6</name></surround_mode>
+			<surround_mode><id>30078</id><name>DTS HD+NEO:X C</name></surround_mode>
+			<surround_mode><id>30079</id><name>DTS HD+NEO:X M</name></surround_mode>
+			<surround_mode><id>30080</id><name>DTS HD+NEO:X G</name></surround_mode>
+			<surround_mode><id>30081</id><name>DTS HD+NEURAL:X</name></surround_mode>
+			<surround_mode><id>30082</id><name>DTS HD+VIRTUAL:X</name></surround_mode>
+			<surround_mode><id>30083</id><name>DTS:X</name></surround_mode>
+			<surround_mode><id>30084</id><name>DTS:X MSTR</name></surround_mode>
+			<surround_mode><id>30085</id><name>DTS:X+VIRTUAL:X</name></surround_mode>
+			<surround_mode><id>30086</id><name>MULTI CH IN</name></surround_mode>
+			<surround_mode><id>30087</id><name>MULTI CH IN 7.1</name></surround_mode>
+			<surround_mode><id>30088</id><name>M CH IN+DOLBY EX</name></surround_mode>
+			<surround_mode><id>30089</id><name>M CH IN+PL2X C</name></surround_mode>
+			<surround_mode><id>30090</id><name>M CH IN+PL2X M</name></surround_mode>
+			<surround_mode><id>30091</id><name>M CH IN+PL2Z H</name></surround_mode>
+			<surround_mode><id>30092</id><name>M CH IN+DSUR</name></surround_mode>
+			<surround_mode><id>30093</id><name>M CH IN+NEO:X C</name></surround_mode>
+			<surround_mode><id>30094</id><name>M CH IN+NEO:X M</name></surround_mode>
+			<surround_mode><id>30095</id><name>M CH IN+NEO:X G</name></surround_mode>
+			<surround_mode><id>30096</id><name>M CH IN+NEURAL:X</name></surround_mode>
+			<surround_mode><id>30097</id><name>M CH IN+VIRTUAL:X</name></surround_mode>
+			<!-- /surface:surround -->
+		</surround_modes>
+		<!-- the tuner proxy (5002, section 3.2) -->
+		<has_tune_up_down>True</has_tune_up_down>
+		<has_channel_up_down>True</has_channel_up_down>
+		<has_preset_up_down>True</has_preset_up_down>
+		<has_discrete_preset>True</has_discrete_preset>
+		<preset_count>56</preset_count>
+		<has_discrete_channel_select>True</has_discrete_channel_select>
+		<has_search_up_down>False</has_search_up_down>
+		<has_feedback>True</has_feedback>
+		<preface_band_with_tuner>True</preface_band_with_tuner>
 	</capabilities>
 	<connections>
 		<!-- docs/stage2-design.md section 1 (D21): ids final at 1.0. -->
@@ -746,5 +876,1834 @@
 				<command>Receiver Standby</command>
 			</action>
 		</actions>
+		<!-- surface:commands -->
+		<commands>
+			<command>
+				<name>Zone Power</name>
+				<description>Zone Power: PARAM1, PARAM2</description>
+				<sort_order>0</sort_order>
+				<params>
+					<param>
+						<name>Zone</name>
+						<type>LIST</type>
+						<items>
+							<item>Main</item>
+							<item>Zone 2</item>
+						</items>
+					</param>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Receiver Standby</name>
+				<description>Receiver Standby</description>
+				<sort_order>1</sort_order>
+			</command>
+			<command>
+				<name>Sleep Timer</name>
+				<description>Sleep Timer: PARAM1, PARAM2</description>
+				<sort_order>2</sort_order>
+				<params>
+					<param>
+						<name>Zone</name>
+						<type>LIST</type>
+						<items>
+							<item>Main</item>
+							<item>Zone 2</item>
+						</items>
+					</param>
+					<param>
+						<name>Minutes</name>
+						<type>LIST</type>
+						<items>
+							<item>Off</item>
+							<item>10</item>
+							<item>20</item>
+							<item>30</item>
+							<item>40</item>
+							<item>50</item>
+							<item>60</item>
+							<item>70</item>
+							<item>80</item>
+							<item>90</item>
+							<item>100</item>
+							<item>110</item>
+							<item>120</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Auto Standby</name>
+				<description>Auto Standby: PARAM1, PARAM2</description>
+				<sort_order>3</sort_order>
+				<params>
+					<param>
+						<name>Zone</name>
+						<type>LIST</type>
+						<items>
+							<item>Main</item>
+							<item>Zone 2</item>
+						</items>
+					</param>
+					<param>
+						<name>Time</name>
+						<type>LIST</type>
+						<items>
+							<item>Off</item>
+							<item>15 min</item>
+							<item>30 min</item>
+							<item>60 min</item>
+							<item>2 h</item>
+							<item>4 h</item>
+							<item>8 h</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>ECO Mode</name>
+				<description>ECO Mode: PARAM1</description>
+				<sort_order>4</sort_order>
+				<params>
+					<param>
+						<name>Mode</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Auto</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Dimmer</name>
+				<description>Dimmer: PARAM1</description>
+				<sort_order>5</sort_order>
+				<params>
+					<param>
+						<name>Brightness</name>
+						<type>LIST</type>
+						<items>
+							<item>Bright</item>
+							<item>Dim</item>
+							<item>Dark</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Panel Lock</name>
+				<description>Panel Lock: PARAM1</description>
+				<sort_order>6</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>Off</item>
+							<item>On</item>
+							<item>On + Volume</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Remote Lock</name>
+				<description>Remote Lock: PARAM1</description>
+				<sort_order>7</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Set Volume (dB)</name>
+				<description>Set Volume (dB): PARAM1, PARAM2</description>
+				<sort_order>8</sort_order>
+				<params>
+					<param>
+						<name>Zone</name>
+						<type>LIST</type>
+						<items>
+							<item>Main</item>
+							<item>Zone 2</item>
+						</items>
+					</param>
+					<param>
+						<name>dB</name>
+						<type>RANGED_FLOAT</type>
+						<minimum>-80</minimum>
+						<maximum>18</maximum>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Mute</name>
+				<description>Mute: PARAM1, PARAM2</description>
+				<sort_order>9</sort_order>
+				<params>
+					<param>
+						<name>Zone</name>
+						<type>LIST</type>
+						<items>
+							<item>Main</item>
+							<item>Zone 2</item>
+						</items>
+					</param>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+							<item>Toggle</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Quick Select Recall</name>
+				<description>Quick Select Recall: PARAM1, PARAM2</description>
+				<sort_order>10</sort_order>
+				<params>
+					<param>
+						<name>Zone</name>
+						<type>LIST</type>
+						<items>
+							<item>Main</item>
+							<item>Zone 2</item>
+						</items>
+					</param>
+					<param>
+						<name>Number</name>
+						<type>RANGED_INTEGER</type>
+						<minimum>1</minimum>
+						<maximum>4</maximum>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Quick Select Store</name>
+				<description>Quick Select Store: PARAM1, PARAM2, PARAM3</description>
+				<sort_order>11</sort_order>
+				<params>
+					<param>
+						<name>Zone</name>
+						<type>LIST</type>
+						<items>
+							<item>Main</item>
+							<item>Zone 2</item>
+						</items>
+					</param>
+					<param>
+						<name>Number</name>
+						<type>RANGED_INTEGER</type>
+						<minimum>1</minimum>
+						<maximum>4</maximum>
+					</param>
+					<param>
+						<name>Confirm</name>
+						<type>LIST</type>
+						<items>
+							<item>Overwrite</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Set Surround Mode</name>
+				<description>Set Surround Mode: PARAM1</description>
+				<sort_order>12</sort_order>
+				<params>
+					<param>
+						<name>Mode</name>
+						<type>LIST</type>
+						<items>
+							<item>Movie</item>
+							<item>Music</item>
+							<item>Game</item>
+							<item>Direct</item>
+							<item>Pure Direct</item>
+							<item>Stereo</item>
+							<item>Auto</item>
+							<item>MCH Stereo</item>
+							<item>Rock Arena</item>
+							<item>Jazz Club</item>
+							<item>Mono Movie</item>
+							<item>Matrix</item>
+							<item>Video Game</item>
+							<item>Virtual</item>
+							<item>Dolby Digital</item>
+							<item>DOLBY PRO LOGIC</item>
+							<item>DOLBY PLII MV</item>
+							<item>DOLBY PLII MS</item>
+							<item>DOLBY PLII GM</item>
+							<item>DOLBY PL2X C</item>
+							<item>DOLBY PL2X M</item>
+							<item>DOLBY PL2Z H</item>
+							<item>DOLBY ATMOS</item>
+							<item>DOLBY AUDIO-DSUR</item>
+							<item>DOLBY AUDIO-DD</item>
+							<item>DOLBY D EX</item>
+							<item>DOLBY D+PL2X C</item>
+							<item>DOLBY D+PL2X M</item>
+							<item>DOLBY D+PL2Z H</item>
+							<item>DOLBY AUDIO-DD+DSUR</item>
+							<item>DOLBY D+NEO:X C</item>
+							<item>DOLBY D+NEO:X M</item>
+							<item>DOLBY D+NEO:X G</item>
+							<item>DOLBY AUDIO-DD+NEURAL:X</item>
+							<item>DOLBY AUDIO-DD+</item>
+							<item>DOLBY D+ +EX</item>
+							<item>DOLBY D+ +PL2X C</item>
+							<item>DOLBY D+ +PL2X M</item>
+							<item>DOLBY D+ +PL2Z H</item>
+							<item>DOLBY AUDIO-DD+ +DSUR</item>
+							<item>DOLBY D+ +NEO:X C</item>
+							<item>DOLBY D+ +NEO:X M</item>
+							<item>DOLBY D+ +NEO:X G</item>
+							<item>DOLBY AUDIO-DD+ +NEURAL:X</item>
+							<item>DOLBY AUDIO-TRUEHD</item>
+							<item>DOLBY HD+EX</item>
+							<item>DOLBY HD+PL2X C</item>
+							<item>DOLBY HD+PL2X M</item>
+							<item>DOLBY HD+PL2Z H</item>
+							<item>DOLBY AUDIO-TRUEHD+DSUR</item>
+							<item>DOLBY HD+NEO:X C</item>
+							<item>DOLBY HD+NEO:X M</item>
+							<item>DOLBY HD+NEO:X G</item>
+							<item>DOLBY AUDIO-TRUEHD+NEURAL:X</item>
+							<item>DOLBY SURROUND</item>
+							<item>DOLBY D+DS</item>
+							<item>DOLBY D+</item>
+							<item>DOLBY D+ +DS</item>
+							<item>DOLBY HD</item>
+							<item>DOLBY HD+DS</item>
+							<item>DTS Surround</item>
+							<item>DTS NEO:6 C</item>
+							<item>DTS NEO:6 M</item>
+							<item>DTS NEO:X C</item>
+							<item>DTS NEO:X M</item>
+							<item>DTS NEO:X G</item>
+							<item>NEURAL:X</item>
+							<item>VIRTUAL:X</item>
+							<item>DTS ES DSCRT6.1</item>
+							<item>DTS ES MTRX6.1</item>
+							<item>DTS+PL2X C</item>
+							<item>DTS+PL2X M</item>
+							<item>DTS+PL2Z H</item>
+							<item>DTS+DSUR</item>
+							<item>DTS96/24</item>
+							<item>DTS96 ES MTRX</item>
+							<item>DTS+NEO:6</item>
+							<item>DTS+NEO:X C</item>
+							<item>DTS+NEO:X M</item>
+							<item>DTS+NEO:X G</item>
+							<item>DTS+NEURAL:X</item>
+							<item>DTS+VIRTUAL:X</item>
+							<item>DTS ES MTRX+NEURAL:X</item>
+							<item>DTS ES DSCRT+NEURAL:X</item>
+							<item>DTS ES 8CH DSCRT</item>
+							<item>DTS EXPRESS</item>
+							<item>DTS HD</item>
+							<item>DTS HD MSTR</item>
+							<item>DTS HD+PL2X C</item>
+							<item>DTS HD+PL2X M</item>
+							<item>DTS HD+PL2Z H</item>
+							<item>DTS HD+DSUR</item>
+							<item>DTS HD+NEO:6</item>
+							<item>DTS HD+NEO:X C</item>
+							<item>DTS HD+NEO:X M</item>
+							<item>DTS HD+NEO:X G</item>
+							<item>DTS HD+NEURAL:X</item>
+							<item>DTS HD+VIRTUAL:X</item>
+							<item>DTS:X</item>
+							<item>DTS:X MSTR</item>
+							<item>DTS:X+VIRTUAL:X</item>
+							<item>MULTI CH IN</item>
+							<item>MULTI CH IN 7.1</item>
+							<item>M CH IN+DOLBY EX</item>
+							<item>M CH IN+PL2X C</item>
+							<item>M CH IN+PL2X M</item>
+							<item>M CH IN+PL2Z H</item>
+							<item>M CH IN+DSUR</item>
+							<item>M CH IN+NEO:X C</item>
+							<item>M CH IN+NEO:X M</item>
+							<item>M CH IN+NEO:X G</item>
+							<item>M CH IN+NEURAL:X</item>
+							<item>M CH IN+VIRTUAL:X</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Next Surround Mode</name>
+				<description>Next Surround Mode</description>
+				<sort_order>13</sort_order>
+			</command>
+			<command>
+				<name>Previous Surround Mode</name>
+				<description>Previous Surround Mode</description>
+				<sort_order>14</sort_order>
+			</command>
+			<command>
+				<name>Tone Control</name>
+				<description>Tone Control: PARAM1</description>
+				<sort_order>15</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Bass</name>
+				<description>Bass: PARAM1</description>
+				<sort_order>16</sort_order>
+				<params>
+					<param>
+						<name>dB</name>
+						<type>RANGED_INTEGER</type>
+						<minimum>-6</minimum>
+						<maximum>6</maximum>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Treble</name>
+				<description>Treble: PARAM1</description>
+				<sort_order>17</sort_order>
+				<params>
+					<param>
+						<name>dB</name>
+						<type>RANGED_INTEGER</type>
+						<minimum>-6</minimum>
+						<maximum>6</maximum>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Channel Level</name>
+				<description>Channel Level: PARAM1, PARAM2</description>
+				<sort_order>18</sort_order>
+				<params>
+					<param>
+						<name>Channel</name>
+						<type>LIST</type>
+						<items>
+							<item>FL</item>
+							<item>FR</item>
+							<item>C</item>
+							<item>SW</item>
+							<item>SL</item>
+							<item>SR</item>
+							<item>SB</item>
+							<item>SBL</item>
+							<item>SBR</item>
+							<item>FHL</item>
+							<item>FHR</item>
+							<item>TFL</item>
+							<item>TFR</item>
+							<item>TML</item>
+							<item>TMR</item>
+							<item>FDL</item>
+							<item>FDR</item>
+							<item>SDL</item>
+							<item>SDR</item>
+						</items>
+					</param>
+					<param>
+						<name>dB</name>
+						<type>RANGED_FLOAT</type>
+						<minimum>-12</minimum>
+						<maximum>12</maximum>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Reset Channel Levels</name>
+				<description>Reset Channel Levels</description>
+				<sort_order>19</sort_order>
+			</command>
+			<command>
+				<name>Subwoofer Level</name>
+				<description>Subwoofer Level: PARAM1</description>
+				<sort_order>20</sort_order>
+				<params>
+					<param>
+						<name>dB</name>
+						<type>RANGED_FLOAT</type>
+						<minimum>-12</minimum>
+						<maximum>12</maximum>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Center Level</name>
+				<description>Center Level: PARAM1</description>
+				<sort_order>21</sort_order>
+				<params>
+					<param>
+						<name>dB</name>
+						<type>RANGED_FLOAT</type>
+						<minimum>-12</minimum>
+						<maximum>12</maximum>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Dialog Control</name>
+				<description>Dialog Control: PARAM1</description>
+				<sort_order>22</sort_order>
+				<params>
+					<param>
+						<name>Level</name>
+						<type>RANGED_INTEGER</type>
+						<minimum>0</minimum>
+						<maximum>6</maximum>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>LFE Level</name>
+				<description>LFE Level: PARAM1</description>
+				<sort_order>23</sort_order>
+				<params>
+					<param>
+						<name>dB</name>
+						<type>RANGED_INTEGER</type>
+						<minimum>-10</minimum>
+						<maximum>0</maximum>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>MultEQ</name>
+				<description>MultEQ: PARAM1</description>
+				<sort_order>24</sort_order>
+				<params>
+					<param>
+						<name>Mode</name>
+						<type>LIST</type>
+						<items>
+							<item>Reference</item>
+							<item>L/R Bypass</item>
+							<item>Flat</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Dynamic EQ</name>
+				<description>Dynamic EQ: PARAM1</description>
+				<sort_order>25</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Reference Level Offset</name>
+				<description>Reference Level Offset: PARAM1</description>
+				<sort_order>26</sort_order>
+				<params>
+					<param>
+						<name>dB</name>
+						<type>LIST</type>
+						<items>
+							<item>0</item>
+							<item>5</item>
+							<item>10</item>
+							<item>15</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Dynamic Volume</name>
+				<description>Dynamic Volume: PARAM1</description>
+				<sort_order>27</sort_order>
+				<params>
+					<param>
+						<name>Mode</name>
+						<type>LIST</type>
+						<items>
+							<item>Off</item>
+							<item>Light</item>
+							<item>Medium</item>
+							<item>Heavy</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Loudness Management</name>
+				<description>Loudness Management: PARAM1</description>
+				<sort_order>28</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Cinema EQ</name>
+				<description>Cinema EQ: PARAM1</description>
+				<sort_order>29</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Neural:X</name>
+				<description>Neural:X: PARAM1</description>
+				<sort_order>30</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Graphic EQ</name>
+				<description>Graphic EQ: PARAM1</description>
+				<sort_order>31</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Headphone EQ</name>
+				<description>Headphone EQ: PARAM1</description>
+				<sort_order>32</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Speaker Virtualizer</name>
+				<description>Speaker Virtualizer: PARAM1</description>
+				<sort_order>33</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Center Spread</name>
+				<description>Center Spread: PARAM1</description>
+				<sort_order>34</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Dynamic Compression</name>
+				<description>Dynamic Compression: PARAM1</description>
+				<sort_order>35</sort_order>
+				<params>
+					<param>
+						<name>Mode</name>
+						<type>LIST</type>
+						<items>
+							<item>Auto</item>
+							<item>Low</item>
+							<item>Medium</item>
+							<item>High</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Restorer</name>
+				<description>Restorer: PARAM1</description>
+				<sort_order>36</sort_order>
+				<params>
+					<param>
+						<name>Mode</name>
+						<type>LIST</type>
+						<items>
+							<item>Off</item>
+							<item>Low</item>
+							<item>Medium</item>
+							<item>High</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Audio Delay</name>
+				<description>Audio Delay: PARAM1</description>
+				<sort_order>37</sort_order>
+				<params>
+					<param>
+						<name>ms</name>
+						<type>RANGED_INTEGER</type>
+						<minimum>0</minimum>
+						<maximum>500</maximum>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Room Size</name>
+				<description>Room Size: PARAM1</description>
+				<sort_order>38</sort_order>
+				<params>
+					<param>
+						<name>Size</name>
+						<type>LIST</type>
+						<items>
+							<item>Small</item>
+							<item>Medium-Small</item>
+							<item>Medium</item>
+							<item>Medium-Large</item>
+							<item>Large</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Front Speakers</name>
+				<description>Front Speakers: PARAM1</description>
+				<sort_order>39</sort_order>
+				<params>
+					<param>
+						<name>Speakers</name>
+						<type>LIST</type>
+						<items>
+							<item>A</item>
+							<item>B</item>
+							<item>A+B</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Bluetooth Transmitter</name>
+				<description>Bluetooth Transmitter: PARAM1</description>
+				<sort_order>40</sort_order>
+				<params>
+					<param>
+						<name>Mode</name>
+						<type>LIST</type>
+						<items>
+							<item>Off</item>
+							<item>Bluetooth + Speakers</item>
+							<item>Bluetooth Only</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>HDMI Output</name>
+				<description>HDMI Output: PARAM1</description>
+				<sort_order>41</sort_order>
+				<params>
+					<param>
+						<name>Output</name>
+						<type>LIST</type>
+						<items>
+							<item>Auto</item>
+							<item>Monitor 1</item>
+							<item>Monitor 2</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>HDMI Audio Out</name>
+				<description>HDMI Audio Out: PARAM1</description>
+				<sort_order>42</sort_order>
+				<params>
+					<param>
+						<name>Output</name>
+						<type>LIST</type>
+						<items>
+							<item>AVR</item>
+							<item>TV</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Video Processing</name>
+				<description>Video Processing: PARAM1</description>
+				<sort_order>43</sort_order>
+				<params>
+					<param>
+						<name>Mode</name>
+						<type>LIST</type>
+						<items>
+							<item>Auto</item>
+							<item>Game</item>
+							<item>Movie</item>
+							<item>Bypass</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Picture Mode</name>
+				<description>Picture Mode: PARAM1</description>
+				<sort_order>44</sort_order>
+				<params>
+					<param>
+						<name>Mode</name>
+						<type>LIST</type>
+						<items>
+							<item>Off</item>
+							<item>Standard</item>
+							<item>Movie</item>
+							<item>Vivid</item>
+							<item>Streaming</item>
+							<item>ISF Day</item>
+							<item>ISF Night</item>
+							<item>Custom</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Video Select</name>
+				<description>Video Select: PARAM1</description>
+				<sort_order>45</sort_order>
+				<params>
+					<param>
+						<name>Source</name>
+						<type>LIST</type>
+						<items>
+							<item>Off</item>
+							<item>On</item>
+							<item>CBL/SAT</item>
+							<item>DVD</item>
+							<item>Blu-ray</item>
+							<item>Game</item>
+							<item>Media Player</item>
+							<item>AUX1</item>
+							<item>AUX2</item>
+							<item>TV Audio</item>
+							<item>CD</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Audio Input Mode</name>
+				<description>Audio Input Mode: PARAM1</description>
+				<sort_order>46</sort_order>
+				<params>
+					<param>
+						<name>Mode</name>
+						<type>LIST</type>
+						<items>
+							<item>Auto</item>
+							<item>HDMI</item>
+							<item>Digital</item>
+							<item>Analog</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>All Zone Stereo</name>
+				<description>All Zone Stereo: PARAM1</description>
+				<sort_order>47</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Zone 2 Follows Main</name>
+				<description>Zone 2 Follows Main</description>
+				<sort_order>48</sort_order>
+			</command>
+			<command>
+				<name>Tuner Band</name>
+				<description>Tuner Band: PARAM1</description>
+				<sort_order>49</sort_order>
+				<params>
+					<param>
+						<name>Band</name>
+						<type>LIST</type>
+						<items>
+							<item>AM</item>
+							<item>FM</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Tuner Preset</name>
+				<description>Tuner Preset: PARAM1</description>
+				<sort_order>50</sort_order>
+				<params>
+					<param>
+						<name>Preset</name>
+						<type>RANGED_INTEGER</type>
+						<minimum>1</minimum>
+						<maximum>56</maximum>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Tuner Preset Store</name>
+				<description>Tuner Preset Store: PARAM1, PARAM2</description>
+				<sort_order>51</sort_order>
+				<params>
+					<param>
+						<name>Preset</name>
+						<type>RANGED_INTEGER</type>
+						<minimum>1</minimum>
+						<maximum>56</maximum>
+					</param>
+					<param>
+						<name>Confirm</name>
+						<type>LIST</type>
+						<items>
+							<item>Overwrite</item>
+						</items>
+					</param>
+				</params>
+			</command>
+		</commands>
+		<!-- /surface:commands -->
+		<!-- surface:conditionals -->
+		<conditionals>
+			<conditional>
+				<id>0</id>
+				<name>MAIN_ZONE_POWER</name>
+				<type>BOOL</type>
+				<condition_statement>Main Zone Power is</condition_statement>
+				<description>NAME Main Zone Power is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>0</sort_order>
+			</conditional>
+			<conditional>
+				<id>1</id>
+				<name>ZONE2_POWER</name>
+				<type>BOOL</type>
+				<condition_statement>Zone 2 Power is</condition_statement>
+				<description>NAME Zone 2 Power is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>1</sort_order>
+			</conditional>
+			<conditional>
+				<id>2</id>
+				<name>MAIN_AUTO_STANDBY</name>
+				<type>LIST</type>
+				<condition_statement>Main Auto Standby</condition_statement>
+				<description>NAME Main Auto Standby LOGIC STRING</description>
+				<items>
+					<item>Off</item>
+					<item>15 min</item>
+					<item>30 min</item>
+					<item>60 min</item>
+				</items>
+				<sort_order>2</sort_order>
+			</conditional>
+			<conditional>
+				<id>3</id>
+				<name>ZONE2_AUTO_STANDBY</name>
+				<type>LIST</type>
+				<condition_statement>Zone 2 Auto Standby</condition_statement>
+				<description>NAME Zone 2 Auto Standby LOGIC STRING</description>
+				<items>
+					<item>Off</item>
+					<item>2 h</item>
+					<item>4 h</item>
+					<item>8 h</item>
+				</items>
+				<sort_order>3</sort_order>
+			</conditional>
+			<conditional>
+				<id>4</id>
+				<name>ECO_MODE</name>
+				<type>LIST</type>
+				<condition_statement>ECO Mode</condition_statement>
+				<description>NAME ECO Mode LOGIC STRING</description>
+				<items>
+					<item>On</item>
+					<item>Auto</item>
+					<item>Off</item>
+				</items>
+				<sort_order>4</sort_order>
+			</conditional>
+			<conditional>
+				<id>5</id>
+				<name>DIMMER</name>
+				<type>LIST</type>
+				<condition_statement>Dimmer</condition_statement>
+				<description>NAME Dimmer LOGIC STRING</description>
+				<items>
+					<item>Bright</item>
+					<item>Dim</item>
+					<item>Dark</item>
+					<item>Off</item>
+				</items>
+				<sort_order>5</sort_order>
+			</conditional>
+			<conditional>
+				<id>6</id>
+				<name>MAIN_MUTE</name>
+				<type>BOOL</type>
+				<condition_statement>Main Mute is</condition_statement>
+				<description>NAME Main Mute is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>6</sort_order>
+			</conditional>
+			<conditional>
+				<id>7</id>
+				<name>ZONE2_MUTE</name>
+				<type>BOOL</type>
+				<condition_statement>Zone 2 Mute is</condition_statement>
+				<description>NAME Zone 2 Mute is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>7</sort_order>
+			</conditional>
+			<conditional>
+				<id>8</id>
+				<name>SURROUND_MODE</name>
+				<type>LIST</type>
+				<condition_statement>Surround Mode</condition_statement>
+				<description>NAME Surround Mode LOGIC STRING</description>
+				<items>
+					<item>Movie</item>
+					<item>Music</item>
+					<item>Game</item>
+					<item>Direct</item>
+					<item>Pure Direct</item>
+					<item>Stereo</item>
+					<item>Auto</item>
+					<item>MCH Stereo</item>
+					<item>Rock Arena</item>
+					<item>Jazz Club</item>
+					<item>Mono Movie</item>
+					<item>Matrix</item>
+					<item>Video Game</item>
+					<item>Virtual</item>
+					<item>Dolby Digital</item>
+					<item>DOLBY PRO LOGIC</item>
+					<item>DOLBY PLII MV</item>
+					<item>DOLBY PLII MS</item>
+					<item>DOLBY PLII GM</item>
+					<item>DOLBY PL2X C</item>
+					<item>DOLBY PL2X M</item>
+					<item>DOLBY PL2Z H</item>
+					<item>DOLBY ATMOS</item>
+					<item>DOLBY AUDIO-DSUR</item>
+					<item>DOLBY AUDIO-DD</item>
+					<item>DOLBY D EX</item>
+					<item>DOLBY D+PL2X C</item>
+					<item>DOLBY D+PL2X M</item>
+					<item>DOLBY D+PL2Z H</item>
+					<item>DOLBY AUDIO-DD+DSUR</item>
+					<item>DOLBY D+NEO:X C</item>
+					<item>DOLBY D+NEO:X M</item>
+					<item>DOLBY D+NEO:X G</item>
+					<item>DOLBY AUDIO-DD+NEURAL:X</item>
+					<item>DOLBY AUDIO-DD+</item>
+					<item>DOLBY D+ +EX</item>
+					<item>DOLBY D+ +PL2X C</item>
+					<item>DOLBY D+ +PL2X M</item>
+					<item>DOLBY D+ +PL2Z H</item>
+					<item>DOLBY AUDIO-DD+ +DSUR</item>
+					<item>DOLBY D+ +NEO:X C</item>
+					<item>DOLBY D+ +NEO:X M</item>
+					<item>DOLBY D+ +NEO:X G</item>
+					<item>DOLBY AUDIO-DD+ +NEURAL:X</item>
+					<item>DOLBY AUDIO-TRUEHD</item>
+					<item>DOLBY HD+EX</item>
+					<item>DOLBY HD+PL2X C</item>
+					<item>DOLBY HD+PL2X M</item>
+					<item>DOLBY HD+PL2Z H</item>
+					<item>DOLBY AUDIO-TRUEHD+DSUR</item>
+					<item>DOLBY HD+NEO:X C</item>
+					<item>DOLBY HD+NEO:X M</item>
+					<item>DOLBY HD+NEO:X G</item>
+					<item>DOLBY AUDIO-TRUEHD+NEURAL:X</item>
+					<item>DOLBY SURROUND</item>
+					<item>DOLBY D+DS</item>
+					<item>DOLBY D+</item>
+					<item>DOLBY D+ +DS</item>
+					<item>DOLBY HD</item>
+					<item>DOLBY HD+DS</item>
+					<item>DTS Surround</item>
+					<item>DTS NEO:6 C</item>
+					<item>DTS NEO:6 M</item>
+					<item>DTS NEO:X C</item>
+					<item>DTS NEO:X M</item>
+					<item>DTS NEO:X G</item>
+					<item>NEURAL:X</item>
+					<item>VIRTUAL:X</item>
+					<item>DTS ES DSCRT6.1</item>
+					<item>DTS ES MTRX6.1</item>
+					<item>DTS+PL2X C</item>
+					<item>DTS+PL2X M</item>
+					<item>DTS+PL2Z H</item>
+					<item>DTS+DSUR</item>
+					<item>DTS96/24</item>
+					<item>DTS96 ES MTRX</item>
+					<item>DTS+NEO:6</item>
+					<item>DTS+NEO:X C</item>
+					<item>DTS+NEO:X M</item>
+					<item>DTS+NEO:X G</item>
+					<item>DTS+NEURAL:X</item>
+					<item>DTS+VIRTUAL:X</item>
+					<item>DTS ES MTRX+NEURAL:X</item>
+					<item>DTS ES DSCRT+NEURAL:X</item>
+					<item>DTS ES 8CH DSCRT</item>
+					<item>DTS EXPRESS</item>
+					<item>DTS HD</item>
+					<item>DTS HD MSTR</item>
+					<item>DTS HD+PL2X C</item>
+					<item>DTS HD+PL2X M</item>
+					<item>DTS HD+PL2Z H</item>
+					<item>DTS HD+DSUR</item>
+					<item>DTS HD+NEO:6</item>
+					<item>DTS HD+NEO:X C</item>
+					<item>DTS HD+NEO:X M</item>
+					<item>DTS HD+NEO:X G</item>
+					<item>DTS HD+NEURAL:X</item>
+					<item>DTS HD+VIRTUAL:X</item>
+					<item>DTS:X</item>
+					<item>DTS:X MSTR</item>
+					<item>DTS:X+VIRTUAL:X</item>
+					<item>MULTI CH IN</item>
+					<item>MULTI CH IN 7.1</item>
+					<item>M CH IN+DOLBY EX</item>
+					<item>M CH IN+PL2X C</item>
+					<item>M CH IN+PL2X M</item>
+					<item>M CH IN+PL2Z H</item>
+					<item>M CH IN+DSUR</item>
+					<item>M CH IN+NEO:X C</item>
+					<item>M CH IN+NEO:X M</item>
+					<item>M CH IN+NEO:X G</item>
+					<item>M CH IN+NEURAL:X</item>
+					<item>M CH IN+VIRTUAL:X</item>
+				</items>
+				<sort_order>8</sort_order>
+			</conditional>
+			<conditional>
+				<id>9</id>
+				<name>TONE_CONTROL</name>
+				<type>BOOL</type>
+				<condition_statement>Tone Control is</condition_statement>
+				<description>NAME Tone Control is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>9</sort_order>
+			</conditional>
+			<conditional>
+				<id>10</id>
+				<name>MULTEQ</name>
+				<type>LIST</type>
+				<condition_statement>MultEQ</condition_statement>
+				<description>NAME MultEQ LOGIC STRING</description>
+				<items>
+					<item>Reference</item>
+					<item>L/R Bypass</item>
+					<item>Flat</item>
+					<item>Off</item>
+				</items>
+				<sort_order>10</sort_order>
+			</conditional>
+			<conditional>
+				<id>11</id>
+				<name>DYNAMIC_EQ</name>
+				<type>BOOL</type>
+				<condition_statement>Dynamic EQ is</condition_statement>
+				<description>NAME Dynamic EQ is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>11</sort_order>
+			</conditional>
+			<conditional>
+				<id>12</id>
+				<name>REFERENCE_LEVEL_OFFSET</name>
+				<type>LIST</type>
+				<condition_statement>Reference Level Offset</condition_statement>
+				<description>NAME Reference Level Offset LOGIC STRING</description>
+				<items>
+					<item>0</item>
+					<item>5</item>
+					<item>10</item>
+					<item>15</item>
+				</items>
+				<sort_order>12</sort_order>
+			</conditional>
+			<conditional>
+				<id>13</id>
+				<name>DYNAMIC_VOLUME</name>
+				<type>LIST</type>
+				<condition_statement>Dynamic Volume</condition_statement>
+				<description>NAME Dynamic Volume LOGIC STRING</description>
+				<items>
+					<item>Off</item>
+					<item>Light</item>
+					<item>Medium</item>
+					<item>Heavy</item>
+				</items>
+				<sort_order>13</sort_order>
+			</conditional>
+			<conditional>
+				<id>14</id>
+				<name>LOUDNESS_MANAGEMENT</name>
+				<type>BOOL</type>
+				<condition_statement>Loudness Management is</condition_statement>
+				<description>NAME Loudness Management is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>14</sort_order>
+			</conditional>
+			<conditional>
+				<id>15</id>
+				<name>CINEMA_EQ</name>
+				<type>BOOL</type>
+				<condition_statement>Cinema EQ is</condition_statement>
+				<description>NAME Cinema EQ is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>15</sort_order>
+			</conditional>
+			<conditional>
+				<id>16</id>
+				<name>NEURAL_X</name>
+				<type>BOOL</type>
+				<condition_statement>Neural:X is</condition_statement>
+				<description>NAME Neural:X is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>16</sort_order>
+			</conditional>
+			<conditional>
+				<id>17</id>
+				<name>GRAPHIC_EQ</name>
+				<type>BOOL</type>
+				<condition_statement>Graphic EQ is</condition_statement>
+				<description>NAME Graphic EQ is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>17</sort_order>
+			</conditional>
+			<conditional>
+				<id>18</id>
+				<name>HEADPHONE_EQ</name>
+				<type>BOOL</type>
+				<condition_statement>Headphone EQ is</condition_statement>
+				<description>NAME Headphone EQ is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>18</sort_order>
+			</conditional>
+			<conditional>
+				<id>19</id>
+				<name>SPEAKER_VIRTUALIZER</name>
+				<type>BOOL</type>
+				<condition_statement>Speaker Virtualizer is</condition_statement>
+				<description>NAME Speaker Virtualizer is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>19</sort_order>
+			</conditional>
+			<conditional>
+				<id>20</id>
+				<name>CENTER_SPREAD</name>
+				<type>BOOL</type>
+				<condition_statement>Center Spread is</condition_statement>
+				<description>NAME Center Spread is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>20</sort_order>
+			</conditional>
+			<conditional>
+				<id>21</id>
+				<name>DYNAMIC_COMPRESSION</name>
+				<type>LIST</type>
+				<condition_statement>Dynamic Compression</condition_statement>
+				<description>NAME Dynamic Compression LOGIC STRING</description>
+				<items>
+					<item>Auto</item>
+					<item>Low</item>
+					<item>Medium</item>
+					<item>High</item>
+					<item>Off</item>
+				</items>
+				<sort_order>21</sort_order>
+			</conditional>
+			<conditional>
+				<id>22</id>
+				<name>RESTORER</name>
+				<type>LIST</type>
+				<condition_statement>Restorer</condition_statement>
+				<description>NAME Restorer LOGIC STRING</description>
+				<items>
+					<item>Off</item>
+					<item>Low</item>
+					<item>Medium</item>
+					<item>High</item>
+				</items>
+				<sort_order>22</sort_order>
+			</conditional>
+			<conditional>
+				<id>23</id>
+				<name>ROOM_SIZE</name>
+				<type>LIST</type>
+				<condition_statement>Room Size</condition_statement>
+				<description>NAME Room Size LOGIC STRING</description>
+				<items>
+					<item>Small</item>
+					<item>Medium-Small</item>
+					<item>Medium</item>
+					<item>Medium-Large</item>
+					<item>Large</item>
+				</items>
+				<sort_order>23</sort_order>
+			</conditional>
+			<conditional>
+				<id>24</id>
+				<name>FRONT_SPEAKERS</name>
+				<type>LIST</type>
+				<condition_statement>Front Speakers</condition_statement>
+				<description>NAME Front Speakers LOGIC STRING</description>
+				<items>
+					<item>A</item>
+					<item>B</item>
+					<item>A+B</item>
+				</items>
+				<sort_order>24</sort_order>
+			</conditional>
+			<conditional>
+				<id>25</id>
+				<name>BLUETOOTH_TRANSMITTER</name>
+				<type>LIST</type>
+				<condition_statement>Bluetooth Transmitter</condition_statement>
+				<description>NAME Bluetooth Transmitter LOGIC STRING</description>
+				<items>
+					<item>Off</item>
+					<item>Bluetooth + Speakers</item>
+					<item>Bluetooth Only</item>
+				</items>
+				<sort_order>25</sort_order>
+			</conditional>
+			<conditional>
+				<id>26</id>
+				<name>HDMI_OUTPUT</name>
+				<type>LIST</type>
+				<condition_statement>HDMI Output</condition_statement>
+				<description>NAME HDMI Output LOGIC STRING</description>
+				<items>
+					<item>Auto</item>
+					<item>Monitor 1</item>
+					<item>Monitor 2</item>
+				</items>
+				<sort_order>26</sort_order>
+			</conditional>
+			<conditional>
+				<id>27</id>
+				<name>HDMI_AUDIO_OUT</name>
+				<type>LIST</type>
+				<condition_statement>HDMI Audio Out</condition_statement>
+				<description>NAME HDMI Audio Out LOGIC STRING</description>
+				<items>
+					<item>AVR</item>
+					<item>TV</item>
+				</items>
+				<sort_order>27</sort_order>
+			</conditional>
+			<conditional>
+				<id>28</id>
+				<name>VIDEO_PROCESSING</name>
+				<type>LIST</type>
+				<condition_statement>Video Processing</condition_statement>
+				<description>NAME Video Processing LOGIC STRING</description>
+				<items>
+					<item>Auto</item>
+					<item>Game</item>
+					<item>Movie</item>
+					<item>Bypass</item>
+				</items>
+				<sort_order>28</sort_order>
+			</conditional>
+			<conditional>
+				<id>29</id>
+				<name>PICTURE_MODE</name>
+				<type>LIST</type>
+				<condition_statement>Picture Mode</condition_statement>
+				<description>NAME Picture Mode LOGIC STRING</description>
+				<items>
+					<item>Off</item>
+					<item>Standard</item>
+					<item>Movie</item>
+					<item>Vivid</item>
+					<item>Streaming</item>
+					<item>ISF Day</item>
+					<item>ISF Night</item>
+					<item>Custom</item>
+				</items>
+				<sort_order>29</sort_order>
+			</conditional>
+			<conditional>
+				<id>30</id>
+				<name>VIDEO_SELECT</name>
+				<type>LIST</type>
+				<condition_statement>Video Select</condition_statement>
+				<description>NAME Video Select LOGIC STRING</description>
+				<items>
+					<item>Off</item>
+					<item>On</item>
+					<item>CBL/SAT</item>
+					<item>DVD</item>
+					<item>Blu-ray</item>
+					<item>Game</item>
+					<item>Media Player</item>
+					<item>AUX1</item>
+					<item>AUX2</item>
+					<item>TV Audio</item>
+					<item>CD</item>
+				</items>
+				<sort_order>30</sort_order>
+			</conditional>
+			<conditional>
+				<id>31</id>
+				<name>AUDIO_INPUT_MODE</name>
+				<type>LIST</type>
+				<condition_statement>Audio Input Mode</condition_statement>
+				<description>NAME Audio Input Mode LOGIC STRING</description>
+				<items>
+					<item>Auto</item>
+					<item>HDMI</item>
+					<item>Digital</item>
+					<item>Analog</item>
+				</items>
+				<sort_order>31</sort_order>
+			</conditional>
+			<conditional>
+				<id>32</id>
+				<name>ALL_ZONE_STEREO</name>
+				<type>BOOL</type>
+				<condition_statement>All Zone Stereo is</condition_statement>
+				<description>NAME All Zone Stereo is STRING</description>
+				<true_text>On</true_text>
+				<false_text>Off</false_text>
+				<sort_order>32</sort_order>
+			</conditional>
+			<conditional>
+				<id>33</id>
+				<name>TUNER_BAND</name>
+				<type>LIST</type>
+				<condition_statement>Tuner Band</condition_statement>
+				<description>NAME Tuner Band LOGIC STRING</description>
+				<items>
+					<item>AM</item>
+					<item>FM</item>
+				</items>
+				<sort_order>33</sort_order>
+			</conditional>
+			<conditional>
+				<id>34</id>
+				<name>ZONE2_AVAILABLE</name>
+				<type>BOOL</type>
+				<condition_statement>Zone 2 Available is</condition_statement>
+				<description>NAME Zone 2 Available is STRING</description>
+				<true_text>Yes</true_text>
+				<false_text>No</false_text>
+				<sort_order>34</sort_order>
+			</conditional>
+		</conditionals>
+		<!-- /surface:conditionals -->
 	</config>
+	<!-- surface:events -->
+	<events>
+		<event>
+			<id>1</id>
+			<name>Main Zone Power Changed</name>
+			<description>When the NAME Main Zone Power changes</description>
+			<sort_order>0</sort_order>
+		</event>
+		<event>
+			<id>2</id>
+			<name>Zone 2 Power Changed</name>
+			<description>When the NAME Zone 2 Power changes</description>
+			<sort_order>1</sort_order>
+		</event>
+		<event>
+			<id>3</id>
+			<name>Main Sleep Timer Changed</name>
+			<description>When the NAME Main Sleep Timer changes</description>
+			<sort_order>2</sort_order>
+		</event>
+		<event>
+			<id>4</id>
+			<name>Zone 2 Sleep Timer Changed</name>
+			<description>When the NAME Zone 2 Sleep Timer changes</description>
+			<sort_order>3</sort_order>
+		</event>
+		<event>
+			<id>5</id>
+			<name>Main Auto Standby Changed</name>
+			<description>When the NAME Main Auto Standby changes</description>
+			<sort_order>4</sort_order>
+		</event>
+		<event>
+			<id>6</id>
+			<name>Zone 2 Auto Standby Changed</name>
+			<description>When the NAME Zone 2 Auto Standby changes</description>
+			<sort_order>5</sort_order>
+		</event>
+		<event>
+			<id>7</id>
+			<name>ECO Mode Changed</name>
+			<description>When the NAME ECO Mode changes</description>
+			<sort_order>6</sort_order>
+		</event>
+		<event>
+			<id>8</id>
+			<name>Dimmer Changed</name>
+			<description>When the NAME Dimmer changes</description>
+			<sort_order>7</sort_order>
+		</event>
+		<event>
+			<id>9</id>
+			<name>Main Volume dB Changed</name>
+			<description>When the NAME Main Volume dB changes</description>
+			<sort_order>8</sort_order>
+		</event>
+		<event>
+			<id>10</id>
+			<name>Zone 2 Volume dB Changed</name>
+			<description>When the NAME Zone 2 Volume dB changes</description>
+			<sort_order>9</sort_order>
+		</event>
+		<event>
+			<id>11</id>
+			<name>Main Mute Changed</name>
+			<description>When the NAME Main Mute changes</description>
+			<sort_order>10</sort_order>
+		</event>
+		<event>
+			<id>12</id>
+			<name>Zone 2 Mute Changed</name>
+			<description>When the NAME Zone 2 Mute changes</description>
+			<sort_order>11</sort_order>
+		</event>
+		<event>
+			<id>13</id>
+			<name>Main Quick Select Changed</name>
+			<description>When the NAME Main Quick Select changes</description>
+			<sort_order>12</sort_order>
+		</event>
+		<event>
+			<id>14</id>
+			<name>Zone 2 Quick Select Changed</name>
+			<description>When the NAME Zone 2 Quick Select changes</description>
+			<sort_order>13</sort_order>
+		</event>
+		<event>
+			<id>15</id>
+			<name>Surround Mode Changed</name>
+			<description>When the NAME Surround Mode changes</description>
+			<sort_order>14</sort_order>
+		</event>
+		<event>
+			<id>16</id>
+			<name>Tone Control Changed</name>
+			<description>When the NAME Tone Control changes</description>
+			<sort_order>15</sort_order>
+		</event>
+		<event>
+			<id>17</id>
+			<name>Bass dB Changed</name>
+			<description>When the NAME Bass dB changes</description>
+			<sort_order>16</sort_order>
+		</event>
+		<event>
+			<id>18</id>
+			<name>Treble dB Changed</name>
+			<description>When the NAME Treble dB changes</description>
+			<sort_order>17</sort_order>
+		</event>
+		<event>
+			<id>19</id>
+			<name>Subwoofer Level dB Changed</name>
+			<description>When the NAME Subwoofer Level dB changes</description>
+			<sort_order>18</sort_order>
+		</event>
+		<event>
+			<id>20</id>
+			<name>Center Level dB Changed</name>
+			<description>When the NAME Center Level dB changes</description>
+			<sort_order>19</sort_order>
+		</event>
+		<event>
+			<id>21</id>
+			<name>Dialog Control Changed</name>
+			<description>When the NAME Dialog Control changes</description>
+			<sort_order>20</sort_order>
+		</event>
+		<event>
+			<id>22</id>
+			<name>LFE Level dB Changed</name>
+			<description>When the NAME LFE Level dB changes</description>
+			<sort_order>21</sort_order>
+		</event>
+		<event>
+			<id>23</id>
+			<name>MultEQ Changed</name>
+			<description>When the NAME MultEQ changes</description>
+			<sort_order>22</sort_order>
+		</event>
+		<event>
+			<id>24</id>
+			<name>Dynamic EQ Changed</name>
+			<description>When the NAME Dynamic EQ changes</description>
+			<sort_order>23</sort_order>
+		</event>
+		<event>
+			<id>25</id>
+			<name>Reference Level Offset Changed</name>
+			<description>When the NAME Reference Level Offset changes</description>
+			<sort_order>24</sort_order>
+		</event>
+		<event>
+			<id>26</id>
+			<name>Dynamic Volume Changed</name>
+			<description>When the NAME Dynamic Volume changes</description>
+			<sort_order>25</sort_order>
+		</event>
+		<event>
+			<id>27</id>
+			<name>Loudness Management Changed</name>
+			<description>When the NAME Loudness Management changes</description>
+			<sort_order>26</sort_order>
+		</event>
+		<event>
+			<id>28</id>
+			<name>Cinema EQ Changed</name>
+			<description>When the NAME Cinema EQ changes</description>
+			<sort_order>27</sort_order>
+		</event>
+		<event>
+			<id>29</id>
+			<name>Neural:X Changed</name>
+			<description>When the NAME Neural:X changes</description>
+			<sort_order>28</sort_order>
+		</event>
+		<event>
+			<id>30</id>
+			<name>Graphic EQ Changed</name>
+			<description>When the NAME Graphic EQ changes</description>
+			<sort_order>29</sort_order>
+		</event>
+		<event>
+			<id>31</id>
+			<name>Headphone EQ Changed</name>
+			<description>When the NAME Headphone EQ changes</description>
+			<sort_order>30</sort_order>
+		</event>
+		<event>
+			<id>32</id>
+			<name>Speaker Virtualizer Changed</name>
+			<description>When the NAME Speaker Virtualizer changes</description>
+			<sort_order>31</sort_order>
+		</event>
+		<event>
+			<id>33</id>
+			<name>Center Spread Changed</name>
+			<description>When the NAME Center Spread changes</description>
+			<sort_order>32</sort_order>
+		</event>
+		<event>
+			<id>34</id>
+			<name>Dynamic Compression Changed</name>
+			<description>When the NAME Dynamic Compression changes</description>
+			<sort_order>33</sort_order>
+		</event>
+		<event>
+			<id>35</id>
+			<name>Restorer Changed</name>
+			<description>When the NAME Restorer changes</description>
+			<sort_order>34</sort_order>
+		</event>
+		<event>
+			<id>36</id>
+			<name>Audio Delay ms Changed</name>
+			<description>When the NAME Audio Delay ms changes</description>
+			<sort_order>35</sort_order>
+		</event>
+		<event>
+			<id>37</id>
+			<name>Room Size Changed</name>
+			<description>When the NAME Room Size changes</description>
+			<sort_order>36</sort_order>
+		</event>
+		<event>
+			<id>38</id>
+			<name>Front Speakers Changed</name>
+			<description>When the NAME Front Speakers changes</description>
+			<sort_order>37</sort_order>
+		</event>
+		<event>
+			<id>39</id>
+			<name>Bluetooth Transmitter Changed</name>
+			<description>When the NAME Bluetooth Transmitter changes</description>
+			<sort_order>38</sort_order>
+		</event>
+		<event>
+			<id>40</id>
+			<name>HDMI Output Changed</name>
+			<description>When the NAME HDMI Output changes</description>
+			<sort_order>39</sort_order>
+		</event>
+		<event>
+			<id>41</id>
+			<name>HDMI Audio Out Changed</name>
+			<description>When the NAME HDMI Audio Out changes</description>
+			<sort_order>40</sort_order>
+		</event>
+		<event>
+			<id>42</id>
+			<name>Video Processing Changed</name>
+			<description>When the NAME Video Processing changes</description>
+			<sort_order>41</sort_order>
+		</event>
+		<event>
+			<id>43</id>
+			<name>Picture Mode Changed</name>
+			<description>When the NAME Picture Mode changes</description>
+			<sort_order>42</sort_order>
+		</event>
+		<event>
+			<id>44</id>
+			<name>Video Select Changed</name>
+			<description>When the NAME Video Select changes</description>
+			<sort_order>43</sort_order>
+		</event>
+		<event>
+			<id>45</id>
+			<name>Audio Input Mode Changed</name>
+			<description>When the NAME Audio Input Mode changes</description>
+			<sort_order>44</sort_order>
+		</event>
+		<event>
+			<id>46</id>
+			<name>All Zone Stereo Changed</name>
+			<description>When the NAME All Zone Stereo changes</description>
+			<sort_order>45</sort_order>
+		</event>
+		<event>
+			<id>47</id>
+			<name>Tuner Band Changed</name>
+			<description>When the NAME Tuner Band changes</description>
+			<sort_order>46</sort_order>
+		</event>
+		<event>
+			<id>48</id>
+			<name>Tuner Preset Changed</name>
+			<description>When the NAME Tuner Preset changes</description>
+			<sort_order>47</sort_order>
+		</event>
+		<event>
+			<id>49</id>
+			<name>Volume Limit dB Changed</name>
+			<description>When the NAME Volume Limit dB changes</description>
+			<sort_order>48</sort_order>
+		</event>
+		<event>
+			<id>50</id>
+			<name>Zone 2 Available Changed</name>
+			<description>When the NAME Zone 2 Available changes</description>
+			<sort_order>49</sort_order>
+		</event>
+		<event>
+			<id>51</id>
+			<name>Tuner Frequency Changed</name>
+			<description>When the NAME Tuner Frequency changes</description>
+			<sort_order>50</sort_order>
+		</event>
+	</events>
+	<!-- /surface:events -->
 </devicedata>

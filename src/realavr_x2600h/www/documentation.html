@@ -4,7 +4,8 @@
 <h1>RealAVR for Denon AVR-X2600H</h1>
 <p>A free, open-source Control4 driver for the Denon AVR-X2600H, talking to the receiver over its
 network control port (telnet, TCP 23). This is a pre-release build: the receiver proxy (power, volume,
-mute, inputs) works; the tuner, surround modes and the Programming commands are still to come.</p>
+mute, inputs, surround, bass and treble), the tuner and the Programming commands work; finding the receiver by
+itself and checking that it is the same receiver are still to come.</p>
 
 <h2>Before you add it</h2>
 <ul>
@@ -43,6 +44,31 @@ receiver does not confirm within 5 seconds is named in <i>Last Refused</i>.</li>
 <li><b>Connection.</b> The driver reads the receiver at every connect, checks it every 30 seconds when
 nothing else is heard, and reconnects by itself. <i>Connection</i> shows the state; the
 <i>Reconnect</i> action starts over.</li>
+<li><b>Surround.</b> Navigator lists every mode the X2600H can select or report; the one shown is the one
+the receiver reports. A mode the current signal does not allow is refused by the receiver and named in
+<i>Last Refused</i>.</li>
+<li><b>Bass and treble.</b> Levels use the receiver's own numbers (50 is 0 dB, 44 to 56); setting one turns
+Tone Control on first if it is off. The receiver ignores tone while Dynamic EQ is on.</li>
+<li><b>Tuner.</b> AM and FM, 56 presets. Selecting the tuner in a room selects the receiver's Tuner input;
+tuning commands never change the input by themselves.</li>
+</ul>
+
+<h2>Programming</h2>
+<p>Device-specific commands, each with its variable, a "… Changed" event and, for lists and on/off
+settings, a conditional. Variables show what the receiver reports and are read-only.</p>
+<ul>
+<li><b>Power:</b> Zone Power, Receiver Standby, Sleep Timer, Auto Standby, ECO Mode.</li>
+<li><b>Display:</b> Dimmer, Panel Lock, Remote Lock.</li>
+<li><b>Volume:</b> Set Volume (dB) (bounded by <i>Max Volume (dB)</i>; the zone must be on), Mute.</li>
+<li><b>Quick Select:</b> Recall 1-4, Store 1-4 (Store asks you to pick "Overwrite").</li>
+<li><b>Sound:</b> Set Surround Mode, Next and Previous Surround Mode, Tone Control, Bass, Treble, Channel
+Level, Reset Channel Levels, Subwoofer, Center and LFE levels, Dialog Control, MultEQ, Dynamic EQ, Reference
+Level Offset, Dynamic Volume, Loudness Management, Cinema EQ, Dynamic Compression, Neural:X, Restorer, Graphic
+EQ, Headphone EQ, Audio Delay, Room Size, Speaker Virtualizer, Center Spread.</li>
+<li><b>Speakers and video:</b> Front Speakers A/B, Bluetooth Transmitter, HDMI Output, HDMI Audio Out,
+Video Processing, Picture Mode, Video Select, Audio Input Mode.</li>
+<li><b>Zones and tuner:</b> All Zone Stereo, Zone 2 Follows Main, Tuner Band, Tuner Preset, Tuner Preset
+Store.</li>
 </ul>
 
 <p>Not affiliated with Denon, Sound United or Snap One. Denon is a trademark of

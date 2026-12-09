@@ -159,6 +159,7 @@ function M.install(opts)
 		updates = {}, -- C4:UpdateProperty: { name, value }
 		proxy = {}, -- C4:SendToProxy: { binding, command, params, message }
 		fired = {}, -- C4:FireEvent: { name }
+		fired_ids = {}, -- C4:FireEventByID: { id }
 		variable_adds = {}, -- C4:AddVariable: { name, value, type, read_only, hidden }
 		variable_sets = {}, -- C4:SetVariable: { name, value }
 		variables = {}, -- name -> current value
@@ -345,6 +346,11 @@ function M.install(opts)
 
 		FireEvent = function(_, name)
 			record(fake.fired, { name = name })
+		end,
+
+		-- API 7_event/_4-FireEventByID.md: C4:FireEventByID(num), the id of an event declared in driver.xml.
+		FireEventByID = function(_, id)
+			record(fake.fired_ids, { id = id })
 		end,
 
 		AddVariable = function(_, name, value, kind, read_only, hidden)
