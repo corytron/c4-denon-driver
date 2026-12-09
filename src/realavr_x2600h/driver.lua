@@ -13,10 +13,12 @@ local sound_mod = require("dn.sound")
 local tuner_mod = require("dn.tuner")
 local programming_mod = require("dn.programming")
 local identity_mod = require("dn.identity")
+local ambient_mod = require("dn.ambient")
 
 local session, avproxy, sound, tuner
 local programming -- lives for the driver's whole life; it reaches the session through functions
 local identity -- also for the whole life (stage3b-design 2)
+local ambient -- the panel follows the room's light (#25, docs/ambient-panel-design.md), whole life too
 
 -- Stage 3b (#21): while a different receiver answers, the driver reads but controls nothing.
 local function blocked(what)
@@ -120,6 +122,9 @@ local function start_session()
 		proxy:on_change(path, value)
 		snd:on_change(path, value)
 		tun:on_change(path, value)
+		if ambient then
+			ambient:on_change(path, value)
+		end
 		if programming then
 			programming:on_change(path, value)
 		end
@@ -135,6 +140,9 @@ local function start_session()
 		proxy:on_probe_done()
 		snd:on_probe_done()
 		tun:on_probe_done()
+		if ambient then
+			ambient:on_probe_done()
+		end
 		if programming then
 			programming:on_probe_done()
 		end
@@ -154,6 +162,31 @@ function OnDriverInit()
 		C4:UpdateProperty("Serial Number", serial)
 		C4:UpdateProperty("Firmware", firmware)
 	end)
+	ambient = ambient_mod.new(runtime.deps(), {
+		session = function()
+			return session
+		end,
+		blocked = function()
+			return identity ~= nil and identity:blocked()
+		end,
+		store = runtime.store(),
+		show = function(status)
+			C4:UpdateProperty("Room Light", status)
+		end,
+		-- API 32_serial_network_device/_4-GetBoundProviderDevice.md; 9_helper/_1-bind.md, _19-unbind.md
+		bound_provider = function()
+			return C4:GetBoundProviderDevice(C4:GetDeviceID(), ambient_mod.BINDING)
+		end,
+		bind = function(provider, output)
+			C4:Bind(provider, output, C4:GetDeviceID(), ambient_mod.BINDING, ambient_mod.CLASS)
+		end,
+		unbind = function()
+			C4:Unbind(C4:GetDeviceID(), ambient_mod.BINDING)
+		end,
+		enabled = function()
+			return Properties["Panel Follows Room Light"] == "On"
+		end,
+	})
 	-- API 7_event/_5.5-RegisterSystemEvent.md, event 78 OnSDDPDeviceStatus: a device came or went on SDDP.
 	-- Device 0 is the documented "all devices" (7_event/_1-RegisteringforSystemEvents.md); a stranger's event
 	-- costs at most one connect attempt per SDDP_RETRY_MS, and only while the link is down.
@@ -182,12 +215,16 @@ end
 function OnDriverLateInit()
 	C4:UpdateProperty("Driver Version", version())
 	identity:init()
+	ambient:late_init()
 	log.info("RealAVR started, version " .. version())
 	start_session()
 end
 
 function OnDriverDestroyed()
 	log.info("RealAVR stopping")
+	if ambient then
+		ambient:stop()
+	end
 	stop_session()
 end
 
@@ -196,8 +233,17 @@ function OnPropertyChanged(name)
 		log.set_debug(Properties["Debug Mode"] == "On")
 	elseif name == "Command Spacing (ms)" or name == "Input Change Pause (ms)" then
 		start_session()
+	elseif name == "Panel Follows Room Light" and ambient then
+		ambient:set_enabled()
 	elseif (name == "Max Volume (dB)" or name == "Enforce Max Volume") and avproxy then
 		avproxy:refresh() -- the rooms' levels and a waiting volume follow the new cap (#15)
+	end
+end
+
+-- API 22_miscellaneous/_23-OnBindingChanged.md: the dealer bound or unbound the ambient input (#25).
+function OnBindingChanged(idBinding, _strClass, bIsBound, otherDeviceId, otherBindingId)
+	if tonumber(idBinding) == ambient_mod.BINDING and ambient then
+		ambient:binding(bIsBound, otherDeviceId, otherBindingId)
 	end
 end
 
@@ -252,6 +298,13 @@ end
 -- Programming command (stage3-design 4).
 function ExecuteCommand(strCommand, tParams)
 	tParams = tParams or {}
+	-- #25: a wall device's ambient reading is input, not control, so it comes before the identity gate.
+	if strCommand == ambient_mod.COMMAND then
+		if ambient then
+			ambient:command(tParams)
+		end
+		return
+	end
 	if strCommand ~= "LUA_ACTION" then
 		if blocked(strCommand) then
 			return

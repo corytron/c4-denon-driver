@@ -41,6 +41,26 @@ Receiver</i> and the driver keeps showing the receiver's state but sends it no c
 <b>Confirm New Receiver</b> action. A model other than the AVR-X2600H is shown with a warning and keeps
 working. <b>Refresh State</b> reads the whole receiver again.</p>
 
+<h2>Front panel follows the room's light (optional)</h2>
+<p>The receiver's front-panel display can follow the ambient light sensor of a Control4 wall dimmer or
+switch in the same room. In Connections, bind that device's <i>Ambient Light Level (Source)</i> to this
+driver's <i>Ambient Light Level (Follower)</i>, then set <b>Panel Follows Room Light</b> to On.</p>
+<ul>
+<li>The driver learns the room's own range of readings over the last 7 days. It uses the three lit
+levels, Dark, Dim and Bright, each covering a third of that range, and never turns the display Off.
+Until the room has gone from dark to light at least once, <i>Room Light</i> shows <i>(learning)</i> and
+the display is left alone.</li>
+<li>A Dark or Dim reading is trusted for 6 hours. After that the display goes Bright until the next
+reading, so a reading from last night does not keep the display dark on a sunny day.</li>
+<li>If someone changes the display brightness by hand (remote, front panel or the Dimmer command),
+following pauses until the receiver is next turned on.</li>
+<li>The wall device sends a reading only when the light changes. After a driver update the driver makes
+the connection again by itself 30 seconds after it starts, because the device otherwise stops
+sending.</li>
+<li>Control4 does not document this connection; it was measured on a Control4 keypad dimmer on OS 3.4.
+With nothing bound, nothing changes.</li>
+</ul>
+
 <h2>How it behaves</h2>
 <ul>
 <li><b>Power.</b> A room turns a zone on and off (main zone or Zone 2). The proxy's plain ON and OFF

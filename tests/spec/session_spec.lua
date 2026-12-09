@@ -245,6 +245,91 @@ describe("session through driver.lua", function()
 		end)
 	end)
 
+	describe("panel follows room light (#25)", function()
+		local function wrote(line)
+			for _, e in ipairs(writes(rcv)) do
+				if e.line == line then
+					return true
+				end
+			end
+			return false
+		end
+
+		local function boot_bound(props)
+			local p = { ["Debug Mode"] = "Off", ["Panel Follows Room Light"] = "On" }
+			for k, v in pairs(props or {}) do
+				p[k] = v
+			end
+			boot({ power = "on" }, { properties = p, bound = { ["1001:6002"] = 77 } })
+			fake.clock:advance(10000)
+		end
+
+		local function reading(level, group)
+			ExecuteCommand("AMBIENT_LIGHT_LEVEL", { GROUP = group or "77", LEVEL = tostring(level), TARGET = "1" })
+		end
+
+		it("re-binds the dealer's wall device 30 s after start", function()
+			boot_bound()
+			fake.clock:advance(25000)
+			assert.are.equal("unbind", fake.binds[1].call)
+			assert.are.same(
+				{ "bind", 77, 400, 1001, 6002, "AMBIENT_LEVEL" },
+				{ fake.binds[2].call, fake.binds[2].provider, fake.binds[2].provider_binding, fake.binds[2].consumer,
+					fake.binds[2].consumer_binding, fake.binds[2].class }
+			)
+		end)
+
+		it("dims the panel in a dark room once the range is learned", function()
+			boot_bound()
+			OnBindingChanged(6002, "AMBIENT_LEVEL", true, 77, 400)
+			fake.clock:advance(6000)
+			reading(200)
+			reading(3)
+			fake.clock:advance(2000)
+			assert.is_true(wrote("DIM DAR"))
+			assert.are.equal("3: Dark", last_update(fake, "Room Light"))
+		end)
+
+		it("does nothing with the property Off, or for another device", function()
+			boot_bound({ ["Panel Follows Room Light"] = "Off" })
+			OnBindingChanged(6002, "AMBIENT_LEVEL", true, 77, 400)
+			fake.clock:advance(6000)
+			reading(200)
+			reading(3)
+			reading(3, "99")
+			fake.clock:advance(2000)
+			assert.is_false(wrote("DIM DAR"))
+		end)
+
+		it("pauses after a manual Dimmer command until the receiver powers on", function()
+			boot_bound()
+			OnBindingChanged(6002, "AMBIENT_LEVEL", true, 77, 400)
+			fake.clock:advance(6000)
+			reading(200)
+			ExecuteCommand("Dimmer", { Brightness = "Dim" })
+			fake.clock:advance(2000)
+			assert.is_truthy(last_update(fake, "Room Light"):find("paused", 1, true))
+			reading(3)
+			fake.clock:advance(2000)
+			assert.is_false(wrote("DIM DAR"))
+		end)
+
+		it("takes readings even while the identity gate is closed", function()
+			boot({ power = "on", serial = "DNTEST0000002" }, {
+				persist = { receiver_serial = "DNTEST0000001" },
+				properties = { ["Debug Mode"] = "Off", ["Panel Follows Room Light"] = "On" },
+			})
+			fake.clock:advance(10000)
+			OnBindingChanged(6002, "AMBIENT_LEVEL", true, 77, 400)
+			fake.clock:advance(6000)
+			reading(200)
+			reading(3)
+			fake.clock:advance(2000)
+			assert.are.equal("3: Dark", last_update(fake, "Room Light"))
+			assert.is_false(wrote("DIM DAR"))
+		end)
+	end)
+
 	it("never sends SYRST", function()
 		boot({ power = "on" })
 		fake.clock:advance(20000)

@@ -1518,6 +1518,14 @@
     "proxybindingid": "",
     "type": "4"
    },
+   "6002": {
+    "classes": [
+     "AMBIENT_LEVEL"
+    ],
+    "name": "Ambient Light Level (Follower)",
+    "proxybindingid": "",
+    "type": "1"
+   },
    "7000": {
     "classes": [
      "AUDIO_SELECTION",
@@ -1724,7 +1732,13 @@
    "Model": {
     "type": "STRING"
    },
+   "Panel Follows Room Light": {
+    "type": "LIST"
+   },
    "Receiver Identity": {
+    "type": "STRING"
+   },
+   "Room Light": {
     "type": "STRING"
    },
    "Serial Number": {
