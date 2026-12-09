@@ -372,12 +372,17 @@ describe("dn.ambient", function()
 			assert.is_false(reading(0)) -- the bind's first message
 		end)
 
-		it("falls back to output 400 for another device", function()
+		it("re-binds nothing when no output was recorded for that device, and says so", function()
 			provider = 78
 			stored[ambient.SOURCE_KEY] = "77:412"
 			a:late_init()
 			advance(ambient.REBIND_MS)
-			assert.are.same({ { 78, 400 } }, binds)
+			assert.are.equal(0, unbinds)
+			assert.are.same({}, binds)
+			assert.is_truthy(shown:find("connect the sensor again once", 1, true))
+			a:binding(true, 78, 202) -- the dealer connects it again
+			assert.are.equal("78:202", stored[ambient.SOURCE_KEY])
+			assert.is_nil(shown:find("connect the sensor again", 1, true))
 		end)
 
 		it("binds nothing the dealer did not bind", function()
