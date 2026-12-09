@@ -100,6 +100,8 @@ function OnPropertyChanged(name)
 		log.set_debug(Properties["Debug Mode"] == "On")
 	elseif name == "Command Spacing (ms)" or name == "Input Change Pause (ms)" then
 		start_session()
+	elseif (name == "Max Volume (dB)" or name == "Enforce Max Volume") and avproxy then
+		avproxy:refresh() -- the rooms' levels and a waiting volume follow the new cap (#15)
 	end
 end
 

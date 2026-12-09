@@ -290,8 +290,8 @@ describe("dn.avproxy", function()
 			{ name = "zone 2, main off (D22)", output = 4001, standby = true, z2 = true, main_off = true,
 				wire = { "Z2OFF", "PWSTANDBY" } },
 			{ name = "zone 2, main on (K17)", output = 4001, standby = true, z2 = true, wire = { "Z2OFF" } },
-			{ name = "main, other zone unknown (D22)", output = 4000, standby = true, no_z2 = true,
-				wire = { "ZMOFF", "PWSTANDBY" } },
+			{ name = "main, other zone unknown: no standby (K17, avrsim R8)", output = 4000, standby = true,
+				no_z2 = true, wire = { "ZMOFF" } },
 		}
 		for _, row in ipairs(off_rows) do
 			it("DISCONNECT_OUTPUT: " .. row.name, function()
@@ -915,6 +915,169 @@ describe("dn.avproxy", function()
 			assert.is_true(n > 0 and n <= 41, "ramp writes " .. n)
 			advance(5000)
 			assert.are.equal(n, #writes())
+		end)
+	end)
+	-- -----------------------------------------------------------------
+	-- avrsim round 4 (docs/avrsim-model.md section 8): each spec fails without its fix
+
+	describe("avrsim findings (#15)", function()
+		-- A session stand-in whose state the spec sets without telling the proxy, as the silent
+		-- connect read does. It records every ask and keeps the waiting ones by key.
+		local st, asks, waiting
+
+		local function stub_session()
+			for _, m in ipairs(MODULES) do
+				package.loaded[m] = nil
+			end
+			fake = fake_c4.install({})
+			st, asks, waiting, notes, timers = {}, {}, {}, {}, {}
+			props = { max_db = 0, enforce_max = true, step_main = 1, step_z2 = 1, standby_all_off = false }
+			local function push(c, meta)
+				asks[#asks + 1] = c
+				waiting[#waiting + 1] = { cmd = c, key = meta and meta.key }
+			end
+			session = {
+				state = function()
+					return { get = function(_, path)
+						return st[path]
+					end }
+				end,
+				link_state = function()
+					return "connected"
+				end,
+				set = function(_, c, meta)
+					push(c, meta)
+				end,
+				send = function(_, c, meta)
+					push(c, meta)
+				end,
+				drop = function(_, key)
+					for i, w in ipairs(waiting) do
+						if w.key == key then
+							table.remove(waiting, i)
+							return true
+						end
+					end
+					return false
+				end,
+				stop = function() end,
+			}
+			proxy = require("dn.avproxy").new(fake.deps(), session, function(binding, command, params)
+				notes[#notes + 1] = { binding = binding, command = command, params = params }
+			end, function()
+				return props
+			end)
+		end
+
+		local function last_ask(prefix)
+			for i = #asks, 1, -1 do
+				if asks[i]:sub(1, #prefix) == prefix and not asks[i]:match("^MU") then
+					return asks[i]
+				end
+			end
+			return nil
+		end
+
+		it("R1: a hold released after the connect read does not overwrite a newer direct level", function()
+			stub_session()
+			assert.are.equal("held", cmd("SET_VOLUME_LEVEL", { LEVEL = 20, OUTPUT = 4000 }))
+			st["main.power"], st["main.volume"] = "on", 40 -- the read reports main on, silently
+			assert.are.equal("sent", cmd("SET_VOLUME_LEVEL", { LEVEL = 60, OUTPUT = 4000 }))
+			proxy:on_probe_done()
+			assert.are.equal("MV48", last_ask("MV")) -- level 60 of the 80 dB cap; the held 20 would be MV16
+		end)
+
+		it("R1: the same for a held input and a held mute", function()
+			stub_session()
+			cmd("SET_INPUT", { INPUT = 3003, OUTPUT = 4000 })
+			cmd("MUTE_ON", { OUTPUT = 4000 })
+			st["main.power"] = "on"
+			cmd("SET_INPUT", { INPUT = 3009, OUTPUT = 4000 })
+			cmd("MUTE_OFF", { OUTPUT = 4000 })
+			proxy:on_probe_done()
+			assert.are.same({ "SICD", "MUOFF" }, asks)
+		end)
+
+		it("R2: DISCONNECT_OUTPUT withdraws the zone's waiting volume, input and mute", function()
+			connect({ power = "on" })
+			cmd("MUTE_ON", { OUTPUT = 4000 }) -- goes out at once; the next ones wait their spacing
+			cmd("SET_VOLUME_LEVEL", { LEVEL = 30, OUTPUT = 4000 })
+			cmd("SET_INPUT", { INPUT = 3003, OUTPUT = 4000 })
+			cmd("DISCONNECT_OUTPUT", { OUTPUT = 4000 })
+			advance(5000)
+			assert.are.same({ "MUON", "ZMOFF" }, writes())
+		end)
+
+		it("R3: CONNECT_OUTPUT does not extend a hold past 15 s from the ask", function()
+			stub_session()
+			st["main.power"] = "off"
+			assert.are.equal("held", cmd("SET_VOLUME_LEVEL", { LEVEL = 20, OUTPUT = 4000 }))
+			advance(10000)
+			assert.are.equal("sent", cmd("CONNECT_OUTPUT", { OUTPUT = 4000 }))
+			advance(6000) -- 16 s after the ask
+			st["main.power"] = "on"
+			proxy:on_change("main.power", "on")
+			assert.are.same({ "ZMON" }, asks)
+			assert.is_true(logged("info", "dropped held"))
+		end)
+
+		it("R3: neither does the D13 retry", function()
+			stub_session()
+			st["main.power"] = "off"
+			cmd("CONNECT_OUTPUT", { OUTPUT = 4000 })
+			cmd("SET_INPUT", { INPUT = 3003, OUTPUT = 4000 })
+			advance(10000)
+			proxy:on_change("main.power", "off") -- D13: our ON once more
+			advance(6000)
+			st["main.power"] = "on"
+			proxy:on_change("main.power", "on")
+			assert.are.same({ "ZMON", "ZMON" }, asks)
+		end)
+
+		it("R7: a zone reported on during a long connect read gets its hold at the deadline", function()
+			stub_session()
+			cmd("SET_INPUT", { INPUT = 3003, OUTPUT = 4000 })
+			st["main.power"] = "on" -- silently; the read is still running at 15 s
+			advance(14999)
+			assert.are.same({}, asks)
+			advance(1)
+			assert.are.same({ "SIBD" }, asks)
+		end)
+
+		it("R4: a new Max Volume re-sends both levels", function()
+			connect({ power = "on" })
+			zone2_on()
+			props.max_db = -40
+			proxy:refresh()
+			assert.are.same({ { LEVEL = 100, OUTPUT = 4000 }, { LEVEL = 100, OUTPUT = 4001 } },
+				named("VOLUME_LEVEL_CHANGED"))
+		end)
+
+		it("R5: a waiting volume above a lowered Max Volume goes out at the new cap", function()
+			connect({ power = "on" }, { enforce_max = false })
+			cmd("MUTE_ON", { OUTPUT = 4000 })
+			cmd("SET_VOLUME_LEVEL", { LEVEL = 100, OUTPUT = 4000 }) -- MV80, still waiting
+			props.max_db = -20
+			proxy:refresh()
+			advance(3000)
+			assert.are.same({ "MUON", "MV60" }, writes())
+		end)
+
+		it("R5: with Enforce Max Volume, main above a lowered cap gets the cap", function()
+			connect({ power = "on" })
+			props.max_db = -50
+			proxy:refresh()
+			advance(1000)
+			assert.are.same({ "MV30" }, writes())
+		end)
+
+		it("R9: a late report of our earlier ON does not make the next CONNECT_OUTPUT a no-op", function()
+			stub_session()
+			st["main.power"] = "on"
+			cmd("DISCONNECT_OUTPUT", { OUTPUT = 4000 })
+			proxy:on_change("main.power", "on") -- the answer to an ON sent before the OFF
+			assert.are.equal("sent", cmd("CONNECT_OUTPUT", { OUTPUT = 4000 }))
+			assert.are.same({ "ZMOFF", "ZMON" }, asks)
 		end)
 	end)
 end)

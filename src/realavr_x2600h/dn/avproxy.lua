@@ -224,18 +224,19 @@ function Proxy:_hold(z)
 	return h
 end
 
+-- Armed once, at the first held command: nothing extends it, so a held command goes out at
+-- most HOLD_MS after it was asked (§4.4; #15, avrsim R3).
 function Proxy:_arm_hold(z)
 	local h = self.holds[z]
-	if not h then
-		return
-	end
-	if h.timer then
-		h.timer:cancel()
-	end
 	h.timer = self.deps.after(M.HOLD_MS, function()
 		if self.holds[z] == h then
 			h.timer = nil
-			self:_drop_hold(z, "zone not reported on in time")
+			-- a zone reported on during the silent connect read (#15, avrsim R7)
+			if self:_zone_on(z) then
+				self:_release_hold(z)
+			else
+				self:_drop_hold(z, "zone not reported on in time")
+			end
 		end
 	end)
 end
@@ -275,6 +276,15 @@ function Proxy:_release_hold(z)
 	end
 end
 
+-- A command sent directly is newer than the same one held: the hold must not overwrite it
+-- when it is released (a zone reported on during the silent connect read; #15, avrsim R1).
+function Proxy:_unhold(z, field)
+	local h = self.holds[z]
+	if h then
+		h[field] = nil
+	end
+end
+
 -- ---------------------------------------------------------------------
 -- volume steps and ramps
 
@@ -307,6 +317,7 @@ function Proxy:_step(z, dir)
 	if (new - base) * dir <= 0 then
 		return nil, "at the limit"
 	end
+	self:_unhold(z, "level")
 	self:_set_volume(z, new)
 	return new
 end
@@ -364,9 +375,6 @@ HANDLERS.CONNECT_OUTPUT = function(self, _, params)
 	local h = self.holds[z]
 	self.own_on[z] = { at = self:_now(), input_ok = h ~= nil and h.input ~= nil }
 	self.own_off[z] = nil
-	if h then
-		self:_arm_hold(z)
-	end
 	return "sent"
 end
 
@@ -382,13 +390,17 @@ HANDLERS.DISCONNECT_OUTPUT = function(self, _, params)
 	self:_stop_ramp(z)
 	self:_drop_hold(z, "zone turned off")
 	self.own_on[z] = nil
+	-- what still waits for this zone would go out after its OFF (#15, avrsim R2)
+	self.session:drop("SI" .. z)
+	self.session:drop("V" .. z)
+	self.session:drop("M" .. z)
 	self.session:set(Z.off, { kind = "power", key = "P" .. z, name = Z.power_name }, Z.name .. ".power", "off")
 	self.own_off[z] = true
 	if self:_props().standby_all_off then
 		local other = 1 - z
 		local power = self:_get(other, "power")
-		if (power == nil or power == "off") and not self:_on_pending(other) then
-			-- D22; never while the other zone is on (K17)
+		if power == "off" and not self:_on_pending(other) then
+			-- D22; never while the other zone is on or not yet known (K17; #15, avrsim R8)
 			self.session:send("PWSTANDBY", { kind = "power", key = "PW" })
 			return "sent, standby"
 		end
@@ -412,6 +424,7 @@ HANDLERS.SET_INPUT = function(self, _, params)
 		self:_hold(z).input = source
 		return "held"
 	end
+	self:_unhold(z, "input")
 	self:_select(z, source)
 	return "sent"
 end
@@ -427,6 +440,7 @@ HANDLERS.SET_VOLUME_LEVEL = function(self, _, params)
 		self:_hold(z).level = level
 		return "held"
 	end
+	self:_unhold(z, "level")
 	self:_set_volume(z, volume.level_to_half(level, self:_cap(z)))
 	return "sent"
 end
@@ -470,6 +484,7 @@ local function mute(on)
 			self:_hold(z).mute = on
 			return "held"
 		end
+		self:_unhold(z, "mute")
 		self:_set_mute(z, on)
 		return "sent"
 	end
@@ -489,6 +504,7 @@ HANDLERS.MUTE_TOGGLE = function(self, _, params)
 		self:_info("MUTE_TOGGLE refused: " .. ZONES[z].name .. " is not on")
 		return "zone not on"
 	end
+	self:_unhold(z, "mute")
 	self:_set_mute(z, not m)
 	return "sent"
 end
@@ -574,7 +590,10 @@ function Proxy:_notify_power()
 end
 
 function Proxy:_power_changed(z, value)
-	self.own_off[z] = nil
+	-- only an OFF answers our OFF: a late report of an earlier ON must not (#15, avrsim R9)
+	if value == "off" then
+		self.own_off[z] = nil
+	end
 	local rec = self.own_on[z]
 	if value == "on" then
 		if rec then
@@ -589,7 +608,6 @@ function Proxy:_power_changed(z, value)
 			rec.seen_on = false
 			self:_info(ZONES[z].name .. " reported off after our ON: sending it once more (D13)")
 			self:_send_power_on(z)
-			self:_arm_hold(z)
 		end
 	end
 	if z == 0 then
@@ -621,7 +639,18 @@ function Proxy:_volume_changed(z, v)
 		self.tgt[z] = nil
 	end
 	self:_notify_volume(z)
-	if z ~= 0 or not self:_props().enforce_max or not self:_connected() then
+	if z == 0 then
+		self:_enforce()
+	end
+end
+
+-- D14: main above the cap gets the cap, at most once per ENFORCE_MS.
+function Proxy:_enforce()
+	if not self:_props().enforce_max or not self:_connected() then
+		return
+	end
+	local v = self:_get(0, "volume")
+	if v == nil then
 		return
 	end
 	local cap = self:_cap(0)
@@ -636,6 +665,24 @@ function Proxy:_volume_changed(z, v)
 	self.last_enforce = now
 	self:_info("volume " .. tostring(v) .. " is above the cap " .. volume.from_half(cap) .. ": sending the cap (D14)")
 	self:_set_volume(0, cap)
+end
+
+-- From OnPropertyChanged of Max Volume (dB) and Enforce Max Volume (#15, avrsim R4, R5): the
+-- levels the rooms show depend on the cap, a volume still waiting must not go above the new
+-- one, and main above it is enforced.
+function Proxy:refresh()
+	if not self:_connected() then
+		return
+	end
+	for z = 0, 1 do
+		local t = self.tgt[z]
+		local cap = self:_cap(z)
+		if t and t.half > cap and self.session:drop("V" .. z) then
+			self:_set_volume(z, cap)
+		end
+		self:_notify_volume(z)
+	end
+	self:_enforce()
 end
 
 -- Session hook: a state change outside the silent connect read.
