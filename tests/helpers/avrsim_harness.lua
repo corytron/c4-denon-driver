@@ -110,6 +110,22 @@ local FIXED = {
 	["Z2SLP?"] = { "Z2SLPOFF" },
 	["Z2STBY?"] = { "Z2STBY2H" },
 	["Z2CV?"] = { "Z2CVFL 50", "Z2CVFR 50", "Z2CVEND" },
+	-- stage 3 (#20)
+	["PSCLV ?"] = { "PSCLV 50" },
+	["PSNEURAL ?"] = { "PSNEURAL OFF" },
+	["PSRSZ ?"] = { "PSRSZ M" },
+	["PSSPV ?"] = { "PSSPV OFF" },
+	["PSCES ?"] = { "PSCES OFF" },
+	["PSFRONT?"] = { "PSFRONT SPA" },
+	["BTTX ?"] = { "BTTX OFF" },
+	["VSMONI ?"] = { "VSMONIAUTO" },
+	["VSAUDIO ?"] = { "VSAUDIO AMP" },
+	["VSVPM ?"] = { "VSVPMAUTO" },
+	["PV?"] = { "PVOFF" },
+	["Z2QUICK ?"] = { "Z2QUICK0" },
+	["TMAN?"] = { "TMANAUTO" },
+	["TFAN?"] = { "TFAN010570" },
+	["TPAN?"] = { "TPANOFF" },
 }
 
 -- The queries sections 3.2 and 9.2 answer themselves (spec: FIXED plus these equal dn.session.PROBE).

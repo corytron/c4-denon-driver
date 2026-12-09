@@ -317,6 +317,41 @@ describe("driver.lua with the receiver proxy (#15)", function()
 		end
 	end)
 
+	local function received(line)
+		for _, e in ipairs(rcv:log()) do
+			if e.dir == "rx" and e.line == line then
+				return true
+			end
+		end
+		return false
+	end
+
+	it("routes a surround mode on 5001 to dn.sound (stage 3)", function()
+		ReceivedFromProxy(5001, "CONNECT_OUTPUT", { OUTPUT = "4000" })
+		fake.clock:advance(10000)
+		ReceivedFromProxy(5001, "SET_SURROUND_MODE", { SURROUND_MODE = "21606", OUTPUT = "4000" })
+		fake.clock:advance(2000)
+		assert.is_true(received("MSSTEREO"))
+	end)
+
+	it("routes a tuner channel on 5002 to dn.tuner (stage 3)", function()
+		ReceivedFromProxy(5001, "CONNECT_OUTPUT", { OUTPUT = "4000" })
+		fake.clock:advance(10000)
+		ReceivedFromProxy(5002, "SET_CHANNEL", { CHANNEL = "105.7" })
+		fake.clock:advance(2000)
+		assert.is_true(received("TFAN010570"))
+	end)
+
+	it("runs a Programming command and keeps its variable (stage 3)", function()
+		ReceivedFromProxy(5001, "CONNECT_OUTPUT", { OUTPUT = "4000" })
+		fake.clock:advance(10000)
+		ExecuteCommand("Dimmer", { Brightness = "Dark" })
+		fake.clock:advance(2000)
+		assert.is_true(received("DIM DAR"))
+		assert.are.equal("Dark", fake.variables.DIMMER)
+		assert.is_false(TestCondition("NO_SUCH_CONDITION", {}))
+	end)
+
 	it("runs the Receiver Standby action", function()
 		ExecuteCommand("LUA_ACTION", { ACTION = "Receiver Standby" })
 		fake.clock:advance(2000)

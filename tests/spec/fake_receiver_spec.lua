@@ -76,7 +76,7 @@ describe("fake_receiver queries", function()
 		{ "CV?", { "CVFL 50", "CVFR 50", "CVC 50", "CVSW 50", "CVSL 50", "CVSR 50",
 			"CVFHL 50", "CVFHR 50", "CVEND" } },
 		{ "Z2CV?", { "Z2CVFL 50", "Z2CVFR 50" } },
-		{ "TFAN?", { "TFAN087500" } },
+		{ "TFAN?", { "TFAN008750" } },
 		{ "TPAN?", { "TPANOFF" } },
 		{ "TMAN?", { "TMANFM", "TMANAUTO" } },
 		{ "PSBAS ?", { "PSBAS 50" } },
@@ -560,34 +560,34 @@ describe("fake_receiver tuner", function()
 	end)
 
 	it("sets a frequency and drops the preset when tuned by hand", function()
-		assert.are.same({ "TFAN105000" }, r.ask("TFAN105000"))
+		assert.are.same({ "TFAN010500" }, r.ask("TFAN010500"))
 		assert.are.same({ "TPAN05" }, r.ask("TPAN05"))
-		assert.are.same({ "TFAN098100", "TPANOFF" }, r.ask("TFAN098100"))
+		assert.are.same({ "TFAN009810", "TPANOFF" }, r.ask("TFAN009810"))
 		assert.are.same({ "TPANOFF" }, r.ask("TPAN?"))
 	end)
 
 	it("steps the frequency", function()
-		assert.are.same({ "TFAN087700" }, r.ask("TFANUP"))
-		assert.are.same({ "TFAN087500" }, r.ask("TFANDOWN"))
+		assert.are.same({ "TFAN008770" }, r.ask("TFANUP"))
+		assert.are.same({ "TFAN008750" }, r.ask("TFANDOWN"))
 	end)
 
 	it("stores and recalls presets", function()
-		r.ask("TFAN105000")
+		r.ask("TFAN010500")
 		assert.are.same({ "TPAN07" }, r.ask("TPANMEM07"))
-		r.ask("TFAN098100")
-		assert.are.same({ "TFAN105000", "TPAN07" }, r.ask("TPAN07"))
+		r.ask("TFAN009810")
+		assert.are.same({ "TFAN010500", "TPAN07" }, r.ask("TPAN07"))
 		assert.are.same({ "TPAN08" }, r.ask("TPANUP"))
 		assert.are.same({ "TPAN07" }, r.ask("TPANDOWN"))
 	end)
 
 	it("takes presets given at construction", function()
-		r = rig({ tuner_presets = { [3] = "091500" } })
-		assert.are.same({ "TFAN091500", "TPAN03" }, r.ask("TPAN03"))
+		r = rig({ tuner_presets = { [3] = "009150" } })
+		assert.are.same({ "TFAN009150", "TPAN03" }, r.ask("TPAN03"))
 	end)
 
 	it("switches band and mode, keeping each band's last frequency", function()
-		assert.are.same({ "TMANAM", "TFAN000530" }, r.ask("TMANAM"))
-		assert.are.same({ "TMANFM", "TFAN087500" }, r.ask("TMANFM"))
+		assert.are.same({ "TMANAM", "TFAN053000" }, r.ask("TMANAM"))
+		assert.are.same({ "TMANFM", "TFAN008750" }, r.ask("TMANFM"))
 		assert.are.same({ "TMANMANUAL" }, r.ask("TMANMANUAL"))
 		assert.are.same({ "TMANFM", "TMANMANUAL" }, r.ask("TMAN?"))
 	end)

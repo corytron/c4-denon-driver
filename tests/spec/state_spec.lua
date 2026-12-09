@@ -40,8 +40,8 @@ describe("dn.state", function()
 		{ "Z2SLP030", "settings.Z2SLP", 30 },
 		{ "Z2STBY2H", "settings.Z2STBY", "2H" },
 		{ "STBY30M", "settings.STBY", "30M" },
-		{ "TFAN105000", "tuner.freq", 105 },
-		{ "TFAN000530", "tuner.freq_raw", "000530" },
+		{ "TFAN010570", "tuner.freq", 10570 },
+		{ "TFAN101000", "tuner.freq", 1010 },
 		{ "TPAN05", "tuner.preset", 5 },
 		{ "TMANFM", "tuner.band", "FM" },
 	}
@@ -53,6 +53,18 @@ describe("dn.state", function()
 			assert.are.same(row[3], s:get(row[2]))
 		end)
 	end
+
+	it("sets the tuner band from one frequency event and reports a band-only change", function()
+		apply(s, "TFAN010570")
+		assert.are.equal("FM", s:get("tuner.band"))
+		local changed, path = apply(s, "TFAN101000")
+		assert.is_true(changed)
+		assert.are.equal("tuner.freq", path)
+		assert.are.equal("AM", s:get("tuner.band"))
+		assert.are.equal(1010, s:get("tuner.freq"))
+		changed = apply(s, "TFAN101000")
+		assert.is_false(changed)
+	end)
 
 	it("keeps the contract's nested layout", function()
 		apply(s, "MV455")

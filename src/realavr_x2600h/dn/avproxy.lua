@@ -447,6 +447,29 @@ HANDLERS.SET_VOLUME_LEVEL = function(self, _, params)
 	return "sent"
 end
 
+-- Programming's Set Volume (dB) (stage 3, #20): a level in half-steps, bounded by the cap like
+-- SET_VOLUME_LEVEL. It is not held: a zone that is not on refuses it.
+function Proxy:set_half(z, half)
+	if self.stopped then
+		return "stopped"
+	end
+	if not self:_connected() then
+		self:_info("Set Volume not sent: the receiver is not connected")
+		return "offline"
+	end
+	half = tonumber(half)
+	if (z ~= 0 and z ~= 1) or half == nil then
+		return "refused"
+	end
+	if not self:_zone_on(z) then
+		self:_info("Set Volume not sent: the zone is not on")
+		return "off"
+	end
+	self:_unhold(z, "level")
+	self:_set_volume(z, math.max(0, math.min(math.floor(half + 0.5), self:_cap(z))))
+	return "sent"
+end
+
 local function pulse(dir)
 	return function(self, cmd, params)
 		local z = zone_of(params)

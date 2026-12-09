@@ -2,15 +2,41 @@
 -- Copyright 2026 Cory Fair. Apache-2.0 (see LICENSE).
 --
 -- Stage 1 (#9): the receiver session (docs/session-design.md). Stage 2 (#15): the
--- receiver proxy, power, volume and inputs (docs/stage2-design.md). The tuner, surround
--- and the Programming surface follow in stage 3 (docs/design.md section 13).
+-- receiver proxy, power, volume and inputs (docs/stage2-design.md). Stage 3 (#20): surround,
+-- tone, the tuner and the Programming surface (docs/stage3-design.md).
 
 local log = require("dn.log")
 local runtime = require("dn.runtime")
 local session_mod = require("dn.session")
 local avproxy_mod = require("dn.avproxy")
+local sound_mod = require("dn.sound")
+local tuner_mod = require("dn.tuner")
+local programming_mod = require("dn.programming")
 
-local session, avproxy
+local session, avproxy, sound, tuner
+local programming -- lives for the driver's whole life; it reaches the session through functions
+
+local RECEIVER_BINDING, TUNER_BINDING = 5001, 5002
+
+-- What dn.programming routes to (stage3-design 4.2): each target takes (cmd, params).
+local function targets()
+	if not avproxy then
+		return nil
+	end
+	local av = avproxy
+	return {
+		avproxy = {
+			command = function(_, cmd, params)
+				return av:command(RECEIVER_BINDING, cmd, params)
+			end,
+			set_half = function(_, z, half)
+				return av:set_half(z, half)
+			end,
+		},
+		sound = sound,
+		tuner = tuner,
+	}
+end
 
 local function on_off(name, default)
 	local v = Properties[name]
@@ -32,10 +58,10 @@ local function proxy_props()
 end
 
 local function stop_session()
-	if avproxy then
-		avproxy:stop()
-		avproxy = nil
+	for _, m in ipairs({ avproxy, sound, tuner }) do
+		m:stop()
 	end
+	avproxy, sound, tuner = nil, nil, nil
 	if session then
 		session:stop()
 		session = nil
@@ -58,10 +84,13 @@ local function start_session()
 		spacing_ms = num_property("Command Spacing (ms)", 100),
 		input_pause_ms = num_property("Input Change Pause (ms)", 1000),
 	})
-	avproxy = avproxy_mod.new(deps, session, function(binding, command, params)
+	local function notify(binding, command, params)
 		C4:SendToProxy(binding, command, params)
-	end, proxy_props)
-	local proxy = avproxy
+	end
+	avproxy = avproxy_mod.new(deps, session, notify, proxy_props)
+	sound = sound_mod.new(deps, session, notify)
+	tuner = tuner_mod.new(deps, session, notify)
+	local proxy, snd, tun = avproxy, sound, tuner
 	hooks.on_connection = function(label, state)
 		C4:UpdateProperty("Connection", label)
 		log.info("connection: " .. label)
@@ -70,18 +99,32 @@ local function start_session()
 	hooks.on_change = function(path, value)
 		log.debug("state " .. tostring(path) .. " = " .. tostring(value))
 		proxy:on_change(path, value)
+		snd:on_change(path, value)
+		tun:on_change(path, value)
+		if programming then
+			programming:on_change(path, value)
+		end
 	end
 	hooks.on_refused = function(name)
 		C4:UpdateProperty("Last Refused", name .. " at " .. os.date("%Y-%m-%d %H:%M:%S"))
 	end
 	hooks.on_probe_done = function()
 		proxy:on_probe_done()
+		snd:on_probe_done()
+		tun:on_probe_done()
+		if programming then
+			programming:on_probe_done()
+		end
 	end
 	session:start()
 end
 
 function OnDriverInit()
 	log.set_debug(Properties["Debug Mode"] == "On")
+	programming = programming_mod.new(runtime.deps(), function()
+		return session
+	end, targets, runtime.variables())
+	programming:init()
 end
 
 function OnDriverLateInit()
@@ -132,19 +175,31 @@ function ReceivedFromNetwork(idBinding, nPort, strData)
 	end
 end
 
--- Proxy commands (receiver 5001; tuner and media players are logged in stage 2).
+-- Proxy commands: the receiver (5001: sound first, then avproxy) and the tuner (5002).
 function ReceivedFromProxy(idBinding, strCommand, tParams)
+	tParams = tParams or {}
+	idBinding = tonumber(idBinding)
 	if avproxy then
-		avproxy:command(idBinding, strCommand, tParams or {})
+		if idBinding == TUNER_BINDING then
+			tuner:command(strCommand, tParams)
+		elseif idBinding == RECEIVER_BINDING and sound:command(strCommand, tParams) ~= nil then
+			return
+		else
+			avproxy:command(idBinding, strCommand, tParams)
+		end
 	else
 		log.debug("proxy " .. tostring(strCommand) .. " before the session started")
 	end
 end
 
--- Composer actions arrive as LUA_ACTION with the action's command in ACTION.
+-- Composer actions arrive as LUA_ACTION with the action's command in ACTION; anything else is a
+-- Programming command (stage3-design 4).
 function ExecuteCommand(strCommand, tParams)
 	tParams = tParams or {}
 	if strCommand ~= "LUA_ACTION" then
+		if programming and programming:execute(strCommand, tParams) == nil then
+			log.debug("unknown command " .. tostring(strCommand))
+		end
 		return
 	end
 	local action = tParams.ACTION
@@ -155,4 +210,15 @@ function ExecuteCommand(strCommand, tParams)
 			session:send("PWSTANDBY", { kind = "power", key = "PW" })
 		end
 	end
+end
+
+-- Programming conditionals (FUND 10_conditionals/_4-USINGTHETESTCONDITIONFUNCTION).
+function TestCondition(strConditionName, tParams)
+	if programming then
+		local r = programming:test(strConditionName, tParams or {})
+		if r ~= nil then
+			return r
+		end
+	end
+	return false
 end

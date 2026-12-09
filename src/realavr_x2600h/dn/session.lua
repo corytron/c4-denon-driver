@@ -13,6 +13,9 @@ M.PROBE = {
 	"PSHEQ ?", "PSDIC ?", "PSLFE ?", "PSSWR ?", "PSSWL ?", "PSDELAY ?", "PSDEL ?",
 	"SV?", "SD?", "DC?", "ECO?", "DIM ?", "SLP?", "STBY?", "MNZST?",
 	"Z2MU?", "Z2SLP?", "Z2STBY?", "Z2CV?",
+	-- stage 3 (#20, stage3-design 1)
+	"PSCLV ?", "PSNEURAL ?", "PSRSZ ?", "PSSPV ?", "PSCES ?", "PSFRONT?", "BTTX ?",
+	"VSMONI ?", "VSAUDIO ?", "VSVPM ?", "PV?", "Z2QUICK ?", "TMAN?", "TFAN?", "TPAN?",
 	"CV?",
 }
 

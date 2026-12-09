@@ -1,6 +1,6 @@
 # Stage 3 contract: surround, tone, tuner and the Programming surface (#20)
 
-Status: **contract**, 2026-12-09, branch `feature/stage3-20`. It implements [`design.md`](design.md) D7 (§7), D19, D20 and D25, plus the tuner of §6, on top of stages 1 and 2 ([`session-design.md`](session-design.md), [`stage2-design.md`](stage2-design.md)). Receiver identity and discovery (D2, D9, D15, D18) are stage 3b (#21).
+Status: **built** (§10), 2026-12-09, branch `feature/stage3-20`. It implements [`design.md`](design.md) D7 (§7), D19, D20 and D25, plus the tuner of §6, on top of stages 1 and 2 ([`session-design.md`](session-design.md), [`stage2-design.md`](stage2-design.md)). Receiver identity and discovery (D2, D9, D15, D18) are stage 3b (#21).
 
 Conventions as before: Lua 5.1, tabs, `.luacheckrc`, busted specs, injected deps `{now, after, log}`. Only `dn/runtime.lua` and `driver.lua` touch `C4`. State comes only from the receiver (D3): no notification, variable or event is ever sent because we asked for something, only because the receiver said so.
 
@@ -191,3 +191,12 @@ Agent C checks each wire string against INV §4-§10 and the probe; one that is 
 - `busted`, `luacheck`, `tools/check.sh` (with the new `surface` and `frozen` steps) pass; `tools/build.sh` builds.
 - avrsim parity 0 and the fixture regenerated.
 - `CHANGELOG.md` `Unreleased` gains the stage-3 line; the Documentation tab lists the Programming surface by group.
+
+## 10. As built
+
+- **Surround:** 113 modes; the 16 shared names keep the stock ids (§2.1 said 17: Standard is not an X2600H mode), the rest are 30001-30097. The S1 naming family is inferred from the X2400H naming and marked ASSUMED in `dn/surround.lua`. The capability body is `<surround_mode><id/><name/></surround_mode>` elements (FUND `26.5_jumpstart/_3-Configuration`), generated into `driver.xml` by `tools/gen_surface.lua` from `dn.surround`. The receiver proxy documents no next/previous command, only `PULSE_SUR_UP`, which sends `MSRIGHT`; Programming has Next and Previous.
+- **Tuner:** the proxy's own names are `PULSE_CHANNEL_UP/DOWN` and `SET_PRESET {PresetNum}`; both spellings are accepted. `has_channel_up_down` is declared too. A band change goes out with `send` (its echo is the `TFAN` line).
+- **Programming:** 52 commands, 51 variables, 51 events, 35 conditionals. Conditionals sit inside `<config>` (FUND `10_conditionals`). The first fill after a connect sets variables without events; later changes fire them. Bass and Treble route through `dn.sound` (tone-on step). Bluetooth Transmitter, Zone 2 Follows Main, the locks, the Store commands and Reset Channel Levels are sent without an echo wait (reply wording not documented).
+- **Probe:** 55 queries. avrsim: parity 0 on 20 000 trials, GPU = CPU on 262 144; 10⁶ trials add no counter kind; the #14 counters rise about 10 % with the longer read.
+- `PSCLV` was added to the parser (`settings.CLV`, dB).
+

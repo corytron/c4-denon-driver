@@ -1,0 +1,1787 @@
+{
+ "frozen": false,
+ "surface": {
+  "actions": {
+   "Receiver Standby": {
+    "command": "Receiver Standby"
+   },
+   "Reconnect": {
+    "command": "Reconnect"
+   }
+  },
+  "capabilities": {
+   "audio_consumer_count": "13",
+   "audio_provider_count": "2",
+   "can_downclass": "False",
+   "can_switch": "True",
+   "can_switch_separately": "False",
+   "can_upclass": "False",
+   "has_audio_signal_sense": "False",
+   "has_channel_up_down": "True",
+   "has_discrete_balance_control": "False",
+   "has_discrete_bass_control": "True",
+   "has_discrete_channel_select": "True",
+   "has_discrete_loudness_control": "False",
+   "has_discrete_mute_control": "True",
+   "has_discrete_preset": "True",
+   "has_discrete_surround_mode_select": "True",
+   "has_discrete_treble_control": "True",
+   "has_discrete_volume_control": "True",
+   "has_feedback": "True",
+   "has_preset_up_down": "True",
+   "has_search_up_down": "False",
+   "has_toad_surround_mode_select": "False",
+   "has_toggle_mute_control": "True",
+   "has_tune_up_down": "True",
+   "has_up_down_balance_control": "False",
+   "has_up_down_bass_control": "True",
+   "has_up_down_treble_control": "True",
+   "has_up_down_volume_control": "True",
+   "has_video_signal_sense": "False",
+   "preface_band_with_tuner": "True",
+   "preset_count": "56",
+   "surround_modes": {
+    "surround_mode": ""
+   },
+   "throttled_vol_ms_rate": "250",
+   "video_consumer_count": "9",
+   "video_provider_count": "1"
+  },
+  "commands": {
+   "All Zone Stereo": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off"
+      ]
+     }
+    }
+   },
+   "Audio Delay": {
+    "params": {
+     "ms": {
+      "type": "RANGED_INTEGER"
+     }
+    }
+   },
+   "Audio Input Mode": {
+    "params": {
+     "Mode": {
+      "type": "LIST",
+      "values": [
+       "Auto",
+       "HDMI",
+       "Digital",
+       "Analog"
+      ]
+     }
+    }
+   },
+   "Auto Standby": {
+    "params": {
+     "Time": {
+      "type": "LIST",
+      "values": [
+       "Off",
+       "15 min",
+       "30 min",
+       "60 min",
+       "2 h",
+       "4 h",
+       "8 h"
+      ]
+     },
+     "Zone": {
+      "type": "LIST",
+      "values": [
+       "Main",
+       "Zone 2"
+      ]
+     }
+    }
+   },
+   "Bass": {
+    "params": {
+     "dB": {
+      "type": "RANGED_INTEGER"
+     }
+    }
+   },
+   "Bluetooth Transmitter": {
+    "params": {
+     "Mode": {
+      "type": "LIST",
+      "values": [
+       "Off",
+       "Bluetooth + Speakers",
+       "Bluetooth Only"
+      ]
+     }
+    }
+   },
+   "Center Level": {
+    "params": {
+     "dB": {
+      "type": "RANGED_FLOAT"
+     }
+    }
+   },
+   "Center Spread": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off"
+      ]
+     }
+    }
+   },
+   "Channel Level": {
+    "params": {
+     "Channel": {
+      "type": "LIST",
+      "values": [
+       "FL",
+       "FR",
+       "C",
+       "SW",
+       "SL",
+       "SR",
+       "SB",
+       "SBL",
+       "SBR",
+       "FHL",
+       "FHR",
+       "TFL",
+       "TFR",
+       "TML",
+       "TMR",
+       "FDL",
+       "FDR",
+       "SDL",
+       "SDR"
+      ]
+     },
+     "dB": {
+      "type": "RANGED_FLOAT"
+     }
+    }
+   },
+   "Cinema EQ": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off"
+      ]
+     }
+    }
+   },
+   "Dialog Control": {
+    "params": {
+     "Level": {
+      "type": "RANGED_INTEGER"
+     }
+    }
+   },
+   "Dimmer": {
+    "params": {
+     "Brightness": {
+      "type": "LIST",
+      "values": [
+       "Bright",
+       "Dim",
+       "Dark",
+       "Off"
+      ]
+     }
+    }
+   },
+   "Dynamic Compression": {
+    "params": {
+     "Mode": {
+      "type": "LIST",
+      "values": [
+       "Auto",
+       "Low",
+       "Medium",
+       "High",
+       "Off"
+      ]
+     }
+    }
+   },
+   "Dynamic EQ": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off"
+      ]
+     }
+    }
+   },
+   "Dynamic Volume": {
+    "params": {
+     "Mode": {
+      "type": "LIST",
+      "values": [
+       "Off",
+       "Light",
+       "Medium",
+       "Heavy"
+      ]
+     }
+    }
+   },
+   "ECO Mode": {
+    "params": {
+     "Mode": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Auto",
+       "Off"
+      ]
+     }
+    }
+   },
+   "Front Speakers": {
+    "params": {
+     "Speakers": {
+      "type": "LIST",
+      "values": [
+       "A",
+       "B",
+       "A+B"
+      ]
+     }
+    }
+   },
+   "Graphic EQ": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off"
+      ]
+     }
+    }
+   },
+   "HDMI Audio Out": {
+    "params": {
+     "Output": {
+      "type": "LIST",
+      "values": [
+       "AVR",
+       "TV"
+      ]
+     }
+    }
+   },
+   "HDMI Output": {
+    "params": {
+     "Output": {
+      "type": "LIST",
+      "values": [
+       "Auto",
+       "Monitor 1",
+       "Monitor 2"
+      ]
+     }
+    }
+   },
+   "Headphone EQ": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off"
+      ]
+     }
+    }
+   },
+   "LFE Level": {
+    "params": {
+     "dB": {
+      "type": "RANGED_INTEGER"
+     }
+    }
+   },
+   "Loudness Management": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off"
+      ]
+     }
+    }
+   },
+   "MultEQ": {
+    "params": {
+     "Mode": {
+      "type": "LIST",
+      "values": [
+       "Reference",
+       "L/R Bypass",
+       "Flat",
+       "Off"
+      ]
+     }
+    }
+   },
+   "Mute": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off",
+       "Toggle"
+      ]
+     },
+     "Zone": {
+      "type": "LIST",
+      "values": [
+       "Main",
+       "Zone 2"
+      ]
+     }
+    }
+   },
+   "Neural:X": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off"
+      ]
+     }
+    }
+   },
+   "Next Surround Mode": {
+    "params": {}
+   },
+   "Panel Lock": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "Off",
+       "On",
+       "On + Volume"
+      ]
+     }
+    }
+   },
+   "Picture Mode": {
+    "params": {
+     "Mode": {
+      "type": "LIST",
+      "values": [
+       "Off",
+       "Standard",
+       "Movie",
+       "Vivid",
+       "Streaming",
+       "ISF Day",
+       "ISF Night",
+       "Custom"
+      ]
+     }
+    }
+   },
+   "Previous Surround Mode": {
+    "params": {}
+   },
+   "Quick Select Recall": {
+    "params": {
+     "Number": {
+      "type": "RANGED_INTEGER"
+     },
+     "Zone": {
+      "type": "LIST",
+      "values": [
+       "Main",
+       "Zone 2"
+      ]
+     }
+    }
+   },
+   "Quick Select Store": {
+    "params": {
+     "Confirm": {
+      "type": "LIST",
+      "values": [
+       "Overwrite"
+      ]
+     },
+     "Number": {
+      "type": "RANGED_INTEGER"
+     },
+     "Zone": {
+      "type": "LIST",
+      "values": [
+       "Main",
+       "Zone 2"
+      ]
+     }
+    }
+   },
+   "Receiver Standby": {
+    "params": {}
+   },
+   "Reference Level Offset": {
+    "params": {
+     "dB": {
+      "type": "LIST",
+      "values": [
+       "0",
+       "5",
+       "10",
+       "15"
+      ]
+     }
+    }
+   },
+   "Remote Lock": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off"
+      ]
+     }
+    }
+   },
+   "Reset Channel Levels": {
+    "params": {}
+   },
+   "Restorer": {
+    "params": {
+     "Mode": {
+      "type": "LIST",
+      "values": [
+       "Off",
+       "Low",
+       "Medium",
+       "High"
+      ]
+     }
+    }
+   },
+   "Room Size": {
+    "params": {
+     "Size": {
+      "type": "LIST",
+      "values": [
+       "Small",
+       "Medium-Small",
+       "Medium",
+       "Medium-Large",
+       "Large"
+      ]
+     }
+    }
+   },
+   "Set Surround Mode": {
+    "params": {
+     "Mode": {
+      "type": "LIST",
+      "values": [
+       "Movie",
+       "Music",
+       "Game",
+       "Direct",
+       "Pure Direct",
+       "Stereo",
+       "Auto",
+       "MCH Stereo",
+       "Rock Arena",
+       "Jazz Club",
+       "Mono Movie",
+       "Matrix",
+       "Video Game",
+       "Virtual",
+       "Dolby Digital",
+       "DOLBY PRO LOGIC",
+       "DOLBY PLII MV",
+       "DOLBY PLII MS",
+       "DOLBY PLII GM",
+       "DOLBY PL2X C",
+       "DOLBY PL2X M",
+       "DOLBY PL2Z H",
+       "DOLBY ATMOS",
+       "DOLBY AUDIO-DSUR",
+       "DOLBY AUDIO-DD",
+       "DOLBY D EX",
+       "DOLBY D+PL2X C",
+       "DOLBY D+PL2X M",
+       "DOLBY D+PL2Z H",
+       "DOLBY AUDIO-DD+DSUR",
+       "DOLBY D+NEO:X C",
+       "DOLBY D+NEO:X M",
+       "DOLBY D+NEO:X G",
+       "DOLBY AUDIO-DD+NEURAL:X",
+       "DOLBY AUDIO-DD+",
+       "DOLBY D+ +EX",
+       "DOLBY D+ +PL2X C",
+       "DOLBY D+ +PL2X M",
+       "DOLBY D+ +PL2Z H",
+       "DOLBY AUDIO-DD+ +DSUR",
+       "DOLBY D+ +NEO:X C",
+       "DOLBY D+ +NEO:X M",
+       "DOLBY D+ +NEO:X G",
+       "DOLBY AUDIO-DD+ +NEURAL:X",
+       "DOLBY AUDIO-TRUEHD",
+       "DOLBY HD+EX",
+       "DOLBY HD+PL2X C",
+       "DOLBY HD+PL2X M",
+       "DOLBY HD+PL2Z H",
+       "DOLBY AUDIO-TRUEHD+DSUR",
+       "DOLBY HD+NEO:X C",
+       "DOLBY HD+NEO:X M",
+       "DOLBY HD+NEO:X G",
+       "DOLBY AUDIO-TRUEHD+NEURAL:X",
+       "DOLBY SURROUND",
+       "DOLBY D+DS",
+       "DOLBY D+",
+       "DOLBY D+ +DS",
+       "DOLBY HD",
+       "DOLBY HD+DS",
+       "DTS Surround",
+       "DTS NEO:6 C",
+       "DTS NEO:6 M",
+       "DTS NEO:X C",
+       "DTS NEO:X M",
+       "DTS NEO:X G",
+       "NEURAL:X",
+       "VIRTUAL:X",
+       "DTS ES DSCRT6.1",
+       "DTS ES MTRX6.1",
+       "DTS+PL2X C",
+       "DTS+PL2X M",
+       "DTS+PL2Z H",
+       "DTS+DSUR",
+       "DTS96/24",
+       "DTS96 ES MTRX",
+       "DTS+NEO:6",
+       "DTS+NEO:X C",
+       "DTS+NEO:X M",
+       "DTS+NEO:X G",
+       "DTS+NEURAL:X",
+       "DTS+VIRTUAL:X",
+       "DTS ES MTRX+NEURAL:X",
+       "DTS ES DSCRT+NEURAL:X",
+       "DTS ES 8CH DSCRT",
+       "DTS EXPRESS",
+       "DTS HD",
+       "DTS HD MSTR",
+       "DTS HD+PL2X C",
+       "DTS HD+PL2X M",
+       "DTS HD+PL2Z H",
+       "DTS HD+DSUR",
+       "DTS HD+NEO:6",
+       "DTS HD+NEO:X C",
+       "DTS HD+NEO:X M",
+       "DTS HD+NEO:X G",
+       "DTS HD+NEURAL:X",
+       "DTS HD+VIRTUAL:X",
+       "DTS:X",
+       "DTS:X MSTR",
+       "DTS:X+VIRTUAL:X",
+       "MULTI CH IN",
+       "MULTI CH IN 7.1",
+       "M CH IN+DOLBY EX",
+       "M CH IN+PL2X C",
+       "M CH IN+PL2X M",
+       "M CH IN+PL2Z H",
+       "M CH IN+DSUR",
+       "M CH IN+NEO:X C",
+       "M CH IN+NEO:X M",
+       "M CH IN+NEO:X G",
+       "M CH IN+NEURAL:X",
+       "M CH IN+VIRTUAL:X"
+      ]
+     }
+    }
+   },
+   "Set Volume (dB)": {
+    "params": {
+     "Zone": {
+      "type": "LIST",
+      "values": [
+       "Main",
+       "Zone 2"
+      ]
+     },
+     "dB": {
+      "type": "RANGED_FLOAT"
+     }
+    }
+   },
+   "Sleep Timer": {
+    "params": {
+     "Minutes": {
+      "type": "LIST",
+      "values": [
+       "Off",
+       "10",
+       "20",
+       "30",
+       "40",
+       "50",
+       "60",
+       "70",
+       "80",
+       "90",
+       "100",
+       "110",
+       "120"
+      ]
+     },
+     "Zone": {
+      "type": "LIST",
+      "values": [
+       "Main",
+       "Zone 2"
+      ]
+     }
+    }
+   },
+   "Speaker Virtualizer": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off"
+      ]
+     }
+    }
+   },
+   "Subwoofer Level": {
+    "params": {
+     "dB": {
+      "type": "RANGED_FLOAT"
+     }
+    }
+   },
+   "Tone Control": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off"
+      ]
+     }
+    }
+   },
+   "Treble": {
+    "params": {
+     "dB": {
+      "type": "RANGED_INTEGER"
+     }
+    }
+   },
+   "Tuner Band": {
+    "params": {
+     "Band": {
+      "type": "LIST",
+      "values": [
+       "AM",
+       "FM"
+      ]
+     }
+    }
+   },
+   "Tuner Preset": {
+    "params": {
+     "Preset": {
+      "type": "RANGED_INTEGER"
+     }
+    }
+   },
+   "Tuner Preset Store": {
+    "params": {
+     "Confirm": {
+      "type": "LIST",
+      "values": [
+       "Overwrite"
+      ]
+     },
+     "Preset": {
+      "type": "RANGED_INTEGER"
+     }
+    }
+   },
+   "Video Processing": {
+    "params": {
+     "Mode": {
+      "type": "LIST",
+      "values": [
+       "Auto",
+       "Game",
+       "Movie",
+       "Bypass"
+      ]
+     }
+    }
+   },
+   "Video Select": {
+    "params": {
+     "Source": {
+      "type": "LIST",
+      "values": [
+       "Off",
+       "On",
+       "CBL/SAT",
+       "DVD",
+       "Blu-ray",
+       "Game",
+       "Media Player",
+       "AUX1",
+       "AUX2",
+       "TV Audio",
+       "CD"
+      ]
+     }
+    }
+   },
+   "Zone 2 Follows Main": {
+    "params": {}
+   },
+   "Zone Power": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off"
+      ]
+     },
+     "Zone": {
+      "type": "LIST",
+      "values": [
+       "Main",
+       "Zone 2"
+      ]
+     }
+    }
+   }
+  },
+  "conditionals": {
+   "ALL_ZONE_STEREO": {
+    "type": "BOOL"
+   },
+   "AUDIO_INPUT_MODE": {
+    "type": "LIST",
+    "values": [
+     "Auto",
+     "HDMI",
+     "Digital",
+     "Analog"
+    ]
+   },
+   "BLUETOOTH_TRANSMITTER": {
+    "type": "LIST",
+    "values": [
+     "Off",
+     "Bluetooth + Speakers",
+     "Bluetooth Only"
+    ]
+   },
+   "CENTER_SPREAD": {
+    "type": "BOOL"
+   },
+   "CINEMA_EQ": {
+    "type": "BOOL"
+   },
+   "DIMMER": {
+    "type": "LIST",
+    "values": [
+     "Bright",
+     "Dim",
+     "Dark",
+     "Off"
+    ]
+   },
+   "DYNAMIC_COMPRESSION": {
+    "type": "LIST",
+    "values": [
+     "Auto",
+     "Low",
+     "Medium",
+     "High",
+     "Off"
+    ]
+   },
+   "DYNAMIC_EQ": {
+    "type": "BOOL"
+   },
+   "DYNAMIC_VOLUME": {
+    "type": "LIST",
+    "values": [
+     "Off",
+     "Light",
+     "Medium",
+     "Heavy"
+    ]
+   },
+   "ECO_MODE": {
+    "type": "LIST",
+    "values": [
+     "On",
+     "Auto",
+     "Off"
+    ]
+   },
+   "FRONT_SPEAKERS": {
+    "type": "LIST",
+    "values": [
+     "A",
+     "B",
+     "A+B"
+    ]
+   },
+   "GRAPHIC_EQ": {
+    "type": "BOOL"
+   },
+   "HDMI_AUDIO_OUT": {
+    "type": "LIST",
+    "values": [
+     "AVR",
+     "TV"
+    ]
+   },
+   "HDMI_OUTPUT": {
+    "type": "LIST",
+    "values": [
+     "Auto",
+     "Monitor 1",
+     "Monitor 2"
+    ]
+   },
+   "HEADPHONE_EQ": {
+    "type": "BOOL"
+   },
+   "LOUDNESS_MANAGEMENT": {
+    "type": "BOOL"
+   },
+   "MAIN_AUTO_STANDBY": {
+    "type": "LIST",
+    "values": [
+     "Off",
+     "15 min",
+     "30 min",
+     "60 min"
+    ]
+   },
+   "MAIN_MUTE": {
+    "type": "BOOL"
+   },
+   "MAIN_ZONE_POWER": {
+    "type": "BOOL"
+   },
+   "MULTEQ": {
+    "type": "LIST",
+    "values": [
+     "Reference",
+     "L/R Bypass",
+     "Flat",
+     "Off"
+    ]
+   },
+   "NEURAL_X": {
+    "type": "BOOL"
+   },
+   "PICTURE_MODE": {
+    "type": "LIST",
+    "values": [
+     "Off",
+     "Standard",
+     "Movie",
+     "Vivid",
+     "Streaming",
+     "ISF Day",
+     "ISF Night",
+     "Custom"
+    ]
+   },
+   "REFERENCE_LEVEL_OFFSET": {
+    "type": "LIST",
+    "values": [
+     "0",
+     "5",
+     "10",
+     "15"
+    ]
+   },
+   "RESTORER": {
+    "type": "LIST",
+    "values": [
+     "Off",
+     "Low",
+     "Medium",
+     "High"
+    ]
+   },
+   "ROOM_SIZE": {
+    "type": "LIST",
+    "values": [
+     "Small",
+     "Medium-Small",
+     "Medium",
+     "Medium-Large",
+     "Large"
+    ]
+   },
+   "SPEAKER_VIRTUALIZER": {
+    "type": "BOOL"
+   },
+   "SURROUND_MODE": {
+    "type": "LIST",
+    "values": [
+     "Movie",
+     "Music",
+     "Game",
+     "Direct",
+     "Pure Direct",
+     "Stereo",
+     "Auto",
+     "MCH Stereo",
+     "Rock Arena",
+     "Jazz Club",
+     "Mono Movie",
+     "Matrix",
+     "Video Game",
+     "Virtual",
+     "Dolby Digital",
+     "DOLBY PRO LOGIC",
+     "DOLBY PLII MV",
+     "DOLBY PLII MS",
+     "DOLBY PLII GM",
+     "DOLBY PL2X C",
+     "DOLBY PL2X M",
+     "DOLBY PL2Z H",
+     "DOLBY ATMOS",
+     "DOLBY AUDIO-DSUR",
+     "DOLBY AUDIO-DD",
+     "DOLBY D EX",
+     "DOLBY D+PL2X C",
+     "DOLBY D+PL2X M",
+     "DOLBY D+PL2Z H",
+     "DOLBY AUDIO-DD+DSUR",
+     "DOLBY D+NEO:X C",
+     "DOLBY D+NEO:X M",
+     "DOLBY D+NEO:X G",
+     "DOLBY AUDIO-DD+NEURAL:X",
+     "DOLBY AUDIO-DD+",
+     "DOLBY D+ +EX",
+     "DOLBY D+ +PL2X C",
+     "DOLBY D+ +PL2X M",
+     "DOLBY D+ +PL2Z H",
+     "DOLBY AUDIO-DD+ +DSUR",
+     "DOLBY D+ +NEO:X C",
+     "DOLBY D+ +NEO:X M",
+     "DOLBY D+ +NEO:X G",
+     "DOLBY AUDIO-DD+ +NEURAL:X",
+     "DOLBY AUDIO-TRUEHD",
+     "DOLBY HD+EX",
+     "DOLBY HD+PL2X C",
+     "DOLBY HD+PL2X M",
+     "DOLBY HD+PL2Z H",
+     "DOLBY AUDIO-TRUEHD+DSUR",
+     "DOLBY HD+NEO:X C",
+     "DOLBY HD+NEO:X M",
+     "DOLBY HD+NEO:X G",
+     "DOLBY AUDIO-TRUEHD+NEURAL:X",
+     "DOLBY SURROUND",
+     "DOLBY D+DS",
+     "DOLBY D+",
+     "DOLBY D+ +DS",
+     "DOLBY HD",
+     "DOLBY HD+DS",
+     "DTS Surround",
+     "DTS NEO:6 C",
+     "DTS NEO:6 M",
+     "DTS NEO:X C",
+     "DTS NEO:X M",
+     "DTS NEO:X G",
+     "NEURAL:X",
+     "VIRTUAL:X",
+     "DTS ES DSCRT6.1",
+     "DTS ES MTRX6.1",
+     "DTS+PL2X C",
+     "DTS+PL2X M",
+     "DTS+PL2Z H",
+     "DTS+DSUR",
+     "DTS96/24",
+     "DTS96 ES MTRX",
+     "DTS+NEO:6",
+     "DTS+NEO:X C",
+     "DTS+NEO:X M",
+     "DTS+NEO:X G",
+     "DTS+NEURAL:X",
+     "DTS+VIRTUAL:X",
+     "DTS ES MTRX+NEURAL:X",
+     "DTS ES DSCRT+NEURAL:X",
+     "DTS ES 8CH DSCRT",
+     "DTS EXPRESS",
+     "DTS HD",
+     "DTS HD MSTR",
+     "DTS HD+PL2X C",
+     "DTS HD+PL2X M",
+     "DTS HD+PL2Z H",
+     "DTS HD+DSUR",
+     "DTS HD+NEO:6",
+     "DTS HD+NEO:X C",
+     "DTS HD+NEO:X M",
+     "DTS HD+NEO:X G",
+     "DTS HD+NEURAL:X",
+     "DTS HD+VIRTUAL:X",
+     "DTS:X",
+     "DTS:X MSTR",
+     "DTS:X+VIRTUAL:X",
+     "MULTI CH IN",
+     "MULTI CH IN 7.1",
+     "M CH IN+DOLBY EX",
+     "M CH IN+PL2X C",
+     "M CH IN+PL2X M",
+     "M CH IN+PL2Z H",
+     "M CH IN+DSUR",
+     "M CH IN+NEO:X C",
+     "M CH IN+NEO:X M",
+     "M CH IN+NEO:X G",
+     "M CH IN+NEURAL:X",
+     "M CH IN+VIRTUAL:X"
+    ]
+   },
+   "TONE_CONTROL": {
+    "type": "BOOL"
+   },
+   "TUNER_BAND": {
+    "type": "LIST",
+    "values": [
+     "AM",
+     "FM"
+    ]
+   },
+   "VIDEO_PROCESSING": {
+    "type": "LIST",
+    "values": [
+     "Auto",
+     "Game",
+     "Movie",
+     "Bypass"
+    ]
+   },
+   "VIDEO_SELECT": {
+    "type": "LIST",
+    "values": [
+     "Off",
+     "On",
+     "CBL/SAT",
+     "DVD",
+     "Blu-ray",
+     "Game",
+     "Media Player",
+     "AUX1",
+     "AUX2",
+     "TV Audio",
+     "CD"
+    ]
+   },
+   "ZONE2_AUTO_STANDBY": {
+    "type": "LIST",
+    "values": [
+     "Off",
+     "2 h",
+     "4 h",
+     "8 h"
+    ]
+   },
+   "ZONE2_AVAILABLE": {
+    "type": "BOOL"
+   },
+   "ZONE2_MUTE": {
+    "type": "BOOL"
+   },
+   "ZONE2_POWER": {
+    "type": "BOOL"
+   }
+  },
+  "connections": {
+   "1001": {
+    "classes": [
+     "HDMI"
+    ],
+    "name": "CBL/SAT",
+    "proxybindingid": "5001",
+    "type": "5"
+   },
+   "1002": {
+    "classes": [
+     "HDMI"
+    ],
+    "name": "DVD",
+    "proxybindingid": "5001",
+    "type": "5"
+   },
+   "1003": {
+    "classes": [
+     "HDMI"
+    ],
+    "name": "Blu-ray",
+    "proxybindingid": "5001",
+    "type": "5"
+   },
+   "1004": {
+    "classes": [
+     "HDMI"
+    ],
+    "name": "Game",
+    "proxybindingid": "5001",
+    "type": "5"
+   },
+   "1005": {
+    "classes": [
+     "HDMI"
+    ],
+    "name": "Media Player",
+    "proxybindingid": "5001",
+    "type": "5"
+   },
+   "1006": {
+    "classes": [
+     "HDMI"
+    ],
+    "name": "AUX1",
+    "proxybindingid": "5001",
+    "type": "5"
+   },
+   "1007": {
+    "classes": [
+     "HDMI"
+    ],
+    "name": "AUX2",
+    "proxybindingid": "5001",
+    "type": "5"
+   },
+   "1008": {
+    "classes": [
+     "HDMI"
+    ],
+    "name": "TV Audio",
+    "proxybindingid": "5001",
+    "type": "5"
+   },
+   "1009": {
+    "classes": [
+     "HDMI"
+    ],
+    "name": "CD",
+    "proxybindingid": "5001",
+    "type": "5"
+   },
+   "2000": {
+    "classes": [
+     "HDMI"
+    ],
+    "name": "HDMI Monitor Out",
+    "proxybindingid": "5001",
+    "type": "5"
+   },
+   "3001": {
+    "classes": [
+     "DIGITAL_COAX",
+     "DIGITAL_OPTICAL",
+     "HDMI",
+     "STEREO"
+    ],
+    "name": "CBL/SAT",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3002": {
+    "classes": [
+     "DIGITAL_COAX",
+     "DIGITAL_OPTICAL",
+     "HDMI",
+     "STEREO"
+    ],
+    "name": "DVD",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3003": {
+    "classes": [
+     "DIGITAL_COAX",
+     "DIGITAL_OPTICAL",
+     "HDMI",
+     "STEREO"
+    ],
+    "name": "Blu-ray",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3004": {
+    "classes": [
+     "DIGITAL_COAX",
+     "DIGITAL_OPTICAL",
+     "HDMI",
+     "STEREO"
+    ],
+    "name": "Game",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3005": {
+    "classes": [
+     "DIGITAL_COAX",
+     "DIGITAL_OPTICAL",
+     "HDMI",
+     "STEREO"
+    ],
+    "name": "Media Player",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3006": {
+    "classes": [
+     "DIGITAL_COAX",
+     "DIGITAL_OPTICAL",
+     "HDMI",
+     "STEREO"
+    ],
+    "name": "AUX1",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3007": {
+    "classes": [
+     "DIGITAL_COAX",
+     "DIGITAL_OPTICAL",
+     "HDMI",
+     "STEREO"
+    ],
+    "name": "AUX2",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3008": {
+    "classes": [
+     "DIGITAL_COAX",
+     "DIGITAL_OPTICAL",
+     "HDMI",
+     "STEREO"
+    ],
+    "name": "TV Audio",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3009": {
+    "classes": [
+     "DIGITAL_COAX",
+     "DIGITAL_OPTICAL",
+     "HDMI",
+     "STEREO"
+    ],
+    "name": "CD",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3010": {
+    "classes": [
+     "STEREO"
+    ],
+    "name": "Phono",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3011": {
+    "classes": [
+     "STEREO"
+    ],
+    "name": "Tuner",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3012": {
+    "classes": [
+     "STEREO"
+    ],
+    "name": "HEOS Music",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3013": {
+    "classes": [
+     "STEREO"
+    ],
+    "name": "Bluetooth",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "3020": {
+    "classes": [
+     "RF_AM"
+    ],
+    "name": "AM Antenna",
+    "proxybindingid": "5002",
+    "type": "6"
+   },
+   "3021": {
+    "classes": [
+     "RF_FM"
+    ],
+    "name": "FM Antenna",
+    "proxybindingid": "5002",
+    "type": "6"
+   },
+   "4000": {
+    "classes": [
+     "SPEAKER"
+    ],
+    "name": "Main Zone Out",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "4001": {
+    "classes": [
+     "SPEAKER",
+     "STEREO"
+    ],
+    "name": "Zone 2 Out",
+    "proxybindingid": "5001",
+    "type": "6"
+   },
+   "4011": {
+    "classes": [
+     "STEREO"
+    ],
+    "name": "Tuner Out",
+    "proxybindingid": "5002",
+    "type": "6"
+   },
+   "4012": {
+    "classes": [
+     "STEREO"
+    ],
+    "name": "HEOS Music Out",
+    "proxybindingid": "5003",
+    "type": "6"
+   },
+   "4013": {
+    "classes": [
+     "STEREO"
+    ],
+    "name": "Bluetooth Out",
+    "proxybindingid": "5004",
+    "type": "6"
+   },
+   "6001": {
+    "classes": [
+     "TCP"
+    ],
+    "name": "Receiver Telnet",
+    "proxybindingid": "",
+    "type": "4"
+   },
+   "7000": {
+    "classes": [
+     "AUDIO_SELECTION",
+     "AUDIO_VOLUME",
+     "VIDEO_SELECTION"
+    ],
+    "name": "Main Zone",
+    "proxybindingid": "5001",
+    "type": "7"
+   },
+   "7001": {
+    "classes": [
+     "AUDIO_SELECTION",
+     "AUDIO_VOLUME"
+    ],
+    "name": "Zone 2",
+    "proxybindingid": "5001",
+    "type": "7"
+   }
+  },
+  "events": {
+   "1": {
+    "name": "Main Zone Power Changed"
+   },
+   "10": {
+    "name": "Zone 2 Volume dB Changed"
+   },
+   "11": {
+    "name": "Main Mute Changed"
+   },
+   "12": {
+    "name": "Zone 2 Mute Changed"
+   },
+   "13": {
+    "name": "Main Quick Select Changed"
+   },
+   "14": {
+    "name": "Zone 2 Quick Select Changed"
+   },
+   "15": {
+    "name": "Surround Mode Changed"
+   },
+   "16": {
+    "name": "Tone Control Changed"
+   },
+   "17": {
+    "name": "Bass dB Changed"
+   },
+   "18": {
+    "name": "Treble dB Changed"
+   },
+   "19": {
+    "name": "Subwoofer Level dB Changed"
+   },
+   "2": {
+    "name": "Zone 2 Power Changed"
+   },
+   "20": {
+    "name": "Center Level dB Changed"
+   },
+   "21": {
+    "name": "Dialog Control Changed"
+   },
+   "22": {
+    "name": "LFE Level dB Changed"
+   },
+   "23": {
+    "name": "MultEQ Changed"
+   },
+   "24": {
+    "name": "Dynamic EQ Changed"
+   },
+   "25": {
+    "name": "Reference Level Offset Changed"
+   },
+   "26": {
+    "name": "Dynamic Volume Changed"
+   },
+   "27": {
+    "name": "Loudness Management Changed"
+   },
+   "28": {
+    "name": "Cinema EQ Changed"
+   },
+   "29": {
+    "name": "Neural:X Changed"
+   },
+   "3": {
+    "name": "Main Sleep Timer Changed"
+   },
+   "30": {
+    "name": "Graphic EQ Changed"
+   },
+   "31": {
+    "name": "Headphone EQ Changed"
+   },
+   "32": {
+    "name": "Speaker Virtualizer Changed"
+   },
+   "33": {
+    "name": "Center Spread Changed"
+   },
+   "34": {
+    "name": "Dynamic Compression Changed"
+   },
+   "35": {
+    "name": "Restorer Changed"
+   },
+   "36": {
+    "name": "Audio Delay ms Changed"
+   },
+   "37": {
+    "name": "Room Size Changed"
+   },
+   "38": {
+    "name": "Front Speakers Changed"
+   },
+   "39": {
+    "name": "Bluetooth Transmitter Changed"
+   },
+   "4": {
+    "name": "Zone 2 Sleep Timer Changed"
+   },
+   "40": {
+    "name": "HDMI Output Changed"
+   },
+   "41": {
+    "name": "HDMI Audio Out Changed"
+   },
+   "42": {
+    "name": "Video Processing Changed"
+   },
+   "43": {
+    "name": "Picture Mode Changed"
+   },
+   "44": {
+    "name": "Video Select Changed"
+   },
+   "45": {
+    "name": "Audio Input Mode Changed"
+   },
+   "46": {
+    "name": "All Zone Stereo Changed"
+   },
+   "47": {
+    "name": "Tuner Band Changed"
+   },
+   "48": {
+    "name": "Tuner Preset Changed"
+   },
+   "49": {
+    "name": "Volume Limit dB Changed"
+   },
+   "5": {
+    "name": "Main Auto Standby Changed"
+   },
+   "50": {
+    "name": "Zone 2 Available Changed"
+   },
+   "51": {
+    "name": "Tuner Frequency Changed"
+   },
+   "6": {
+    "name": "Zone 2 Auto Standby Changed"
+   },
+   "7": {
+    "name": "ECO Mode Changed"
+   },
+   "8": {
+    "name": "Dimmer Changed"
+   },
+   "9": {
+    "name": "Main Volume dB Changed"
+   }
+  },
+  "properties": {
+   "Command Spacing (ms)": {
+    "type": "RANGED_INTEGER"
+   },
+   "Connection": {
+    "type": "STRING"
+   },
+   "Debug Mode": {
+    "type": "LIST"
+   },
+   "Driver Version": {
+    "type": "STRING"
+   },
+   "Enforce Max Volume": {
+    "type": "LIST"
+   },
+   "Input Change Pause (ms)": {
+    "type": "RANGED_INTEGER"
+   },
+   "Last Refused": {
+    "type": "STRING"
+   },
+   "Max Volume (dB)": {
+    "type": "RANGED_INTEGER"
+   },
+   "Standby When All Zones Are Off": {
+    "type": "LIST"
+   },
+   "Volume Step Main (dB)": {
+    "type": "LIST"
+   },
+   "Volume Step Zone 2 (dB)": {
+    "type": "LIST"
+   }
+  },
+  "proxies": {
+   "5001": {
+    "name": "RealAVR X2600H",
+    "type": "receiver"
+   },
+   "5002": {
+    "name": "Tuner",
+    "type": "tuner"
+   },
+   "5003": {
+    "name": "HEOS Music",
+    "type": "media_player"
+   },
+   "5004": {
+    "name": "Bluetooth",
+    "type": "media_player"
+   }
+  },
+  "variables": {
+   "ALL_ZONE_STEREO": {
+    "type": "BOOL"
+   },
+   "AUDIO_DELAY_MS": {
+    "type": "NUMBER"
+   },
+   "AUDIO_INPUT_MODE": {
+    "type": "STRING"
+   },
+   "BASS_DB": {
+    "type": "NUMBER"
+   },
+   "BLUETOOTH_TRANSMITTER": {
+    "type": "STRING"
+   },
+   "CENTER_LEVEL_DB": {
+    "type": "FLOAT"
+   },
+   "CENTER_SPREAD": {
+    "type": "BOOL"
+   },
+   "CINEMA_EQ": {
+    "type": "BOOL"
+   },
+   "DIALOG_CONTROL": {
+    "type": "NUMBER"
+   },
+   "DIMMER": {
+    "type": "STRING"
+   },
+   "DYNAMIC_COMPRESSION": {
+    "type": "STRING"
+   },
+   "DYNAMIC_EQ": {
+    "type": "BOOL"
+   },
+   "DYNAMIC_VOLUME": {
+    "type": "STRING"
+   },
+   "ECO_MODE": {
+    "type": "STRING"
+   },
+   "FRONT_SPEAKERS": {
+    "type": "STRING"
+   },
+   "GRAPHIC_EQ": {
+    "type": "BOOL"
+   },
+   "HDMI_AUDIO_OUT": {
+    "type": "STRING"
+   },
+   "HDMI_OUTPUT": {
+    "type": "STRING"
+   },
+   "HEADPHONE_EQ": {
+    "type": "BOOL"
+   },
+   "LFE_LEVEL_DB": {
+    "type": "NUMBER"
+   },
+   "LOUDNESS_MANAGEMENT": {
+    "type": "BOOL"
+   },
+   "MAIN_AUTO_STANDBY": {
+    "type": "STRING"
+   },
+   "MAIN_MUTE": {
+    "type": "BOOL"
+   },
+   "MAIN_QUICK_SELECT": {
+    "type": "NUMBER"
+   },
+   "MAIN_SLEEP_TIMER": {
+    "type": "NUMBER"
+   },
+   "MAIN_VOLUME_DB": {
+    "type": "FLOAT"
+   },
+   "MAIN_ZONE_POWER": {
+    "type": "BOOL"
+   },
+   "MULTEQ": {
+    "type": "STRING"
+   },
+   "NEURAL_X": {
+    "type": "BOOL"
+   },
+   "PICTURE_MODE": {
+    "type": "STRING"
+   },
+   "REFERENCE_LEVEL_OFFSET": {
+    "type": "NUMBER"
+   },
+   "RESTORER": {
+    "type": "STRING"
+   },
+   "ROOM_SIZE": {
+    "type": "STRING"
+   },
+   "SPEAKER_VIRTUALIZER": {
+    "type": "BOOL"
+   },
+   "SUBWOOFER_LEVEL_DB": {
+    "type": "FLOAT"
+   },
+   "SURROUND_MODE": {
+    "type": "STRING"
+   },
+   "TONE_CONTROL": {
+    "type": "BOOL"
+   },
+   "TREBLE_DB": {
+    "type": "NUMBER"
+   },
+   "TUNER_BAND": {
+    "type": "STRING"
+   },
+   "TUNER_FREQUENCY": {
+    "type": "STRING"
+   },
+   "TUNER_PRESET": {
+    "type": "NUMBER"
+   },
+   "VIDEO_PROCESSING": {
+    "type": "STRING"
+   },
+   "VIDEO_SELECT": {
+    "type": "STRING"
+   },
+   "VOLUME_LIMIT_DB": {
+    "type": "FLOAT"
+   },
+   "ZONE2_AUTO_STANDBY": {
+    "type": "STRING"
+   },
+   "ZONE2_AVAILABLE": {
+    "type": "BOOL"
+   },
+   "ZONE2_MUTE": {
+    "type": "BOOL"
+   },
+   "ZONE2_POWER": {
+    "type": "BOOL"
+   },
+   "ZONE2_QUICK_SELECT": {
+    "type": "NUMBER"
+   },
+   "ZONE2_SLEEP_TIMER": {
+    "type": "NUMBER"
+   },
+   "ZONE2_VOLUME_DB": {
+    "type": "FLOAT"
+   }
+  }
+ }
+}

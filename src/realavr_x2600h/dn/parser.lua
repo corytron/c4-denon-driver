@@ -160,7 +160,7 @@ end
 
 -- PS families. Order matters where one key starts another (DELAY before DEL).
 local PS_NUMERIC = {
-	{ "DELAY", "num" }, { "DEL", "num" }, { "BAS", "db" }, { "TRE", "db" }, { "SWL", "dboff" },
+	{ "DELAY", "num" }, { "DEL", "num" }, { "BAS", "db" }, { "TRE", "db" }, { "SWL", "dboff" }, { "CLV", "dboff" },
 	{ "DIC", "num" }, { "LFE", "num" }, { "REFLEV", "num" },
 }
 local PS_TEXT = {
@@ -248,13 +248,18 @@ local function parse_tuner(line)
 	end
 	if p == "TF" then
 		if rest:match("^%d%d%d%d%d%d$") then
+			-- stage3-design 3.1: `nnnn.nn` with the point removed. AM (kHz) from 053000 up,
+			-- FM (MHz) up to 010800: AM 101000 = 1010 kHz, FM 010570 = 105.70 MHz.
 			local n = tonumber(rest)
+			local e
 			if n >= 50000 then
-				local e = ev(line, "tuner", nil, "freq", n / 1000)
+				e = ev(line, "tuner", nil, "freq", math.floor(n / 100))
+				e.band = "AM"
+			else
+				e = ev(line, "tuner", nil, "freq", n)
 				e.band = "FM"
-				return e
 			end
-			return ev(line, "tuner", nil, "freq_raw", rest)
+			return e
 		end
 	elseif p == "TP" then
 		if rest == "OFF" then

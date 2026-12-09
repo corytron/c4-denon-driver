@@ -1,0 +1,267 @@
+-- RealAVR: the tuner proxy (binding 5002): Control4 tuner commands to the receiver, notifications from it.
+-- Copyright 2026 Cory Fair. Apache-2.0.
+--
+-- Contract: docs/stage3-design.md section 3 (and 0, 7, 8, 9); docs/stage2-design.md section 4 for the shape;
+-- docs/design.md D3, D24.
+-- Proxy protocol (docs-driverworks-proxyprotocol, read-only, nothing copied):
+--   25_tuner_capabilities: has_tune_up_down, has_channel_up_down, has_preset_up_down, has_discrete_preset,
+--     has_discrete_channel_select, has_feedback, preset_count, preface_band_with_tuner (those are tuner
+--     capabilities); audio_consumer_count, video_consumer_count and has_provider_count describe consumers
+--     and providers of any device, and selection_delay is a delay, so they are not tuner capabilities of this
+--     driver (the driver does not set them); has_toad_input_select and has_discrete_input_select are tuner
+--     capabilities too, but the contract sets neither.
+--   26_tuner_protocol_notifications: _2 INPUT_CHANGED then _1 CHANNEL_CHANGED at once; BANDTYPE is always sent.
+--   27_tuner_proxy_commands: _27.5 SET_CHANNEL (CHANNEL, BANDTYPE), _28 SET_PRESET, _42/_43 TUNE_DOWN/UP,
+--     _21/_22 PRESET_DOWN/UP, _23/_24 PULSE_CHANNEL_DOWN/UP (the contract spells them PULSE_CH_*; both are
+--     taken), START_/STOP_/SEARCH_ pages, digits, ON/OFF.
+--   The pages name the SET_PRESET parameter "PresetNum" and show no SET_INPUT for the tuner: both PRESET and
+--   PRESETNUM are read, and SET_INPUT is handled as the contract says (the room's input pathing may send it).
+--
+-- Frequencies (stage3-design 3.1): the receiver speaks `nnnn.nn` with the point removed. FM is held in
+-- 10 kHz units (10570 = 105.70 MHz, what the proxy's FM channel is), AM in kHz.
+-- No tuner command selects the receiver's input (rooms do, K18). D3: notifications come only from state.
+
+local M = {}
+
+M.BINDING = 5002
+M.ANTENNA = { AM = 3020, FM = 3021 }
+
+-- US limits (PP 26 _1/_2): what INPUT_CHANGED reports and what SET_CHANNEL accepts
+M.LIMITS = {
+	FM = { min = 8750, max = 10790, spacing = 20, bandtype = "FMBand" },
+	AM = { min = 530, max = 1710, spacing = 10, bandtype = "AMBand" },
+}
+local AM_GUESS_MIN = 520 -- 3.2: an integer from 520 to 1710 is taken as AM kHz
+
+local function squash(k)
+	return (tostring(k):upper():gsub("[^%w]", ""))
+end
+
+-- The first parameter whose squashed name is one of the wanted names.
+local function param(params, ...)
+	if type(params) ~= "table" then
+		return nil
+	end
+	for _, want in ipairs({ ... }) do
+		for k, v in pairs(params) do
+			if squash(k) == want then
+				return v
+			end
+		end
+	end
+	return nil
+end
+
+local function round(x)
+	return math.floor(x + 0.5)
+end
+
+local function band_of_bandtype(v)
+	if v == nil then
+		return nil
+	end
+	local s = squash(v)
+	if s == "FM" or s == "FMBAND" then
+		return "FM"
+	elseif s == "AM" or s == "AMBAND" then
+		return "AM"
+	end
+	return nil
+end
+
+-- AM kHz are below 5000; FM 10 kHz units are above (8750 and up).
+local function band_of_value(v)
+	return v >= 5000 and "FM" or "AM"
+end
+
+-- CHANNEL and BANDTYPE -> band, value in the state's unit (FM 10 kHz, AM kHz); nil when not usable.
+function M.resolve_channel(channel, bandtype)
+	local text = tostring(channel or "")
+	local n = tonumber(text)
+	if n == nil then
+		return nil
+	end
+	local band = band_of_bandtype(bandtype)
+	local value
+	if text:find("%.") then
+		-- "105.7": MHz
+		if band == "AM" then
+			value = round(n)
+		else
+			band = "FM"
+			value = round(n * 100)
+		end
+	elseif band == "FM" then
+		value = (n >= 8750) and round(n) or round(n * 100)
+	elseif band == "AM" then
+		value = round(n)
+	elseif n >= 8750 then
+		band, value = "FM", round(n)
+	elseif n >= AM_GUESS_MIN and n <= 1710 then
+		band, value = "AM", round(n)
+	else
+		return nil
+	end
+	local lim = M.LIMITS[band]
+	local min = band == "AM" and AM_GUESS_MIN or lim.min
+	if value < min or value > lim.max then
+		return nil
+	end
+	return band, value
+end
+
+-- State value -> the wire digits (FM 10570 -> 010570, AM 1010 -> 101000).
+local function wire_freq(band, value)
+	if band == "AM" then
+		return string.format("TFAN%06d", value * 100)
+	end
+	return string.format("TFAN%06d", value)
+end
+
+local PULSE_TUNE = {
+	TUNE_UP = "TFANUP", TUNE_DOWN = "TFANDOWN", PULSE_TUNE_UP = "TFANUP", PULSE_TUNE_DOWN = "TFANDOWN",
+}
+local PULSE_PRESET = {
+	PULSE_CH_UP = "TPANUP", PULSE_CH_DOWN = "TPANDOWN",
+	PULSE_CHANNEL_UP = "TPANUP", PULSE_CHANNEL_DOWN = "TPANDOWN",
+	PRESET_UP = "TPANUP", PRESET_DOWN = "TPANDOWN",
+}
+local IGNORED = {
+	ON = true, OFF = true, RECALL = true, BACK = true, CANCEL = true, INFO = true, STAR = true, POUND = true,
+	DASH = true, HYPHEN = true, PAGE_UP = true, PAGE_DOWN = true,
+}
+
+local function is_ignored(cmd)
+	return IGNORED[cmd] or cmd:match("^START_") or cmd:match("^STOP_") or cmd:match("^SCAN_")
+		or cmd:match("^SEARCH_") or cmd:match("^NUMBER%d$")
+end
+
+local Tuner = {}
+Tuner.__index = Tuner
+
+-- tuner.new(deps, session, notify): notify(binding, command, params) is C4:SendToProxy;
+-- deps is {now, after, log}. Nothing here arms a timer.
+function M.new(deps, session, notify)
+	return setmetatable({ deps = deps, session = session, notify_fn = notify, stopped = false }, Tuner)
+end
+
+function Tuner:_info(msg)
+	self.deps.log.info("tuner: " .. msg)
+end
+
+function Tuner:_debug(msg)
+	self.deps.log.debug("tuner: " .. msg)
+end
+
+function Tuner:_get(path)
+	return self.session:state():get(path)
+end
+
+function Tuner:_notify(command, params)
+	if self.stopped then
+		return
+	end
+	self.notify_fn(M.BINDING, command, params or {})
+end
+
+function Tuner:_set_band(band)
+	local cmd = band == "AM" and "TMANAM" or "TMANFM"
+	self.session:set(cmd, { kind = "set", key = "TM", name = "Tuner Band" }, "tuner.band", band)
+end
+
+-- -> "sent" | "ignored" | "refused" | "stopped" | nil (not a tuner command)
+function Tuner:command(cmd, params)
+	if self.stopped then
+		return "stopped"
+	end
+	return self:_dispatch(tostring(cmd or ""):upper(), params)
+end
+
+function Tuner:_dispatch(cmd, params)
+	local session = self.session
+	if cmd == "SET_CHANNEL" then
+		local ch = param(params, "CHANNEL", "CHANNELNUMBER")
+		local band, value = M.resolve_channel(ch, param(params, "BANDTYPE"))
+		if not band then
+			self:_info("SET_CHANNEL " .. tostring(ch) .. " refused: not a channel")
+			return "refused"
+		end
+		if self:_get("tuner.band") ~= band then
+			-- the band first; the receiver answers with the band's last frequency, ours follows
+			session:send(band == "AM" and "TMANAM" or "TMANFM", { kind = "set", key = "TM" })
+		end
+		session:set(wire_freq(band, value), { kind = "set", key = "TF", name = "Tuner Frequency" },
+			"tuner.freq", value)
+		return "sent"
+	elseif PULSE_TUNE[cmd] then
+		session:send(PULSE_TUNE[cmd], { kind = "set" })
+		return "sent"
+	elseif PULSE_PRESET[cmd] then
+		session:send(PULSE_PRESET[cmd], { kind = "set" })
+		return "sent"
+	elseif cmd == "SET_PRESET" then
+		local p = tonumber(param(params, "PRESET", "PRESETNUM", "PRESETNUMBER"))
+		local n = p and (math.floor(p) + 1)
+		if not n or n < 1 or n > 56 then
+			self:_info("SET_PRESET " .. tostring(p) .. " refused: outside 1-56")
+			return "refused"
+		end
+		session:set(string.format("TPAN%02d", n), { kind = "set", key = "TP", name = "Tuner Preset" },
+			"tuner.preset", n)
+		return "sent"
+	elseif cmd == "SET_INPUT" then
+		local id = tonumber(param(params, "INPUT", "INPUTBINDINGID"))
+		if id == M.ANTENNA.AM then
+			self:_set_band("AM")
+			return "sent"
+		elseif id == M.ANTENNA.FM then
+			self:_set_band("FM")
+			return "sent"
+		end
+		self:_info("SET_INPUT " .. tostring(id) .. " ignored: not a tuner antenna")
+		return "ignored"
+	elseif is_ignored(cmd) then
+		self:_info(cmd .. " ignored: no ramps, search or plain ON/OFF (D24)")
+		return "ignored"
+	end
+	self:_debug("command " .. tostring(cmd) .. " unknown")
+	return nil
+end
+
+-- INPUT_CHANGED then CHANNEL_CHANGED at once (PP 26 _1, _2), from state only. Nothing while the
+-- stored band and frequency disagree: a band report arrives just before its frequency.
+function Tuner:_notify_channel()
+	local freq, band = self:_get("tuner.freq"), self:_get("tuner.band")
+	if freq == nil or band == nil or band_of_value(freq) ~= band then
+		return
+	end
+	local lim = M.LIMITS[band]
+	self:_notify("INPUT_CHANGED", {
+		INPUT = M.ANTENNA[band], BANDTYPE = lim.bandtype,
+		MINCHANNEL = lim.min, MAXCHANNEL = lim.max, CHANNELSPACING = lim.spacing,
+	})
+	self:_notify("CHANNEL_CHANGED", { CHANNEL = freq })
+end
+
+function Tuner:on_change(path)
+	if self.stopped then
+		return
+	end
+	if path == "tuner.freq" or path == "tuner.band" then
+		self:_notify_channel()
+	end
+end
+
+-- The connect read is silent (K30): the proxy gets the tuner once from the state.
+function Tuner:on_probe_done()
+	if self.stopped or self.session:link_state() ~= "connected" then
+		return
+	end
+	self:_notify_channel()
+end
+
+function Tuner:stop()
+	self.stopped = true
+end
+
+return M
