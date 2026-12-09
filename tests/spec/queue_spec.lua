@@ -399,3 +399,52 @@ describe("dn.queue", function()
 		assert.are.same({ "A\r", "B\r" }, out)
 	end)
 end)
+
+describe("dn.queue background reads (#12)", function()
+	it("sends a Control4 command ahead of waiting low-priority reads", function()
+		local t, timers, sent = 0, {}, {}
+		local deps = {
+			now = function()
+				return t
+			end,
+			after = function(ms, fn)
+				local h = { at = t + ms, fn = fn }
+				function h.cancel()
+					h.fn = nil
+				end
+				table.insert(timers, h)
+				return h
+			end,
+		}
+		local function advance(ms)
+			local stop = t + ms
+			while true do
+				table.sort(timers, function(a, b)
+					return a.at < b.at
+				end)
+				local h = timers[1]
+				if not h or h.at > stop then
+					break
+				end
+				table.remove(timers, 1)
+				t = h.at
+				if h.fn then
+					h.fn()
+				end
+			end
+			t = stop
+		end
+		local q = require("dn.queue").new(deps, {
+			spacing_ms = 100,
+			send = function(d)
+				table.insert(sent, d)
+			end,
+		})
+		q:push("SI?", { key = "probe:SI?", kind = "query", low = true })
+		q:push("MV?", { key = "probe:MV?", kind = "query", low = true })
+		q:push("MU?", { key = "probe:MU?", kind = "query", low = true })
+		q:push("MV40", { key = "MV", kind = "volume" })
+		advance(1000)
+		assert.are.same({ "SI?\r", "MV40\r", "MV?\r", "MU?\r" }, sent)
+	end)
+end)

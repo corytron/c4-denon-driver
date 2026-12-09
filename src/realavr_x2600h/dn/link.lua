@@ -121,7 +121,12 @@ function Link:_arm_silence()
 			return
 		end
 		self.unanswered = self.unanswered + 1
-		self.net.send("PW?\r")
+		-- Through the queue when the session gives one (D5 spacing and pauses, #11).
+		if self.handlers.heartbeat then
+			self.handlers.heartbeat("PW?")
+		else
+			self.net.send("PW?\r")
+		end
 		self:_arm_silence()
 	end)
 end
@@ -188,7 +193,9 @@ function Link:status(online)
 		return
 	end
 	if c == "connecting" then
-		self:_fail("lost", "connection failed", false)
+		-- Before ONLINE, an OFFLINE is the echo of an earlier session's disconnect (a restart,
+		-- #11); a connect that really fails is caught by the connect timeout.
+		return
 	elseif c == "connected" then
 		local quick = (self.deps.now() - self.online_at) <= REFUSED_WINDOW_MS and not self.got_line
 		if quick then
