@@ -12,7 +12,7 @@ Owner's decisions, recorded on #25 on 2026-12-09:
 
 The SDK names no ambient light data. The route was measured on this house (OS 3.4.3, a C4-KD120 keypad dimmer, firmware 5.1.1) by the owner's Modern Forms driver. Sources: that project's `docs/ambient-pause-design.md`, AP1 to AP5 and AP-D20. The Hue sync box uses it too: `src/hue_syncbox/syncbox/ambient.lua`, and `docs/syncbox-restore-design.md` DD24.
 
-- **AL1 The connection:**
+- **AL1 The connection:** (the house's Master Bedroom has a `combo_dimmer` and two `switch_gen3`; each declares Source 202 and Follower 401, class `AMBIENT_LEVEL`, and none publishes an ambient variable)
   - Consumer connection **6002**, "Ambient Light Level (Follower)", type 1, class `AMBIENT_LEVEL`.
   - The dealer binds it in Connections to a wall device's **Ambient Light Level (Source)** output. On a keypad dimmer that is binding 400.
   - It takes one source. It is a connection, not a capability, so adding it needs no controller reboot.
@@ -27,7 +27,7 @@ The SDK names no ambient light data. The route was measured on this house (OS 3.
 - **AL4 The re-bind (AP-D20):**
   - After a driver start the device sends nothing more, even though the binding is still listed.
   - So **30 s after late init**, if Director still reports a provider on 6002 (`C4:GetBoundProviderDevice`, API `32_serial_network_device/_4`), the driver unbinds and binds the same device again (`C4:Unbind`, `C4:Bind`, API `9_helper/_19` and `_1`).
-  - It uses the output that the last `OnBindingChanged` reported for that device, persisted, or 400 if none was.
+  - It uses only the output that the last `OnBindingChanged` reported for that device, persisted. The Source output's id differs by model: 400 measured on a C4-KD120 (Modern Forms), and 202 declared in the c4i of `combo_dimmer` and `switch_gen3`. That was read from the house's Composer on 2026-12-09, #25. So no output is guessed. With none recorded (bound before this driver saw the bind), there is no re-bind, and Room Light asks for the sensor to be connected again once in Connections.
   - It never binds a device the dealer did not bind.
 
 ## 2. From a reading to a level

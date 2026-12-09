@@ -7,7 +7,6 @@ local M = {}
 M.BINDING = 6002
 M.CLASS = "AMBIENT_LEVEL"
 M.COMMAND = "AMBIENT_LIGHT_LEVEL"
-M.DEFAULT_OUTPUT = 400 -- Ambient Light Level (Source) of Control4's keypad dimmers (measured)
 M.SETTLE_MS = 5000 -- the first reading after a bind reads 0 (AL3)
 M.REBIND_MS = 30000 -- AL4
 M.TRUST_MS = 6 * 3600 * 1000 -- AL8
@@ -154,6 +153,9 @@ function A:status()
 	if self.paused then
 		s = s .. ", paused (manual change)"
 	end
+	if self.rebind_unknown then
+		s = s .. "; connect the sensor again once in Connections"
+	end
 	return s
 end
 
@@ -259,6 +261,7 @@ function A:binding(bound, device, output)
 		local out = whole(output, 1, MAX_ID)
 		if out then
 			self.io.store.set(M.SOURCE_KEY, id .. ":" .. out)
+			self.rebind_unknown = false
 		end
 		self.log.info("ambient: device " .. id .. " bound; waiting for its first reading")
 	else
@@ -334,13 +337,22 @@ function A:rebind()
 		self.log.debug("ambient: nothing bound any more; no re-bind")
 		return false
 	end
-	local output = M.DEFAULT_OUTPUT
+	-- Only an output OnBindingChanged reported for this device: the Source output's id differs by model
+	-- (400 measured on a C4-KD120; 202 in the c4i of combo_dimmer and switch_gen3), so none is guessed.
+	local output
 	local stored = self.io.store.get(M.SOURCE_KEY)
 	if type(stored) == "string" then
 		local d, o = stored:match("^(%d+):(%d+)$")
-		if tonumber(d) == provider and tonumber(o) then
+		if tonumber(d) == provider then
 			output = tonumber(o)
 		end
+	end
+	if not output then
+		self.rebind_unknown = true
+		self.log.info("ambient: device " .. provider .. " is bound but its output was never reported to this "
+			.. "driver; no re-bind. Connect it again once in Connections so later starts can re-bind it")
+		self:_show()
+		return false
 	end
 	self.io.unbind()
 	self.io.bind(provider, output)

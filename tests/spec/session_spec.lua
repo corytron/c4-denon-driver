@@ -260,7 +260,11 @@ describe("session through driver.lua", function()
 			for k, v in pairs(props or {}) do
 				p[k] = v
 			end
-			boot({ power = "on" }, { properties = p, bound = { ["1001:6002"] = 77 } })
+			boot({ power = "on" }, {
+				properties = p,
+				bound = { ["1001:6002"] = 77 },
+				persist = { ambient_source = "77:202" },
+			})
 			fake.clock:advance(10000)
 		end
 
@@ -273,7 +277,7 @@ describe("session through driver.lua", function()
 			fake.clock:advance(25000)
 			assert.are.equal("unbind", fake.binds[1].call)
 			assert.are.same(
-				{ "bind", 77, 400, 1001, 6002, "AMBIENT_LEVEL" },
+				{ "bind", 77, 202, 1001, 6002, "AMBIENT_LEVEL" },
 				{ fake.binds[2].call, fake.binds[2].provider, fake.binds[2].provider_binding, fake.binds[2].consumer,
 					fake.binds[2].consumer_binding, fake.binds[2].class }
 			)
