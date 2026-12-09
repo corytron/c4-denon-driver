@@ -16,6 +16,8 @@ M.PROBE = {
 	-- stage 3 (#20, stage3-design 1)
 	"PSCLV ?", "PSNEURAL ?", "PSRSZ ?", "PSSPV ?", "PSCES ?", "PSFRONT?", "BTTX ?",
 	"VSMONI ?", "VSAUDIO ?", "VSVPM ?", "PV?", "Z2QUICK ?", "TMAN?", "TFAN?", "TPAN?",
+	-- stage 3b (#21): model, serial, firmware
+	"VIALL2?",
 	"CV?",
 }
 
@@ -225,6 +227,20 @@ function M.new(deps, net, hooks, opts)
 
 	function self.start()
 		link:start()
+	end
+
+	-- Stage 3b (#21): connect now instead of waiting out the backoff (the receiver is back on SDDP).
+	function self.retry_now()
+		return link:retry_now()
+	end
+
+	-- The Refresh State action: read the receiver again, behind any command.
+	function self.refresh()
+		if link:state() ~= "connected" then
+			return false
+		end
+		reread()
+		return true
 	end
 
 	function self.stop()

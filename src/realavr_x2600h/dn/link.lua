@@ -167,6 +167,18 @@ function Link:start()
 	end
 end
 
+-- Stage 3b (#21): a lost or refused link connects now and starts its backoff over.
+-- Returns true when it started a connect.
+function Link:retry_now()
+	if self.cur ~= "lost" and self.cur ~= "refused" then
+		return false
+	end
+	self:_clear_timer("reconnect")
+	self.backoff_idx = 1
+	self:_begin_connect()
+	return true
+end
+
 function Link:stop()
 	if self.cur == "stopped" then
 		return

@@ -49,7 +49,7 @@ Sources:
   - No `<replaces>` (it would silently delete Denon's device: K5), no `SINGLETON_ID`, no `auto_update` (K6, K13).
   - Two `media_player` proxies, "HEOS Music" on 5003 and "Bluetooth" on 5004 (D26).
 - **D10** Minimum OS 3.3.0: `DYNAMIC_LIST` command parameters and `sort_order` need it (K14). Must run on OS 3.x and 4.x (C8 checks the date-versioned Composer).
-- **D18** Several instances are allowed (a house may have two receivers). Each instance claims its receiver by the serial read at connect (D15). An instance whose receiver is already served by a sibling (`C4:GetDevicesByC4iName` plus a property comparison) shows "Duplicate of device N" and stays disconnected (K6).
+- **D18** Several instances are allowed (a house may have two receivers). Each instance claims its receiver by the serial read at connect (D15). A second instance on the same receiver is shown by the link as "Refused: another client may hold the receiver" (the receiver takes one client); comparing siblings' serials was dropped, as it needs an undocumented read of another device's property ([stage3b-design.md](stage3b-design.md) §3).
 - **D19** `tools/frozen_surface.py` checks the frozen surface (K §8) in CI against `docs/frozen-surface.json`. Before 1.0 the manifest is regenerated freely. From 1.0 a change fails CI unless it only adds.
 - **D21** Connection ids are fixed at 1.0, and no count may change afterwards (a reboot each time, K8, K11):
   - 4000 main-zone speaker out and 4001 Zone 2 out (audio)
@@ -64,7 +64,7 @@ Sources:
 ## 2. Talking to the receiver (D2, D5, D6, D8, D16, D17)
 
 - **D2** Sole telnet client on TCP 23 (INV §2: one connection).
-  - The address comes from SDDP (wait for the discovery event, K1), with an "IP Address" property as override.
+  - The address comes from the binding on Composer's Network tab, bound to the receiver's SDDP entry (`Denon:AVR-X2600H`; owner's preference, 2026-12-09). A typed address there is the fallback; there is no separate "IP Address" property. An `OnSDDPDeviceStatus` event reconnects a lost or refused link at once ([stage3b-design.md](stage3b-design.md) §1).
   - HTTP on the receiver's web port (8080, probe 2026-12-08) is only for reads telnet lacks. Its `Get…` queries answered empty in the probe, so v1 relies on telnet alone. HTTP stays an option once a probe with a zone on shows it answering.
 - **D5** One queue. Default 100 ms between commands (property "Command Spacing (ms)", 50-500).
   - Wait 1 s after `PWON`/`ZMON`/`Z2ON`.
@@ -146,8 +146,8 @@ Trimmed after 1.0: HEOS transport (D27), scaler and aspect, repeat/random (no di
 
 - Connection (read-only), IP Address (override), Command Spacing (ms), Input Change Pause (ms), Max Volume (dB), Enforce Max Volume, Volume Step (dB) main/Zone 2, Standby When All Zones Are Off, Debug Mode (Off/On, back to Off after 2 h), Last Refused.
 - Read-only rows: Model, Serial, Firmware rows, Zone 2 Available, Driver Version.
-- **D9** "Network Control In Standby" is read from the receiver and shown. Action "Turn On Network Control" sends it once, on a click. The driver never changes it by itself. (The owner's receiver has it on, read 2026-12-08.)
-- **D15** The serial is read at connect. If it differs from the one stored, the driver shows "Receiver changed" and asks the dealer to confirm with an action. Until then it controls nothing (R38, R42). A model other than the AVR-X2600H gets a warning and keeps working (R39).
+- **D9** No telnet command reads or sets "Network Control", so v1 has neither a property nor an action for it; the Documentation tab asks for Always On ([stage3b-design.md](stage3b-design.md) §4). (The owner's receiver has it on, read 2026-12-08.)
+- **D15** The serial is read at connect. If it differs from the one stored, the driver shows "Receiver changed" and asks the dealer to confirm with an action. Until then it controls nothing (R38, R42). A model other than the AVR-X2600H gets a warning and keeps working (R39). Built in stage 3b: properties Receiver Identity, Model, Serial Number, Firmware; actions Confirm New Receiver, Refresh State ([stage3b-design.md](stage3b-design.md) §2).
 - Actions: Reconnect, Receiver Standby, Turn On Network Control, Confirm New Receiver, Refresh State.
 
 ## 9. Migration (D11)

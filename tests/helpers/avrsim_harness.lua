@@ -126,6 +126,7 @@ local FIXED = {
 	["TMAN?"] = { "TMANAUTO" },
 	["TFAN?"] = { "TFAN010570" },
 	["TPAN?"] = { "TPANOFF" },
+	["VIALL2?"] = { "VIALL2AVR-X2600H" },
 }
 
 -- The queries sections 3.2 and 9.2 answer themselves (spec: FIXED plus these equal dn.session.PROBE).

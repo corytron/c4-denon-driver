@@ -9,7 +9,7 @@ files["src/realavr_x2600h/driver.lua"] = {
 		"OnDriverInit", "OnDriverLateInit", "OnDriverDestroyed", "OnDriverRemovedFromProject",
 		"ExecuteCommand", "OnPropertyChanged", "ReceivedFromProxy", "OnBindingChanged",
 		"TestCondition", "GetCommandParamList", "ReceivedFromNetwork", "OnNetworkBindingChanged",
-		"OnConnectionStatusChanged", "OnTimerExpired",
+		"OnConnectionStatusChanged", "OnTimerExpired", "OnSystemEvent",
 	},
 }
 
@@ -19,6 +19,6 @@ files["tests"] = {
 	read_globals = {
 		"OnDriverInit", "OnDriverLateInit", "OnDriverDestroyed", "OnPropertyChanged",
 		"ReceivedFromNetwork", "OnConnectionStatusChanged", "OnNetworkBindingChanged", "ReceivedFromProxy", "ExecuteCommand",
-		"OnDriverDestroyed", "TestCondition",
+		"OnDriverDestroyed", "TestCondition", "OnSystemEvent",
 	},
 }

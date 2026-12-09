@@ -16,6 +16,12 @@
 	</composer_categories>
 	<!-- Stand-in until the v1 contract justifies the minimum (docs/design.md). -->
 	<minimum_os_version>3.3.0</minimum_os_version>
+	<!-- stage3b-design 1: the type the receiver announces over SDDP (read 2026-12-09), so Composer's
+	     Network tab offers it to this driver. Both forms: XML 15_common_xml/_21_searchtypes. -->
+	<search_type>Denon:AVR-X2600H</search_type>
+	<search_types>
+		<type>Denon:AVR-X2600H</type>
+	</search_types>
 	<proxies qty="4">
 		<proxy proxybindingid="5001" name="RealAVR X2600H" primary="True">receiver</proxy>
 		<proxy proxybindingid="5002" name="Tuner">tuner</proxy>
@@ -777,11 +783,37 @@
 		</connection>
 	</connections>
 	<config>
+		<!-- stage3b-design 1: how the dealer makes the receiver answer an identify request. -->
+		<identify_text>To identify the receiver, hold its front-panel DIMMER and ZONE2 ON/OFF buttons together for 3 seconds.</identify_text>
 		<script jit="1" file="driver.lua"></script>
 		<documentation file="www/documentation.html"/>
 		<properties>
 			<property>
 				<name>Driver Version</name>
+				<type>STRING</type>
+				<readonly>true</readonly>
+				<default></default>
+			</property>
+			<property>
+				<name>Receiver Identity</name>
+				<type>STRING</type>
+				<readonly>true</readonly>
+				<default>Not read yet</default>
+			</property>
+			<property>
+				<name>Model</name>
+				<type>STRING</type>
+				<readonly>true</readonly>
+				<default></default>
+			</property>
+			<property>
+				<name>Serial Number</name>
+				<type>STRING</type>
+				<readonly>true</readonly>
+				<default></default>
+			</property>
+			<property>
+				<name>Firmware</name>
 				<type>STRING</type>
 				<readonly>true</readonly>
 				<default></default>
@@ -874,6 +906,14 @@
 			<action>
 				<name>Receiver Standby</name>
 				<command>Receiver Standby</command>
+			</action>
+			<action>
+				<name>Refresh State</name>
+				<command>Refresh State</command>
+			</action>
+			<action>
+				<name>Confirm New Receiver</name>
+				<command>Confirm New Receiver</command>
 			</action>
 		</actions>
 		<!-- surface:commands -->

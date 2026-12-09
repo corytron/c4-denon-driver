@@ -294,8 +294,35 @@ local function starts(line, s)
 	return line:sub(1, #s) == s
 end
 
+-- VIALL2? (stage3b-design 2): model, serial and firmware lines. The serial is data, never logged here.
+local function parse_vi(line)
+	if not starts(line, "VIALL2") then
+		return other(line)
+	end
+	local rest = line:sub(7)
+	if rest == "" then
+		return other(line)
+	end
+	if starts(rest, "S/N.") then
+		local serial = rest:sub(5)
+		if serial == "" then
+			return other(line)
+		end
+		return { kind = "info", key = "serial", value = serial, raw = line }
+	end
+	local name, version = rest:match("^([%w]+):(.*)$")
+	if name then
+		return { kind = "info", key = "fw_" .. name, value = version, raw = line }
+	end
+	if rest:find(":", 1, true) then
+		return other(line)
+	end
+	return { kind = "info", key = "model", value = rest, raw = line }
+end
+
 -- Dispatch on the first two characters; anything unhandled is "other".
 local HANDLERS = {
+	VI = parse_vi,
 	PW = parse_power,
 	ZM = function(line)
 		return onoff(line, "power", "main", line:sub(3))

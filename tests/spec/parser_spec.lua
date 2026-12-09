@@ -120,6 +120,15 @@ describe("dn.parser.parse", function()
 		{ "TMANAUTO", { kind = "tuner", key = "mode", value = "AUTO" } },
 		{ "MNMEN ON", { kind = "menu", value = true } },
 		{ "MNMEN OFF", { kind = "menu", value = false } },
+		-- stage 3b (#21): VIALL2? identity lines
+		{ "VIALL2AVR-X2600H", { kind = "info", key = "model", value = "AVR-X2600H" } },
+		{ "VIALL2S/N.DNTEST0000001", { kind = "info", key = "serial", value = "DNTEST0000001" } },
+		{ "VIALL2MAIN:1000-0000-0000-0000", { kind = "info", key = "fw_MAIN", value = "1000-0000-0000-0000" } },
+		{ "VIALL2MAINFBL:00.51", { kind = "info", key = "fw_MAINFBL", value = "00.51" } },
+		{ "VIALL2", { kind = "other" } },
+		{ "VIALL2S/N.", { kind = "other" } },
+		{ "VIALL2A-B:1", { kind = "other" } },
+		{ "VIPOS", { kind = "other" } },
 	}
 
 	for _, row in ipairs(rows) do

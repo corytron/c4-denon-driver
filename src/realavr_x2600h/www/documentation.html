@@ -18,8 +18,12 @@ the receiver's network settings.</li>
 
 <h2>Setup</h2>
 <ol>
-<li>Add the driver, then give the <i>Receiver Telnet</i> connection the receiver's address on the
-Connections &gt; Network page.</li>
+<li>Add the driver. On the Connections &gt; Network page, bind the <i>Receiver Telnet</i> connection
+to the receiver's discovered (SDDP) entry, <i>Denon AVR-X2600H</i>, rather than typing an address: the
+binding then follows the receiver when its address changes, and the driver reconnects at once when the
+receiver reappears. If the receiver is not listed, use Identify and hold the receiver's front-panel
+DIMMER and ZONE2 ON/OFF buttons together for 3 seconds; a typed address works too, but does not follow
+a change.</li>
 <li>Bind the sources to the inputs named as the receiver names its sources (CBL/SAT, DVD, Blu-ray,
 Game, Media Player, AUX1, AUX2, TV Audio, CD, Phono). Bind <i>Main Zone Out</i> and <i>HDMI Monitor
 Out</i> to the room's speakers and display, and <i>Zone 2 Out</i> if Zone 2 is used.</li>
@@ -27,6 +31,15 @@ Out</i> to the room's speakers and display, and <i>Zone 2 Out</i> if Zone 2 is u
 the <i>HEOS Music</i> input and <i>Bluetooth Out</i> to the <i>Bluetooth</i> input. The driver never
 makes these bindings itself.</li>
 </ol>
+
+<h2>Which receiver</h2>
+<p>At every connect the driver reads the receiver's model, serial number and firmware and shows them in
+the <i>Model</i>, <i>Serial Number</i> and <i>Firmware</i> properties. The first receiver it reads becomes
+<i>its</i> receiver, with no click. If a different receiver answers later (a replacement, or the address
+now belongs to another unit), <i>Receiver Identity</i> reads <i>Receiver changed: run Confirm New
+Receiver</i> and the driver keeps showing the receiver's state but sends it no commands until you run the
+<b>Confirm New Receiver</b> action. A model other than the AVR-X2600H is shown with a warning and keeps
+working. <b>Refresh State</b> reads the whole receiver again.</p>
 
 <h2>How it behaves</h2>
 <ul>

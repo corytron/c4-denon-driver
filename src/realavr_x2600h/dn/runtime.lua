@@ -65,4 +65,17 @@ function M.variables()
 	}
 end
 
+-- Stage 3b (#21): the stored identity. API 26.5_persistence/_3-PersistGetValue.md and
+-- _4-PersistSetValue.md (from 2.10.0; usable before OnDriverLateInit).
+function M.store()
+	return {
+		get = function(name)
+			return C4:PersistGetValue(name)
+		end,
+		set = function(name, value)
+			C4:PersistSetValue(name, value)
+		end,
+	}
+end
+
 return M

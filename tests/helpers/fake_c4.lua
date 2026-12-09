@@ -166,6 +166,9 @@ function M.install(opts)
 		received = {}, -- chunks handed to ReceivedFromNetwork
 		logs = {}, -- deps().log lines: { level, msg }
 		connected = false,
+		persist = opts.persist or {}, -- C4:PersistSetValue: name -> value
+		system_events = {}, -- C4:RegisterSystemEvent: { id, device }
+		device_id = opts.device_id or 1001,
 	}
 
 	if opts.split_seed then
@@ -249,6 +252,22 @@ function M.install(opts)
 	_G.C4 = {
 		GetDriverConfigInfo = function(_, key)
 			return fake.config[key]
+		end,
+
+		-- API 26.5_persistence: PersistGetValue / PersistSetValue (stage 3b).
+		PersistGetValue = function(_, name)
+			return fake.persist[name]
+		end,
+		PersistSetValue = function(_, name, value)
+			fake.persist[name] = value
+		end,
+
+		-- API 7_event/_5.5-RegisterSystemEvent.md and 22_miscellaneous/_11-GetDeviceID.md
+		RegisterSystemEvent = function(_, event_id, device_id)
+			record(fake.system_events, { id = event_id, device = device_id })
+		end,
+		GetDeviceID = function()
+			return fake.device_id
 		end,
 
 		UpdateProperty = function(_, name, value)

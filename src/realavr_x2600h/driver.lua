@@ -12,9 +12,20 @@ local avproxy_mod = require("dn.avproxy")
 local sound_mod = require("dn.sound")
 local tuner_mod = require("dn.tuner")
 local programming_mod = require("dn.programming")
+local identity_mod = require("dn.identity")
 
 local session, avproxy, sound, tuner
 local programming -- lives for the driver's whole life; it reaches the session through functions
+local identity -- also for the whole life (stage3b-design 2)
+
+-- Stage 3b (#21): while a different receiver answers, the driver reads but controls nothing.
+local function blocked(what)
+	if identity and identity:blocked() then
+		log.info("refused " .. tostring(what) .. ": " .. identity_mod.CHANGED)
+		return true
+	end
+	return false
+end
 
 local RECEIVER_BINDING, TUNER_BINDING = 5001, 5002
 
@@ -101,6 +112,9 @@ local function start_session()
 		proxy:on_change(path, value)
 		snd:on_change(path, value)
 		tun:on_change(path, value)
+		if identity then
+			identity:on_change(path, value)
+		end
 		if programming then
 			programming:on_change(path, value)
 		end
@@ -112,6 +126,9 @@ local function start_session()
 		proxy:on_probe_done()
 		snd:on_probe_done()
 		tun:on_probe_done()
+		if identity and session then
+			identity:on_probe_done(session:state())
+		end
 		if programming then
 			programming:on_probe_done()
 		end
@@ -125,10 +142,28 @@ function OnDriverInit()
 		return session
 	end, targets, runtime.variables())
 	programming:init()
+	identity = identity_mod.new(runtime.deps(), runtime.store(), function(status, model, serial, firmware)
+		C4:UpdateProperty("Receiver Identity", status)
+		C4:UpdateProperty("Model", model)
+		C4:UpdateProperty("Serial Number", serial)
+		C4:UpdateProperty("Firmware", firmware)
+	end)
+	-- API 7_event/_5.5-RegisterSystemEvent.md, event 78 OnSDDPDeviceStatus: the receiver came or went on SDDP.
+	local ev = (C4SystemEvents and C4SystemEvents["OnSDDPDeviceStatus"]) or 78
+	C4:RegisterSystemEvent(ev, C4:GetDeviceID())
+end
+
+-- API 7_event/_4.2-OnSystemEvent.md. Only OnSDDPDeviceStatus is registered; its data is not parsed
+-- (stage3b-design 1): a lost or refused link simply tries again now.
+function OnSystemEvent(_data)
+	if session and session:retry_now() then
+		log.info("SDDP status changed: reconnecting now")
+	end
 end
 
 function OnDriverLateInit()
 	C4:UpdateProperty("Driver Version", version())
+	identity:init()
 	log.info("RealAVR started, version " .. version())
 	start_session()
 end
@@ -180,6 +215,9 @@ function ReceivedFromProxy(idBinding, strCommand, tParams)
 	tParams = tParams or {}
 	idBinding = tonumber(idBinding)
 	if avproxy then
+		if blocked(strCommand) then
+			return
+		end
 		if idBinding == TUNER_BINDING then
 			tuner:command(strCommand, tParams)
 		elseif idBinding == RECEIVER_BINDING and sound:command(strCommand, tParams) ~= nil then
@@ -197,6 +235,9 @@ end
 function ExecuteCommand(strCommand, tParams)
 	tParams = tParams or {}
 	if strCommand ~= "LUA_ACTION" then
+		if blocked(strCommand) then
+			return
+		end
 		if programming and programming:execute(strCommand, tParams) == nil then
 			log.debug("unknown command " .. tostring(strCommand))
 		end
@@ -205,8 +246,14 @@ function ExecuteCommand(strCommand, tParams)
 	local action = tParams.ACTION
 	if action == "Reconnect" then
 		start_session()
-	elseif action == "Receiver Standby" then
+	elseif action == "Refresh State" then
 		if session then
+			session:refresh()
+		end
+	elseif action == "Confirm New Receiver" then
+		identity:confirm()
+	elseif action == "Receiver Standby" then
+		if session and not blocked(action) then
 			session:send("PWSTANDBY", { kind = "power", key = "PW" })
 		end
 	end

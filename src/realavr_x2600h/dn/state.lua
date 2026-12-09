@@ -6,7 +6,7 @@ local M = {}
 local State = {}
 State.__index = State
 
-local FIELDS = { "unit", "main", "zone2", "settings", "channels", "tuner" }
+local FIELDS = { "unit", "main", "zone2", "settings", "channels", "tuner", "info" }
 
 local IS_FIELD = {}
 for _, f in ipairs(FIELDS) do
@@ -79,6 +79,9 @@ function State:apply(e)
 			return f or b, "tuner.freq"
 		end
 		return put(self.tuner, e.key, e.value), "tuner." .. e.key
+	elseif kind == "info" then
+		-- model, serial, fw_<NAME> (stage3b-design 2)
+		return put(self.info, e.key, e.value), "info." .. e.key
 	end
 	return false, nil
 end
