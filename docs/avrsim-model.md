@@ -1,112 +1,237 @@
-# avrsim: the model of the receiver session (D12, #9)
+# avrsim: the model of the receiver session (D12, #12)
 
-Status: **contract**, 2026-12-08. Nothing is built yet. This page says what the GPU Monte Carlo of the session layer holds, where each rule comes from, what it leaves out and how the invariants are judged. Findings are added below as a dated record once it runs.
+Status: **contract**, 2026-12-08, issue #12. Findings are added in §8 as a dated record once it runs.
 
-GPU first ([`design.md`](design.md) D12, owner 2026-12-08): the model is built as a GPU engine from the start, not ported later. It is VM-side only and never a driver dependency. It runs through `gpu_toolkit.gpu.acquire(need_mb)` (≤12 GiB, ≤~2 min a turn) on the shared RTX 4080.
+avrsim is a GPU Monte Carlo of the session layer: `dn.queue`, `dn.link`, `dn.session`, `dn.parser` and `dn.state`, against a modelled receiver and a busy script of Control4 and front-panel actions. It runs millions of timelines on the shared RTX 4080, and the real Lua re-runs any trial to check it.
 
-## 1. The three pieces
+**GPU first** ([`design.md`](design.md) D12, owner 2026-12-08):
+- It is VM-side only, never a driver dependency.
+- The GPU is taken only through `gpu_toolkit.gpu.acquire(need_mb)`: ≤12 GiB, turns of ≤~2 min, release between chunks.
+
+## 1. The pieces
 
 | Piece | File | What it does |
 |---|---|---|
-| The model | `~/projects/gpu-toolkit/gpu_toolkit/avrsim.py` | It holds the receiver, the link and the queue twice. `Sim` is a torch version (each trial one element of every state tensor, branches as masks), the readable reference that writes traces and cases. The engine is the same rules as scalar C, one trial per CUDA thread (an OpenMP loop on CPU), and it does the runs. Its tests require both to give the same verdict on every trial. |
-| The replay | `tests/helpers/avrsim_replay.lua` | It runs one timeline against the **real** modules: `dn.parser`, `dn.state`, `dn.queue`, `dn.link` and `dn.session` under `tests/helpers/fake_c4.lua`, with `tests/helpers/fake_receiver.lua` as the receiver, using the same invariant checks. |
-| The fixture and spec | `tests/fixtures/avrsim_cases.lua`, `tests/spec/avrsim_replay_spec.lua` | These are the timelines CI replays on the CPU: hand-written ones, passing trials that cover each invariant, and counterexamples (pending, with their issue, until fixed). |
+| Engine | `~/projects/gpu-toolkit/gpu_toolkit/avrsim_engine.c` | Scalar C, one trial per CUDA thread (cupy `RawModule`) or per OpenMP iteration (gcc). It generates the scenario from (seed, trial), runs the world of §3 and a line-by-line transcription of the `dn.*` modules (§4), and judges the invariants (§6). |
+| Runner | `~/projects/gpu-toolkit/gpu_toolkit/avrsim.py` | Builds and runs the engine and aggregates the counts. Its parity modes are below. |
+| Harness | `tests/helpers/avrsim_harness.lua` (this repo) | Runs one scenario against the **real** `dn.session` (and through it, the real queue, link, parser and state). The world of §3 is written in Lua, the same invariant checks apply, and its output (§5.3) is in the engine's format. |
+| Fixture and spec | `tests/fixtures/avrsim_cases.lua`, `tests/spec/avrsim_spec.lua` | The scenarios CI replays on the CPU, each with its expected output. A counterexample a real bug produces stays as a pending spec naming its issue until the fix. |
+| Wrapper | `tools/avrsim.sh` (this repo) | Runs the runner with this checkout as `AVR_REPO`. `--write-fixture` rewrites the fixture. |
 
-`tools/avrsim.sh` does three things:
-- it runs the model (default 10⁶ timelines) and replays what it kept;
-- with `--write-fixture`, it writes the fixture;
-- it exits 1 when the model and the Lua disagree, and when a real bug is not yet in the fixture.
+Runner modes:
+- `--trials N --seed S [--device cuda|cpu]` runs the trials and prints a table of counts;
+- `--device-parity N` requires the GPU and CPU engines to agree on every trial;
+- `--parity N` prints the scenarios in §5.1's format, runs each through the harness (`lua5.1`, in parallel across cores) and requires an **identical** output;
+- `--trace T` runs one trial and prints the harness's readable trace;
+- `--write-cases FILE --cases K` writes K scenarios plus outputs (hand-picked kinds plus every counterexample kind found) as a Lua fixture.
 
-The discipline: a counterexample the real Lua also breaks is a real bug. One the real Lua passes means the model is wrong, and the model is fixed.
+The runner also checks, as the Xbox room sim does, that the engine's `#define` constants equal the Lua modules' constants (a regex over `src/realavr_x2600h/dn/*.lua`). A drifted constant fails the run.
 
-**The model follows the driver** (owner rule from the Hue project). Every PR that changes `dn.queue`, `dn.link`, `dn.session` or the fake receiver updates the model and the fixture in the same PR.
+**Discipline:**
+- A counterexample that the real Lua reproduces is a real bug: open an issue and keep it in the fixture.
+- A parity mismatch means the engine or the harness is wrong; fix that first.
+- **The model follows the driver:** a PR that changes `dn.queue`, `dn.link`, `dn.session`, `dn.parser` or `dn.state` updates the engine, the harness and the fixture in the same PR.
 
-## 2. The timelines
+## 2. Time, order and randomness
 
-Each trial draws everything from a hash of (seed, trial id, call site), so a trial replays on its own. Each trial draws:
+- **Time:** integer milliseconds from 0. One trial lasts until the script's last action plus 120 000 ms.
+- **One scheduler:** a single event queue ordered by (time, sequence). The sequence is a counter incremented each time anything is scheduled: driver timers (`deps.after`), receiver replies, network status deliveries and script actions. Events at the same millisecond therefore run in the order they were scheduled. The engine must schedule in exactly the order the Lua does: the transcription follows the Lua's call order. A cancelled timer is removed (it does not run). `deps.now()` returns the current event's time.
+- **Scenario randomness** (the engine only): the scenario (§3.4) is drawn in the engine from a hash of (seed, trial, site) and then printed in full, so the harness never draws it.
+- **Runtime randomness** (both): receiver latencies come from one Park-Miller stream, `x = x * 16807 % 2147483647`, seeded from the scenario's `pm_seed` (1…2147483646). This is exact in Lua doubles. `pm(n)` = advance, then `x % n`. Draws happen only where §3 says, in the order the events run.
 
-- **The receiver at the start:**
-  - standby (40 %) or on;
-  - Network Control In Standby on (85 %) or off;
-  - Zone 2 on (20 %);
-  - its input, volume (0-98, half steps), mute and surround.
-- **The receiver's timings, with jitter:**
-  - echo 10-80 ms after a command;
-  - boot after `PWON` 800-2 000 ms (silent meanwhile);
-  - the input-change burst (`SI`, 5-11 `CV` lines, double `MS`) spread over 50-400 ms.
-- **Faults:**
-  - in 15 % of trials, up to three windows of 200 ms to 90 s in which the receiver is silent but connected (R-ids of the silent/half-open cases);
-  - in 10 %, a drop (OFFLINE) at a random moment;
-  - in 8 %, another client holding the port, so connects are refused for 5-120 s;
-  - in 5 %, a greyed setting that ignores sets.
-- **Twelve actions, with gaps** of 50-500 ms (35 %, to reach slider and button bursts), 0.5-5 s (35 %) or 5-60 s:
-  - volume slider bursts (5-40 sets at 20-250 ms) (20 %);
-  - a power on of main or Zone 2 (12 %);
-  - an input change (12 %);
-  - a surround change (8 %);
-  - a power off (10 %);
-  - a setting set (8 %);
-  - a front-panel or remote change at the receiver (12 %);
-  - a driver update (in place, state kept: 6 %);
-  - a Director start (6 %);
-  - a property change of Command Spacing (4 %), within 50-500 ms;
-  - nothing (3 %).
-- Then 90 s to settle.
+## 3. The world (engine and harness alike)
 
-These scripts are far denser than an evening in a house, to reach the races.
+### 3.1 The network (binding 6001, port 23)
 
-## 3. The rules modelled
+- `net.connect()` schedules the outcome after `10 + pm(41)` ms:
+  - **unreachable** (unit in standby with `nc=0`): nothing at all (the link's own 10 s timeout handles it);
+  - **busy** (inside a scenario `busy` window): deliver ONLINE, then OFFLINE 100 ms later;
+  - **otherwise:** deliver ONLINE and the receiver is connected.
+- `net.disconnect()`: the receiver is disconnected at once, and OFFLINE is delivered 1 ms later.
+- **Delivery** goes to whatever session is current at delivery time, as `driver.lua` routes `OnConnectionStatusChanged` and `ReceivedFromNetwork` to its current `session`.
+- **Writes:** `net.send(data)` delivers `data` to the receiver at once if it is connected, and otherwise loses it. Every call is logged (§5.3), delivered or not.
+- **Drop:** at a scenario `drop` time, a connected receiver disconnects and OFFLINE is delivered 1 ms later.
 
-Every rule cites the contract row it comes from (`session-design.md` §5, `design.md` D5/D6/D16/D17). Line references to the Lua are added when the modules land, and kept current by the follow rule.
+### 3.2 The receiver
 
-- **Queue (§5.1):**
-  - spacing;
-  - 1 000 ms after a power command ending in ON;
-  - the input pause;
-  - coalescing by key (in place);
-  - no sending while the link is not connected;
-  - cleared on loss.
-- **Link (§5.2):**
-  - heartbeat `PW?` after 30 s of silence;
-  - lost after two unanswered heartbeats;
-  - a 10 s connect timeout;
-  - refused after two quick ONLINE→OFFLINE;
-  - backoff 5/10/20/40/60 s, reset after 60 s connected;
-  - `on_connected` on the first line or after 1 s.
-- **Session (§7):**
-  - the D16 read sequence in silent mode until `CVEND` plus the last answer, or 5 s;
-  - D17 echo tracking with a 5 s deadline into Last Refused.
-- **State (§4):**
-  - equal values are not changes;
-  - the double `MS` reports one change.
+**State:**
+- `unit` standby|on; `main` on|off; `z2` on|off; `nc` 0|1 (network control in standby);
+- `input`, an index into `INPUTS = {"CD","DVD","BD","TV","SAT/CBL","MPLAY","GAME","NET"}`;
+- `vol`, an integer in half-steps 0…196 (`MV` value × 2), with the limit `max_half` = 196;
+- `mute` 0|1; `ms` index into `MODES = {"STEREO","DOLBY DIGITAL","DTS SURROUND","MCH STEREO","DIRECT"}`;
+- `bas` 44…56 (dB + 50); `dyneq` 0|1;
+- the levels `cv[5]` for `SPK = {"FL","FR","C","SW","SL"}`, each 38…62.
 
-## 4. What the model leaves out
+**Modes:**
+- **booting** until `boot_end`: everything received is ignored;
+- **silent**, inside a scenario `silent` window: everything received is ignored, nothing is sent (a hung stack), and the connection stays up;
+- **greyed BAS**, a scenario flag: `PSBAS nn` sets are ignored silently.
 
-- Proxies, variables and events above the session (they arrive in stage 2; the model grows with them).
-- The tuner, HEOS and Bluetooth sources, the parser's text families (the parser's own specs and a fuzz cover them).
-- TCP chunking (the fake runtime's seeded chunk splitter covers it in busted).
-- Events at the same millisecond are taken in a fixed order: timers first, then the receiver, then the script, as the replay serves them.
+**Replies:** every line the receiver sends is scheduled as a separate delivery. The first line of an answer goes at `now + 10 + pm(71)`, and each further line of the same answer at the previous one `+ 5 + pm(26)`. Each line is delivered as its own chunk with `\r`.
 
-## 5. Invariants (as both halves judge them)
+**Volume text:** `vol` even → two digits `string.format("%02d", vol/2)`; odd → three digits `string.format("%03d", (vol-1)/2*10+5)`.
 
-| | Rule | Judged |
+Received lines are split on `\r`; empty pieces are ignored. Each command, with `unit=on` unless stated:
+
+| Received | Effect | Answer lines |
 |---|---|---|
-| A1 | never two commands closer than the spacing | any two writes less than `spacing_ms` apart; any write less than 1 000 ms after a power-on command |
-| A2 | a slider burst ends on its last value | 2 s after the last set of a burst on a connected, answering receiver: the receiver's volume equals the last value asked for (coalescing never loses the final one) |
-| A3 | the queue never grows without bound | queue size never exceeds the number of distinct coalescing keys + 32 |
-| A4 | a silent receiver is noticed | from the start of a silence while connected, the link leaves `connected` within 30 + 30 + 30 s + spacing; never earlier than 60 s of silence |
-| A5 | reconnects back off | two connect attempts are never closer than the current backoff step; while refused, never closer than 60 s |
-| A6 | the connect probe is silent | no change is reported upward between `on_connected` and the end of the D16 read |
-| A7 | state matches the receiver after settling | at the end, on a connected receiver with no fault window open for 15 s: every state path the receiver reports equals the model receiver's value |
-| A8 | a refused set is reported once, and only when refused | Last Refused is set only for a set whose value the receiver never echoed within 5 s, and never for one it did echo |
-| A9 | at most one TCP connection at a time | never a `connect` while the previous one has not been closed or reported OFFLINE (D2: the receiver accepts one client) |
+| `PW?` | none | `PWON` or `PWSTANDBY` (answered in standby too if connected) |
+| `ZM?` | none | `ZMON`/`ZMOFF` (standby too) |
+| `Z2?` | none | `Z2ON`/`Z2OFF` (standby too) |
+| `SI?` | | `SI<input>` |
+| `MV?` | | `MV<vol text>`, `MVMAX 98` |
+| `MU?` | | `MUON`/`MUOFF` |
+| `MS?` | | `MS<mode>` |
+| `PSBAS ?` | | `PSBAS <bas>` |
+| `PSDYNEQ ?` | | `PSDYNEQ ON`/`OFF` |
+| `CV?` | | `CV<spk> <cv>` for each of the 5, then `CVEND` |
+| any other line ending in `?` (the rest of the D16 read) | | one fixed line from `FIXED` (§3.3) if the query is listed there, else nothing |
+| `ZMON`, `PWON` in standby | `unit=on`, `main=on`, `boot_end = now + 800 + pm(1201)` | at `boot_end`: `PWON`, `ZMON` (as one answer, first line at `boot_end`) |
+| `ZMON`, `PWON` when on | `main=on` | `ZMON` |
+| `Z2ON` | in standby: like `ZMON` but `z2=on` and answers `PWON`, `Z2ON`; on: `z2=on` | `Z2ON` |
+| `ZMOFF` | `main=off`; if `z2=off`: `unit=standby` | `ZMOFF`, then `PWSTANDBY` if now standby |
+| `Z2OFF` | `z2=off`; if `main=off`: `unit=standby` | `Z2OFF`, then `PWSTANDBY` if now standby |
+| `MV<2 or 3 digits>` | `vol` = value in half-steps, clamped to `max_half` | `MV<vol text>` |
+| `MUON`/`MUOFF` | `mute` | `MUON`/`MUOFF` |
+| `SI<name>` (name in INPUTS) | `old_ms = ms`; `input` = name; `ms` = `INPUT_MODE[input]` | `SI<name>`, the 5 `CV<spk> <cv>`, `MS<MODES[old_ms]>`, `MS<MODES[ms]>` |
+| `MS<mode>` (mode in MODES) | `old=ms`; `ms`=mode | `MS<old>`, `MS<new>` |
+| `PSBAS nn` (44…56) | unless greyed: `bas=nn` | unless greyed: `PSBAS nn` |
+| `PSDYNEQ ON`/`OFF` | `dyneq` | `PSDYNEQ ON`/`OFF` |
+| anything else | none | none |
 
-Recorded for information:
-- the time from a silence to detection;
-- reconnects per trial;
-- commands sent per action, and how many coalescing removed;
-- every count shown for all trials and for those with no fault.
+`INPUT_MODE = {CD=1, DVD=2, BD=3, TV=2, SAT/CBL=2, MPLAY=4, GAME=2, NET=1}` (indices into MODES, 1-based).
 
-## 6. Findings
+In standby, only the rows marked "standby too" and the power-on rows act; everything else is ignored. With `main=off` and `unit=on` (Zone 2 alone), every row acts.
 
-None yet. This section becomes the dated record of every run.
+### 3.3 FIXED answers for the rest of the D16 read
+
+Every query of `dn.session.PROBE` that §3.2 does not list gets the single line below, while `unit=on`:
+
+`MSQUICK ?`→`MSQUICK0`, `PSTONE CTRL ?`→`PSTONE CTRL OFF`, `PSTRE ?`→`PSTRE 50`, `PSMULTEQ: ?`→`PSMULTEQ:AUDYSSEY`, `PSREFLEV ?`→`PSREFLEV 0`, `PSDYNVOL ?`→`PSDYNVOL OFF`, `PSLOM ?`→`PSLOM OFF`, `PSCINEMA EQ. ?`→`PSCINEMA EQ.OFF`, `PSDRC ?`→`PSDRC AUTO`, `PSRSTR ?`→`PSRSTR OFF`, `PSGEQ ?`→`PSGEQ OFF`, `PSHEQ ?`→`PSHEQ OFF`, `PSDIC ?`→`PSDIC 03`, `PSLFE ?`→`PSLFE 00`, `PSSWR ?`→`PSSWR ON`, `PSSWL ?`→`PSSWL 50`, `PSDELAY ?`→`PSDELAY 000`, `PSDEL ?`→`PSDEL 000`, `SV?`→`SVOFF`, `SD?`→`SDAUTO`, `DC?`→`DCAUTO`, `ECO?`→`ECOAUTO`, `DIM ?`→`DIM BRI`, `SLP?`→`SLPOFF`, `STBY?`→`STBY30M`, `MNZST?`→`MNZST OFF`, `Z2MU?`→`Z2MUOFF`, `Z2SLP?`→`Z2SLPOFF`, `Z2STBY?`→`Z2STBY2H`, `Z2CV?`→`Z2CVFL 50`, `Z2CVFR 50`, `Z2CVEND`.
+
+The runner checks that the FIXED keys plus §3.2's queries equal `PROBE` in `dn/session.lua`. A new probe query fails the run until it is modelled.
+
+### 3.4 The scenario (drawn in the engine; printed for the harness)
+
+Each trial draws:
+
+**The receiver at the start:**
+- `unit` standby 40 % / on;
+- when on: `main` on 85 %, `z2` on 20 %;
+- `nc` 1 85 %;
+- `input`, `vol` (0…160 half-steps), `mute` 20 %, `ms` from its input, `bas` 44…56, `dyneq`, and each `cv` 44…56;
+- `greyed_bas` 5 %.
+
+**The driver:**
+- `spacing` 100 (70 %), 50, 200 or 500 ms;
+- `input_pause` 1000 (80 %) or 0, 500, 2000.
+
+**Faults:**
+- 15 %: 1…3 `silent` windows (start, length 200…90 000 ms);
+- 10 %: one `drop` time;
+- 8 %: one `busy` window (5 000…120 000 ms).
+
+Fault starts fall uniformly within the script's span.
+
+**Actions:** twelve actions starting at 2 000 ms. Each gap is 50…500 (35 %), 500…5 000 (35 %) or 5 000…60 000 ms (30 %). The kinds:
+
+| Kind | Weight | What it does (Lua call in the harness) |
+|---|---|---|
+| `slider` | 20 % | `k` = 5…40 sets at gaps of 20…250 ms (drawn, printed as sub-steps), each `v` half-steps: `session:set("MV"..text(v), {kind="volume", key="MV", name="Volume"}, "main.volume", v/2)` |
+| `main_on` | 8 % | `set("ZMON", {kind="power", key="ZM", name="Main Power"}, "main.power", "on")` |
+| `z2_on` | 4 % | `set("Z2ON", {kind="power", key="Z2P", name="Zone 2 Power"}, "zone2.power", "on")` |
+| `main_off` | 7 % | `set("ZMOFF", {kind="power", key="ZM", name="Main Power"}, "main.power", "off")` |
+| `z2_off` | 3 % | `set("Z2OFF", {kind="power", key="Z2P", name="Zone 2 Power"}, "zone2.power", "off")` |
+| `input` | 12 % | `set("SI"..name, {kind="input", key="SI", name="Input"}, "main.input", name)` |
+| `surround` | 8 % | `set("MS"..mode, {kind="set", key="MS", name="Surround"}, "main.surround", mode)` |
+| `bass` | 5 % | `set("PSBAS "..nn, {kind="set", key="PSBAS", name="Bass"}, "settings.BAS", nn-50)` |
+| `mute` | 3 % | `set(m and "MUON" or "MUOFF", {kind="set", key="MU", name="Mute"}, "main.mute", m)` |
+| `panel` | 12 % | a change at the receiver: volume, input, mute or surround (25 % each), applied as if received, with the same answer lines, but only if the unit is on and not booting or silent |
+| `restart` | 8 % | `driver.lua`'s `start_session()`: `old:stop()`, then a new session with the same options, then `start()` |
+| `respace` | 4 % | a new `spacing` (50, 100, 200, 500) then `restart` (what `OnPropertyChanged` does) |
+| `idle` | 6 % | nothing |
+
+The harness creates the first session at time 0 (`OnDriverLateInit`).
+
+**Session hooks:** `on_change(path, value)`, `on_connection(label, state)`, `on_refused(name, path)`. Each is logged (§5.3).
+
+## 4. The driver side (engine transcription)
+
+The engine transcribes `dn/session.lua`, `dn/queue.lua` and `dn/link.lua` exactly, with every constant, every timer it creates, in creation order, and every branch the world can reach.
+
+The parser and state are transcribed only as far as the lines of §3 need. Values:
+- `main.volume` is the number `MV` value (e.g. 45.5);
+- `main.power` / `zone2.power` are `"on"`/`"off"`, and `unit.power` is `"on"`/`"standby"`;
+- `main.input` and `main.surround` are text;
+- `main.mute` is boolean;
+- `settings.BAS` is dB;
+- `channels.main.<spk>` is dB.
+
+Paths are the strings `dn.state` returns.
+
+Where the C cannot reasonably transcribe a construct, the engine's comment names the Lua line and how it is matched.
+
+## 5. Formats
+
+### 5.1 Scenario (engine → harness), one line per item, space-separated
+
+```
+trial <id> seed <seed> pm_seed <n>
+recv unit <standby|on> main <on|off> z2 <on|off> nc <0|1> input <name> vol <half> mute <0|1> ms <idx> bas <n> dyneq <0|1> cv <a> <b> <c> <d> <e> greyed_bas <0|1>
+opts spacing <ms> input_pause <ms>
+silent <start> <len>          (0..3 lines)
+drop <t>                      (0..1)
+busy <start> <len>            (0..1)
+act <t> <kind> <args...>      (slider: act <t> slider <k> <t1> <v1> <t2> <v2> ...; input: <name>; surround: <mode, spaces as _>; bass: <nn>; mute: <0|1>; panel: <what> <arg>; respace: <ms>)
+end <t_end>
+```
+
+The harness reads scenarios from stdin, separated by `trial` lines, and writes one output block per scenario.
+
+### 5.2 Counters
+
+| | Name | Rule |
+|---|---|---|
+| A1 | `spacing` | two `net.send` calls closer than the session's spacing at the first, or one less than 1 000 ms after a send of `ZMON`/`PWON`/`Z2ON` while the queue is in charge (the heartbeat path counts too) |
+| A2 | `slider_lost` | 3 000 ms after the last set of a slider burst, with the link `connected` through the burst, no fault window open and no later action in those 3 s: the receiver's `vol` ≠ the last value asked for |
+| A3 | `queue_growth` | the queue's size exceeds 64 at any moment (read through `queue:size()`; the engine reads its own) |
+| A4 | `silence_missed` / `silence_early` | a silent window longer than 100 000 ms that starts while connected, with no restart inside it: the link has not left `connected` 100 000 ms after its start / the link went `lost` less than 60 000 ms after the last line the receiver sent |
+| A5 | `backoff` | two `net.connect` calls closer than 5 000 ms within one session; while the link is `refused`, closer than 60 000 ms |
+| A6 | `probe_noise` | an `on_change` while `session:silent()` is true (the hook is not called then; the engine judges its own flag the same way) |
+| A7 | `state_stale` | at the trial end, with the link `connected` for the last 30 000 ms, no fault window open in the last 30 000 ms and the unit on and not booting: any of `main.power`, `main.volume`, `main.mute`, `main.input`, `main.surround`, `settings.BAS` in `dn.state` ≠ the receiver's |
+| A8 | `false_refusal` | `on_refused` for a path whose `expected` value the receiver echoed within 5 000 ms of the command's write |
+| A9 | `double_connect` | `net.connect` while the receiver has a connection that the driver has not yet seen go OFFLINE (one client only, D2) |
+
+**Recorded for information:** `connects`, `refused_reports`, `lost_reports`, `writes`, `writes_lost` (sent while disconnected), `coalesced` (sets that never reached the wire), and `detect_ms_max` (the longest silence-to-lost delay).
+
+### 5.3 Output (harness and engine `--parity`, identical text)
+
+```
+trial <id>
+w <t> <line without \r> <0|1 delivered>      every net.send, in order
+c <t>                                        every net.connect
+x <t>                                        every net.disconnect
+s <t> <state>                                every on_connection (the link's state name)
+ch <t> <path> <value>                        every on_change (value: %.1f for numbers, text, true/false)
+rf <t> <name>                                every on_refused
+n <counter> <count>                          every §5.2 counter, in table order, zeros included
+end
+```
+
+Parity is a byte-for-byte equality of these blocks. `--trace` adds `# ` comment lines (receiver lines, state) that parity ignores.
+
+## 6. What the model leaves out
+
+- Proxies, variables and events above the session (stage 2; the model grows with them).
+- TCP chunking: each line is its own chunk. The fake runtime's seeded splitter covers reassembly in busted.
+- Zone 2 volume, the tuner, channel and setting families beyond BAS and DYNEQ, and HEOS and Bluetooth.
+- A wall clock that jumps (#11 item 1): time is one monotonic clock.
+- Director's own behaviour on update beyond `stop()` then `new()`.
+
+## 7. Known issues the model should see
+
+From #11: item 2 (a respace's stale OFFLINE reaching the new link) and item 3 (the heartbeat bypassing the queue: A1). If the model does not reproduce them, check the model before closing them.
+
+## 8. Findings
+
+None yet.
