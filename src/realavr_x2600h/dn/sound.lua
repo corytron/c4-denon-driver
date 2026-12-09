@@ -170,8 +170,14 @@ HANDLERS.SET_SURROUND_MODE = function(self, _, params)
 		self:_info("SET_SURROUND_MODE refused: unknown mode id " .. tostring(id))
 		return "refused"
 	end
-	self.session:set(surround.command(mode.id), { kind = "set", key = "MS", name = "Surround mode" },
-		"main.surround", surround.reports(mode))
+	local meta = { kind = "set", key = "MS", name = "Surround mode" }
+	if surround.PICKS_DECODER[mode.wire] then
+		-- Movie, Music, Game and Auto make the receiver report the decoder it picks, not the mode's name
+		-- (stage 3 review M1): no echo to wait for.
+		self.session:send(surround.command(mode.id), meta)
+	else
+		self.session:set(surround.command(mode.id), meta, "main.surround", surround.reports(mode))
+	end
 	return "sent"
 end
 

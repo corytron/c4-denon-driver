@@ -694,7 +694,8 @@ enum_var("VIDEO_SELECT", "Video Select", "settings.SV", VIDEO_SELECT)
 enum_var("AUDIO_INPUT_MODE", "Audio Input Mode", "settings.SD", AUDIO_IN)
 bool_var("ALL_ZONE_STEREO", "All Zone Stereo", "settings.MNZST", onoff_fmt("settings.MNZST"))
 
-add_variable("TUNER_BAND", "Tuner Band", "STRING", { "tuner.band" }, function(get)
+-- tuner.freq too: a TFAN line sets the band but reports only that path (stage 3 review M3)
+add_variable("TUNER_BAND", "Tuner Band", "STRING", { "tuner.band", "tuner.freq" }, function(get)
 	local v = get("tuner.band")
 	if v == "AM" or v == "FM" then
 		return v

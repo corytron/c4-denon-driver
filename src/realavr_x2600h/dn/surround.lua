@@ -151,6 +151,9 @@ function M.resolve(report)
 end
 
 -- Every text the receiver may report for `mode`: its wire name first, then its aliases.
+-- Modes whose report is the decoder the receiver picks for the stream, never their own name (INV §7).
+M.PICKS_DECODER = { MOVIE = true, MUSIC = true, GAME = true, AUTO = true }
+
 function M.reports(mode)
 	local out = { mode.wire }
 	for alias, wire in pairs(M.ALIASES) do

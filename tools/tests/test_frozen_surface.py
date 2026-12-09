@@ -27,7 +27,7 @@ EVT = "<event><id>1</id><name>Dimmer Changed</name></event>"
 
 def surf(cmds=CMD, evts=EVT, mutate=None):
     s = fs.extract_xml(ET.fromstring(BASE % (cmds, evts)))
-    s["variables"] = {"DIMMER": {"type": "STRING"}}
+    s["variables"] = ["DIMMER:STRING", "ECO_MODE:STRING"]
     if mutate:
         mutate(s)
     return s
@@ -71,10 +71,30 @@ class FrozenSurfaceTest(unittest.TestCase):
 
     def test_frozen_changed_variable_type_fails(self):
         def mut(s):
-            s["variables"]["DIMMER"]["type"] = "NUMBER"
+            s["variables"][0] = "DIMMER:NUMBER"
         ok, msgs = fs.check(self.manifest(True), surf(mutate=mut))
         self.assertFalse(ok)
-        self.assertTrue(any("/variables/DIMMER/type" in m for m in msgs))
+        self.assertTrue(any("variables" in m for m in msgs))
+
+    def test_frozen_reordered_variables_fail(self):
+        def mut(s):
+            s["variables"].reverse()
+        ok, _ = fs.check(self.manifest(True), surf(mutate=mut))
+        self.assertFalse(ok)
+
+    def test_frozen_appended_variable_passes(self):
+        def mut(s):
+            s["variables"].append("NEW:STRING")
+        ok, msgs = fs.check(self.manifest(True), surf(mutate=mut))
+        self.assertTrue(ok, msgs)
+
+    def test_surround_modes_in_the_sdk_shape(self):
+        xml = ("<devicedata><capabilities><surround_modes>"
+               "<surround_mode><id>21603</id><name>Matrix</name></surround_mode>"
+               "<surround_mode><id>30001</id><name>Dolby Atmos</name></surround_mode>"
+               "</surround_modes></capabilities></devicedata>")
+        s = fs.extract_xml(ET.fromstring(xml))
+        self.assertEqual(s["capabilities"]["surround_modes"], {"21603": "Matrix", "30001": "Dolby Atmos"})
 
     def test_unfrozen_any_change_fails(self):
         added = surf(evts=EVT + "<event><id>2</id><name>New</name></event>")

@@ -169,12 +169,38 @@ function Tuner:_set_band(band)
 	self.session:set(cmd, { kind = "set", key = "TM", name = "Tuner Band" }, "tuner.band", band)
 end
 
--- -> "sent" | "ignored" | "refused" | "stopped" | nil (not a tuner command)
+-- Stands in for the session while offline: sends nothing, knows nothing.
+local OFFLINE_SESSION = {
+	send = function() end,
+	set = function() end,
+	state = function()
+		return { get = function() end }
+	end,
+	link_state = function()
+		return "idle"
+	end,
+}
+
+-- -> "sent" | "ignored" | "refused" | "stopped" | "offline" | nil (not a tuner command)
 function Tuner:command(cmd, params)
 	if self.stopped then
 		return "stopped"
 	end
-	return self:_dispatch(tostring(cmd or ""):upper(), params)
+	cmd = tostring(cmd or ""):upper()
+	if self.session:link_state() ~= "connected" then
+		-- Not queued for the next connect (stage 3 review M2): a tuner jumping to a station hours later is
+		-- worse than nothing. A dry run against a session that sends nothing says whether it was ours.
+		local real = self.session
+		self.session = OFFLINE_SESSION
+		local r = self:_dispatch(cmd, params or {})
+		self.session = real
+		if r == nil then
+			return nil
+		end
+		self:_info(cmd .. " not sent: the receiver is not connected")
+		return "offline"
+	end
+	return self:_dispatch(cmd, params)
 end
 
 function Tuner:_dispatch(cmd, params)

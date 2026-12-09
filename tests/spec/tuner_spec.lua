@@ -405,6 +405,22 @@ describe("dn.tuner", function()
 		end)
 	end)
 
+	describe("offline (stage 3 review M2)", function()
+		it("sends nothing while not connected, and nothing at the next connect", function()
+			setup()
+			assert.are_not.equal("connected", session:link_state())
+			assert.are.equal("offline", cmd("SET_CHANNEL", { CHANNEL = "105.7" }))
+			assert.are.equal("offline", cmd("PRESET_UP"))
+			assert.is_nil(cmd("NOT_A_TUNER_COMMAND"))
+			advance(CONNECT_MS + 5000)
+			assert.are.equal("connected", session:link_state())
+			for _, e in ipairs(rcv:log()) do
+				assert.is_nil(e.dir == "rx" and e.line:match("^TFAN0") or nil, "sent after the connect")
+				assert.are_not.equal("TPANUP", e.dir == "rx" and e.line or nil)
+			end
+		end)
+	end)
+
 	describe("resolve_channel", function()
 		local t
 		before_each(function()

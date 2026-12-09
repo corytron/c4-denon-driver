@@ -17,7 +17,7 @@ local CONNECT_MS = 15000
 local MOVIE, DIRECT, STEREO = 21630, 21618, 21606
 
 describe("dn.sound", function()
-	local fake, rcv, session, sound, notes, mark
+	local fake, rcv, session, sound, notes, mark, refusals
 
 	-- every mode of the list is selectable, plus two the list does not know
 	local function all_modes()
@@ -43,6 +43,10 @@ describe("dn.sound", function()
 		notes = {}
 		local deps = fake.deps()
 		local hooks = {}
+		refusals = {}
+		hooks.on_refused = function(name)
+			refusals[#refusals + 1] = name
+		end
 		session = require("dn.session").new(deps, require("dn.runtime").net(), hooks)
 		sound = require("dn.sound").new(deps, session, function(binding, command, params)
 			notes[#notes + 1] = { binding = binding, command = command, params = params }
@@ -191,6 +195,26 @@ describe("dn.sound", function()
 			assert.are.equal("refused", cmd("SET_SURROUND_MODE"))
 			advance(2000)
 			assert.are.same({}, writes())
+		end)
+
+		it("does not wait for an echo of Movie, Music, Game or Auto: the receiver reports a decoder (review M1)", function()
+			connect(function(r)
+				r.modes = { "STEREO", "DOLBY DIGITAL", "DIRECT" }
+			end)
+			for _, id in ipairs({ 21630, 21631, 21632, 21633 }) do
+				assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id }))
+			end
+			advance(8000)
+			assert.are.same({}, refusals)
+		end)
+
+		it("still waits for the echo of a named mode, and names it when it does not come", function()
+			connect(function(r)
+				r.modes = { "STEREO", "DOLBY DIGITAL" }
+			end)
+			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = 21618 }))
+			advance(8000)
+			assert.are.equal(1, #refusals)
 		end)
 	end)
 

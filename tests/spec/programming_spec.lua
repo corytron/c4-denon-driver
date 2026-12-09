@@ -671,6 +671,16 @@ describe("dn.programming", function()
 			assert.are.equal(1, fires_of("TUNER_FREQUENCY"))
 		end)
 
+		it("follows a band change that only a TFAN line reports (review M3)", function()
+			feed("TMANFM", false)
+			feed("TFAN010570", false)
+			prog:on_probe_done()
+			assert.are.equal("FM", value_of("TUNER_BAND"))
+			feed("TFAN101000", true) -- AM, reported as tuner.freq only
+			assert.are.equal("AM", value_of("TUNER_BAND"))
+			assert.are.equal(1, fires_of("TUNER_BAND"))
+		end)
+
 		it("shows nothing of the frequency without a band", function()
 			put("tuner.freq", 10570, false)
 			prog:on_probe_done()

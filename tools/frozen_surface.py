@@ -30,7 +30,7 @@ LUA_SCRIPT = (
     'local function add(n, v)\n'
     '  io.write(tostring(v.name or n), "\\t", tostring(v.type), "\\n")\n'
     'end\n'
-    'for k, v in pairs(s.VARIABLES or {}) do add(k, v) end\n'
+    'for k, v in ipairs(s.VARIABLES or {}) do add(k, v) end\n'
 )
 
 
@@ -71,7 +71,9 @@ def extract_xml(root):
         kids = list(c)
         if kids:
             caps[c.tag] = {
-                (k.get("id") or k.tag): (k.text or "").strip() for k in kids
+                # <surround_mode><id>N</id><name>X</name></surround_mode>: id -> name, so every id is frozen
+                (k.get("id") or text(k, "id") or k.tag): (text(k, "name") or (k.text or "").strip())
+                for k in kids
             }
         else:
             caps[c.tag] = (c.text or "").strip()
@@ -111,19 +113,21 @@ def extract_xml(root):
 
 
 def read_variables(driver_dir=DRIVER):
-    """Variable name -> {type}, from dn/surface.lua via lua5.1 (empty if absent)."""
+    """["NAME:TYPE", ...] in AddVariable order, from dn/surface.lua via lua5.1 (empty if absent).
+
+    A list, so that a reorder is a change: variable ids follow the order they are added in."""
     if not (driver_dir / "dn" / "surface.lua").exists():
-        return {}
+        return []
     res = subprocess.run(
         ["lua5.1", "-e", LUA_SCRIPT.replace("arg[1]", repr(str(driver_dir) + "/")), "-"],
         input="", capture_output=True, text=True, check=False,
     )
     if res.returncode != 0:
         raise SystemExit("frozen_surface: lua5.1 failed reading dn/surface.lua:\n" + res.stderr)
-    out = {}
+    out = []
     for line in res.stdout.splitlines():
         name, _, vtype = line.partition("\t")
-        out[name] = {"type": vtype}
+        out.append(name + ":" + vtype)
     return out
 
 
