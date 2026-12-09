@@ -224,13 +224,13 @@ describe("dn.avproxy", function()
 			assert.are.same({ "ZMON" }, writes()) -- nothing more while the receiver boots
 			advance(4000)
 			local w = write_entries()
-			assert.are.same({ "ZMON", "SIBD", "MV20", "MUOFF" }, writes())
+			assert.are.same({ "ZMON", "SIBD", "MV25", "MUOFF" }, writes())
 			for i = 2, #w do
 				assert.is_true(w[i].at >= t0 + 1500, w[i].line .. " sent during the boot")
 			end
 			assert.is_nil(w[2].ignored)
 			assert.are.equal("BD", rcv.state.main.input)
-			assert.are.equal(20, rcv.state.main.volume)
+			assert.are.equal(25, rcv.state.main.volume)
 			assert.are.same({}, refused)
 			assert.are.same({ {} }, named("ON"))
 			assert.are.same({ { INPUT = 3003, OUTPUT = 4000 }, { INPUT = 1003, OUTPUT = 2000 } },
@@ -335,16 +335,17 @@ describe("dn.avproxy", function()
 	-- 4.1 volume
 
 	describe("volume (4.1, D4)", function()
-		local level_rows = {
-			{ z = 0, level = 60, wire = "MV48" },
-			{ z = 0, level = 33, wire = "MV265" },
-			{ z = 0, level = 100, wire = "MV80" },
+		local level_rows = { -- the stock driver's scale: level N is MV N, 80 = 0 dB (#18)
+			{ z = 0, level = 60, wire = "MV60" },
+			{ z = 0, level = 33, wire = "MV33" },
+			{ z = 0, level = 100, wire = "MV80", back = 80 }, -- capped at the default Max Volume 0 dB
 			{ z = 0, level = 0, wire = "MV00" },
-			{ z = 0, level = 100, max_db = -10, wire = "MV70" },
-			{ z = 0, level = 100, max_db = 18, mvmax = 60, wire = "MV60" },
-			{ z = 0, level = 50, max_db = 18, mvmax = 60, wire = "MV30" },
-			{ z = 1, level = 60, wire = "Z248" },
-			{ z = 1, level = 33, wire = "Z227", back = 34 }, -- whole dB in Zone 2 (#15 review)
+			{ z = 0, level = 100, max_db = -10, wire = "MV70", back = 70 },
+			{ z = 0, level = 100, max_db = 18, mvmax = 60, wire = "MV60", back = 60 },
+			{ z = 0, level = 50, max_db = 18, mvmax = 60, wire = "MV50" },
+			{ z = 0, level = 98, max_db = 18, wire = "MV98", back = 100 },
+			{ z = 1, level = 60, wire = "Z260" },
+			{ z = 1, level = 33, wire = "Z233" },
 			{ z = 1, level = 100, max_db = 18, mvmax = 60, wire = "Z298" }, -- MVMAX limits main only (R21)
 		}
 		for _, row in ipairs(level_rows) do
@@ -363,9 +364,9 @@ describe("dn.avproxy", function()
 		end
 
 		local feedback_rows = {
-			{ panel = "MV455", note = { LEVEL = 57, OUTPUT = 4000 } },
-			{ panel = "MV80", note = { LEVEL = 100, OUTPUT = 4000 } },
-			{ panel = "Z2455", z2 = true, note = { LEVEL = 57, OUTPUT = 4001 } },
+			{ panel = "MV455", note = { LEVEL = 45, OUTPUT = 4000 } },
+			{ panel = "MV80", note = { LEVEL = 80, OUTPUT = 4000 } },
+			{ panel = "Z2455", z2 = true, note = { LEVEL = 45, OUTPUT = 4001 } },
 			{ panel = "Z200", z2 = true, note = { LEVEL = 0, OUTPUT = 4001 } },
 		}
 		for _, row in ipairs(feedback_rows) do
@@ -385,7 +386,7 @@ describe("dn.avproxy", function()
 			connect()
 			cmd("SET_VOLUME_LEVEL", { Level = "25", Output = "4000" })
 			advance(1000)
-			assert.are.same({ "MV20" }, writes())
+			assert.are.same({ "MV25" }, writes())
 		end)
 
 		local pulse_rows = {
@@ -685,8 +686,8 @@ describe("dn.avproxy", function()
 
 	describe("notifications (4.2, D3)", function()
 		local rows = {
-			{ panel = "MV50", command = "VOLUME_LEVEL_CHANGED", params = { LEVEL = 63, OUTPUT = 4000 } },
-			{ panel = "Z250", z2 = true, command = "VOLUME_LEVEL_CHANGED", params = { LEVEL = 63, OUTPUT = 4001 } },
+			{ panel = "MV50", command = "VOLUME_LEVEL_CHANGED", params = { LEVEL = 50, OUTPUT = 4000 } },
+			{ panel = "Z250", z2 = true, command = "VOLUME_LEVEL_CHANGED", params = { LEVEL = 50, OUTPUT = 4001 } },
 			{ panel = "MUON", command = "MUTE_CHANGED", params = { MUTE = "True", OUTPUT = 4000 } },
 			{ panel = "Z2MUON", z2 = true, command = "MUTE_CHANGED", params = { MUTE = "True", OUTPUT = 4001 } },
 			{ panel = "SIGAME", command = "INPUT_OUTPUT_CHANGED", params = { INPUT = 3004, OUTPUT = 4000 } },
@@ -736,7 +737,7 @@ describe("dn.avproxy", function()
 			connect({}, { max_db = 18 })
 			rcv:emit("MVMAX 60")
 			advance(500)
-			assert.are.same({ { LEVEL = 67, OUTPUT = 4000 } }, named("VOLUME_LEVEL_CHANGED"))
+			assert.are.same({ { LEVEL = 40, OUTPUT = 4000 } }, named("VOLUME_LEVEL_CHANGED"))
 		end)
 
 		it("sends the whole set once after the connect read, nothing during it (K30)", function()
@@ -760,10 +761,10 @@ describe("dn.avproxy", function()
 				{ "ON", {} },
 				{ "INPUT_OUTPUT_CHANGED", { INPUT = 3003, OUTPUT = 4000 } },
 				{ "INPUT_OUTPUT_CHANGED", { INPUT = 1003, OUTPUT = 2000 } },
-				{ "VOLUME_LEVEL_CHANGED", { LEVEL = 57, OUTPUT = 4000 } },
+				{ "VOLUME_LEVEL_CHANGED", { LEVEL = 45, OUTPUT = 4000 } },
 				{ "MUTE_CHANGED", { MUTE = "True", OUTPUT = 4000 } },
 				{ "INPUT_OUTPUT_CHANGED", { INPUT = 3009, OUTPUT = 4001 } },
-				{ "VOLUME_LEVEL_CHANGED", { LEVEL = 38, OUTPUT = 4001 } },
+				{ "VOLUME_LEVEL_CHANGED", { LEVEL = 30, OUTPUT = 4001 } },
 				{ "MUTE_CHANGED", { MUTE = "False", OUTPUT = 4001 } },
 			}, got)
 		end)
@@ -780,7 +781,7 @@ describe("dn.avproxy", function()
 			rcv:drop()
 			advance(20000)
 			assert.are.same({ {} }, named("ON"))
-			assert.are.same({ { LEVEL = 50, OUTPUT = 4000 }, { LEVEL = 50, OUTPUT = 4001 } },
+			assert.are.same({ { LEVEL = 40, OUTPUT = 4000 }, { LEVEL = 40, OUTPUT = 4001 } },
 				named("VOLUME_LEVEL_CHANGED"))
 		end)
 	end)
@@ -821,7 +822,7 @@ describe("dn.avproxy", function()
 			rcv:front_panel("MV70")
 			advance(1000)
 			assert.are.same({}, writes())
-			assert.are.same({ LEVEL = 100, OUTPUT = 4000 }, last_note("VOLUME_LEVEL_CHANGED"))
+			assert.are.same({ LEVEL = 70, OUTPUT = 4000 }, last_note("VOLUME_LEVEL_CHANGED"))
 		end)
 
 		it("D14: the cap follows the receiver's MVMAX", function()
@@ -984,7 +985,7 @@ describe("dn.avproxy", function()
 			st["main.power"], st["main.volume"] = "on", 40 -- the read reports main on, silently
 			assert.are.equal("sent", cmd("SET_VOLUME_LEVEL", { LEVEL = 60, OUTPUT = 4000 }))
 			proxy:on_probe_done()
-			assert.are.equal("MV48", last_ask("MV")) -- level 60 of the 80 dB cap; the held 20 would be MV16
+			assert.are.equal("MV60", last_ask("MV")) -- the newer level 60; the held 20 would be MV20
 		end)
 
 		it("R1: the same for a held input and a held mute", function()
@@ -1048,8 +1049,8 @@ describe("dn.avproxy", function()
 			connect({ power = "on" })
 			zone2_on()
 			props.max_db = -40
-			proxy:refresh()
-			assert.are.same({ { LEVEL = 100, OUTPUT = 4000 }, { LEVEL = 100, OUTPUT = 4001 } },
+			proxy:refresh() -- the level no longer scales with the cap (#18): the same levels, re-sent
+			assert.are.same({ { LEVEL = 40, OUTPUT = 4000 }, { LEVEL = 40, OUTPUT = 4001 } },
 				named("VOLUME_LEVEL_CHANGED"))
 		end)
 
@@ -1061,6 +1062,21 @@ describe("dn.avproxy", function()
 			proxy:refresh()
 			advance(3000)
 			assert.are.same({ "MUON", "MV60" }, writes())
+		end)
+
+		it("R5 (#18): a lowered cap catches a repeat still waiting after the first one's echo", function()
+			stub_session()
+			props.max_db, props.enforce_max = 18, false
+			st["main.power"] = "on"
+			assert.are.equal("sent", cmd("SET_VOLUME_LEVEL", { LEVEL = 60, OUTPUT = 4000 }))
+			table.remove(waiting, 1) -- written
+			assert.are.equal("sent", cmd("SET_VOLUME_LEVEL", { LEVEL = 60, OUTPUT = 4000 })) -- waits
+			st["main.volume"] = 60
+			proxy:on_change("main.volume", 60) -- the first write's echo clears the target
+			props.max_db = -30
+			proxy:refresh()
+			assert.are.equal("MV50", last_ask("MV"))
+			assert.are.equal(1, #waiting)
 		end)
 
 		it("R5: with Enforce Max Volume, main above a lowered cap gets the cap", function()

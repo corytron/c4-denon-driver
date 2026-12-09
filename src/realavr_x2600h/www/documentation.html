@@ -33,8 +33,9 @@ makes these bindings itself.</li>
 are ignored, so turning one room off never cuts the other zone. <i>Standby When All Zones Are Off</i>
 (default Off) puts the receiver in standby when the last zone goes off; the receiver's own auto standby
 usually does this anyway. The <i>Receiver Standby</i> action does it at once.</li>
-<li><b>Volume.</b> 0-100 % maps linearly onto the receiver's volume from its minimum up to
-<i>Max Volume (dB)</i> (default 0 dB) or the receiver's own volume limit, whichever is lower. With
+<li><b>Volume.</b> The level is the receiver's own volume number, as in Denon's driver: 80 is 0 dB,
+50 is −30 dB, and +18 dB shows as 100. Nothing goes above <i>Max Volume (dB)</i> (default 0 dB, so level 80)
+or the receiver's own volume limit, whichever is lower; a level above it goes to that limit. With
 <i>Enforce Max Volume</i> On, a volume set above that by the receiver itself (an app, a Quick Select) is
 brought back once. Up and down steps follow <i>Volume Step Main (dB)</i> and <i>Volume Step Zone 2 (dB)</i>.</li>
 <li><b>Feedback.</b> Everything shown in Control4 comes from what the receiver reports; a command the

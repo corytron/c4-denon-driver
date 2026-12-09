@@ -106,6 +106,7 @@ function M.new(deps, session, notify, props)
 		own_off = {}, -- z -> true while our OFF is unanswered
 		last = {}, -- z -> the source the driver last selected
 		tgt = {}, -- z -> {half, at}: the last volume asked for
+		asked = {}, -- z -> half: the last volume sent to the queue, kept after its echo (#18)
 		ramps = {}, -- z -> {dir, timer}
 		holds = {}, -- z -> {input, level, mute, timer}
 		last_enforce = nil,
@@ -203,6 +204,7 @@ function Proxy:_set_volume(z, half)
 	self.session:set(Z.volume .. volume.text(half), { kind = "volume", key = "V" .. z, name = "Volume" },
 		Z.name .. ".volume", volume.from_half(half))
 	self.tgt[z] = { half = half, at = self:_now() }
+	self.asked[z] = half
 end
 
 function Proxy:_set_mute(z, on)
@@ -675,9 +677,11 @@ function Proxy:refresh()
 		return
 	end
 	for z = 0, 1 do
-		local t = self.tgt[z]
+		-- The last level queued, not the target: an echo of an earlier identical write clears the
+		-- target while the later one still waits (#18, avrsim).
+		local asked = self.asked[z]
 		local cap = self:_cap(z)
-		if t and t.half > cap and self.session:drop("V" .. z) then
+		if asked and asked > cap and self.session:drop("V" .. z) then
 			self:_set_volume(z, cap)
 		end
 		self:_notify_volume(z)
@@ -739,7 +743,7 @@ function Proxy:_forget()
 		end
 		self.own_on[z] = nil
 		self.own_off[z] = nil
-		self.tgt[z] = nil
+		self.tgt[z], self.asked[z] = nil, nil
 		self.last[z] = nil
 	end
 end

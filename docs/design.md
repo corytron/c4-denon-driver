@@ -98,11 +98,11 @@ Sources:
 
 ## 4. Volume (D4)
 
-- Proxy level 0-100 maps linearly onto `MV` from its minimum (00) to the effective maximum (D14). Half-dB steps are used both ways, and the mapping round-trips exactly. Feedback uses the same map.
+- **Owner, 2026-12-09 (#18): the stock driver's scale.** Proxy level N is `MV` N, so 80 = 0 dB and 98 = +18 dB; a level above 98 sends 98. The effective maximum (D14) still bounds what is sent: a level above it sends the cap, and the room shows where the receiver went. Feedback is the whole-dB `MV` number (a half-dB is dropped), and +18 dB reports as 100, as the stock driver does. Existing programming, scenes and room presets keep their meaning at the cut-over.
 - Up/down pulses step by property "Volume Step (dB)": main 0.5/1/2 (default 1), Zone 2 1/2 (default 1). Ramps repeat the step with no acceleration and stop at the cap and at the minimum.
 - `throttled_vol_ms_rate` is 250 ms, declared once at 1.0 (frozen, K19).
 - Mute: discrete on/off, plus `MUTE_TOGGLE` derived from the known state (K19). The toggle is refused while the state is unknown.
-- **Owner, 2026-12-08**: 100 % is 0 dB by default ("Max Volume (dB)" = 0), and the slider rate is 250 ms.
+- **Owner, 2026-12-08**: the slider rate is 250 ms, and "Max Volume (dB)" defaults to 0 dB (with the 2026-12-09 scale, levels above 80 then stop at 0 dB). The first answer, 100 % = 0 dB, was replaced on 2026-12-09.
 
 ## 5. Power, rooms and zones (D22, D24)
 
@@ -156,7 +156,7 @@ Composer cannot update Denon's driver in place to this one. One Windows-session 
 1. Add RealAVR beside Denon's driver.
 2. Disconnect Denon's driver from the network binding first (one telnet client, K2).
 3. Rebind the connections, room endpoints and video path to RealAVR.
-4. Re-point programming that names Denon's device, listing each script for the owner. Every "set volume to N %" (programming, scenes, room presets) changes meaning: the stock driver reads N as the receiver's `MV` number (80 % = 0 dB), while RealAVR maps 0-100 % up to the cap (D4). Convert each to `round(N × 100 / 80)` for a 0 dB cap (anything above 80 becomes 100), and list them for the owner.
+4. Re-point programming that names Denon's device, listing each script for the owner. Volume levels need no conversion: RealAVR uses the stock driver's scale (D4, #18). List any "set volume to N" above 80 for the owner, since the default Max Volume (0 dB) now stops it at 80.
 5. Keep Denon's driver, unbound, until RealAVR passes the acceptance list. Then the owner removes it.
 
 ## 10. Simulation (D12)
