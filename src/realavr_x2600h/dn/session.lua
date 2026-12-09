@@ -199,6 +199,11 @@ function M.new(deps, net, hooks, opts)
 	})
 
 	-- A command with no expected echo (a query, a step, a toggle).
+	-- Withdraw a command still waiting in the queue (by its meta.key).
+	function self.drop(_, key)
+		return queue:drop(key)
+	end
+
 	function self.send(_, cmd, meta)
 		queue:push(cmd, meta or { kind = "set" })
 	end

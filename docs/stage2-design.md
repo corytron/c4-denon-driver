@@ -133,6 +133,11 @@ Every timer is created through `deps.after`. Nothing acts while the link is not 
 - **D22.** No standby while our own ON for the other zone is still unanswered. `CONNECT_OUTPUT` sends ON even when our own OFF is not yet answered.
 - **Snapshot.** The snapshot after the connect read sends no Zone 2 power notification, because the proxy has none for it.
 - **Last selection.** The last selection (used to tell Bluetooth from HEOS) is forgotten on link loss and when the input is changed elsewhere.
+- **Review of #16 (fixed):**
+  - `CONNECT_OUTPUT` withdraws a waiting `PWSTANDBY` (`session:drop`), so a quick re-on is never followed by standby.
+  - Zone 2 volume goes out in whole dB only (`Z2<nn>`, inventory §5).
+  - A `DISCONNECT_OUTPUT` of the video output (2000) does not switch zone power: only 4000/4001 do.
+  - A ramp whose STOP never arrives ends after 10 s.
 - **Known limit.** With Max Volume at −30 dB or lower (a cap of 100 half-steps or fewer), several levels share one receiver step. The slider can then rest one level off what was asked.
 
 ## 5. Properties and actions (coordinator, driver.xml)
@@ -173,3 +178,4 @@ This comparison follows the rule that the stock driver is consulted every time. 
 | Plain `ON`/`OFF` | Ignored | Ignored (D24) | Kept |
 | Missing `OUTPUT` | Main zone | Main zone | Kept |
 | Max volume | None | The D14 cap and enforcement | Addition |
+| Disconnect of the video output | Turns the main zone off (any output id maps to its zone) | Only the audio outputs 4000/4001 switch zone power | **Departure**: a video path torn down alone (Watch, then Listen) must not silence the room. Hardware check 12 confirms what Director sends. |

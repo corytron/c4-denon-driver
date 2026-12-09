@@ -34,6 +34,7 @@ M.OWN_ON_MS = 15000 -- D13 retry and I4 reselect window
 M.RAMP_MS = 250 -- matches throttled_vol_ms_rate
 M.ENFORCE_MS = 2000 -- D14: at most one enforcement per 2 s
 M.HOLD_MS = 15000 -- the boot wait: how long a held set waits for its zone
+M.RAMP_MAX_MS = 10000 -- a ramp whose STOP never comes ends here (#15 review)
 M.TARGET_MS = 5000 -- a volume target counts while its echo may still come (D17)
 
 local ZONES = {
@@ -191,6 +192,14 @@ end
 
 function Proxy:_set_volume(z, half)
 	local Z = ZONES[z]
+	if z == 1 then
+		-- Zone 2 takes whole dB only (`Z2<nn>`, inventory section 5): round to an even half-step.
+		half = 2 * math.floor(half / 2 + 0.5)
+		local cap = self:_cap(z)
+		if half > cap then
+			half = cap - cap % 2
+		end
+	end
 	self.session:set(Z.volume .. volume.text(half), { kind = "volume", key = "V" .. z, name = "Volume" },
 		Z.name .. ".volume", volume.from_half(half))
 	self.tgt[z] = { half = half, at = self:_now() }
@@ -314,14 +323,14 @@ end
 
 function Proxy:_start_ramp(z, dir)
 	self:_stop_ramp(z)
-	local r = { dir = dir }
+	local r = { dir = dir, started = self:_now() }
 	self.ramps[z] = r
 	local function tick()
 		r.timer = nil
 		if self.ramps[z] ~= r then
 			return
 		end
-		if not self:_connected() then
+		if not self:_connected() or self:_now() - r.started >= M.RAMP_MAX_MS then
 			self:_stop_ramp(z)
 			return
 		end
@@ -349,6 +358,8 @@ HANDLERS.CONNECT_OUTPUT = function(self, _, params)
 	if self:_on_pending(z) then
 		return "on pending"
 	end
+	-- A standby still waiting from a room off just before must not follow this ON (#15 review).
+	self.session:drop("PW")
 	self:_send_power_on(z)
 	local h = self.holds[z]
 	self.own_on[z] = { at = self:_now(), input_ok = h ~= nil and h.input ~= nil }
@@ -360,6 +371,12 @@ HANDLERS.CONNECT_OUTPUT = function(self, _, params)
 end
 
 HANDLERS.DISCONNECT_OUTPUT = function(self, _, params)
+	-- Only an audio output switches zone power: a video path torn down alone (Watch, then
+	-- Listen) must not turn the zone off (#15 review; the stock driver does turn it off).
+	local out = tonumber(param(params, "OUTPUT", "OUTPUTBINDINGID"))
+	if out and out >= 2000 and out < 3000 then
+		return "video output only"
+	end
 	local z = zone_of(params)
 	local Z = ZONES[z]
 	self:_stop_ramp(z)
