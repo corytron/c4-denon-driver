@@ -18,5 +18,6 @@ files["tests"] = {
 	globals = { "C4", "Properties", "print" },
 	read_globals = {
 		"OnDriverInit", "OnDriverLateInit", "OnDriverDestroyed", "OnPropertyChanged",
+		"ReceivedFromNetwork", "OnConnectionStatusChanged", "OnNetworkBindingChanged",
 	},
 }
