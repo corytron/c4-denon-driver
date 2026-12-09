@@ -1,7 +1,9 @@
 # Design notes
 
 - [`status.md`](status.md): current state and open issues.
-- [`design.md`](design.md): the v1 contract (draft).
+- [`design.md`](design.md): the v1 contract.
+- [`edge-cases-receiver.md`](edge-cases-receiver.md), [`edge-cases-control4.md`](edge-cases-control4.md): lifecycle corner cases on both sides.
+- [`c4-av-guidelines.md`](c4-av-guidelines.md): the Control4 AV guidelines checklist.
 - Research:
   - [`research/differential.md`](research/differential.md): the stock driver vs. the receiver's interfaces.
   - [`research/behaviour-spec.md`](research/behaviour-spec.md): what the stock driver does, in our words (clean room).
