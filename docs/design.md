@@ -64,6 +64,7 @@ Sources:
 ## 2. Talking to the receiver (D2, D5, D6, D8, D16, D17)
 
 - **D2** Sole telnet client on TCP 23 (INV §2: one connection).
+  - The receiver's Web Setup (HTTPS 10443) reads and writes setup-menu settings telnet lacks, such as on-screen displays and Network Control ([research/websetup-inventory-2026-12-09.md](research/websetup-inventory-2026-12-09.md)).
   - The address comes from the binding on Composer's Network tab, bound to the receiver's SDDP entry (`Denon:AVR-X2600H`; owner's preference, 2026-12-09). A typed address there is the fallback; there is no separate "IP Address" property. An `OnSDDPDeviceStatus` event reconnects a lost or refused link at once ([stage3b-design.md](stage3b-design.md) §1).
   - HTTP on the receiver's web port (8080, probe 2026-12-08) is only for reads telnet lacks. Its `Get…` queries answered empty in the probe, so v1 relies on telnet alone. HTTP stays an option once a probe with a zone on shows it answering.
 - **D5** One queue. Default 100 ms between commands (property "Command Spacing (ms)", 50-500).
