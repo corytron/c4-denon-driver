@@ -17,7 +17,7 @@ Sources:
 | D1 | Proxies and package | decided |
 | D2 | Transport and discovery | decided |
 | D3 | State only from the receiver | decided |
-| D4 | Volume mapping and slider | **owner question 2** |
+| D4 | Volume mapping and slider | decided (owner) |
 | D5 | Command queue | decided |
 | D6 | Liveness and reconnect | decided |
 | D7 | Programming surface | decided, trimmed in §7 |
@@ -39,7 +39,7 @@ Sources:
 | D23 | Video through the receiver | decided |
 | D24 | Plain ON/OFF | decided |
 | D25 | Fixed command lists | decided |
-| D26 | Built-in inputs from Navigator (HEOS Music, Bluetooth) | **owner question 1** |
+| D26 | Built-in inputs from Navigator (HEOS Music, Bluetooth) | decided (owner) |
 | D27 | HEOS CLI | decided: after 1.0 |
 
 ## 1. Shape (D1, D10, D18, D19, D21, D23)
@@ -47,7 +47,7 @@ Sources:
 - **D1** Package `realavr_x2600h.c4z`, driver name "RealAVR for Denon AVR-X2600H", manufacturer "Denon", creator "corytron (community)".
   - Proxies: `receiver` on binding 5001 (outputs: main zone and Zone 2) and `tuner` on 5002.
   - No `<replaces>` (it would silently delete Denon's device: K5), no `SINGLETON_ID`, no `auto_update` (K6, K13).
-  - The `media_player` proxy depends on D26.
+  - Two `media_player` proxies, "HEOS Music" on 5003 and "Bluetooth" on 5004 (D26).
 - **D10** Minimum OS 3.3.0: `DYNAMIC_LIST` command parameters and `sort_order` need it (K14). Must run on OS 3.x and 4.x (C8 checks the date-versioned Composer).
 - **D18** Several instances are allowed (a house may have two receivers). Each instance claims its receiver by the serial read at connect (D15). An instance whose receiver is already served by a sibling (`C4:GetDevicesByC4iName` plus a property comparison) shows "Duplicate of device N" and stays disconnected (K6).
 - **D19** `tools/frozen_surface.py` checks the frozen surface (K §8) in CI against `docs/frozen-surface.json`. Before 1.0 the manifest is regenerated freely. From 1.0 a change fails CI unless it only adds.
@@ -100,9 +100,9 @@ Sources:
 
 - Proxy level 0-100 maps linearly onto `MV` from its minimum (00) to the effective maximum (D14). Half-dB steps are used both ways, and the mapping round-trips exactly. Feedback uses the same map.
 - Up/down pulses step by property "Volume Step (dB)": main 0.5/1/2 (default 1), Zone 2 1/2 (default 1). Ramps repeat the step with no acceleration and stop at the cap and at the minimum.
-- `throttled_vol_ms_rate` is declared once at 1.0 (frozen, K19). Proposal: 250 ms.
+- `throttled_vol_ms_rate` is 250 ms, declared once at 1.0 (frozen, K19).
 - Mute: discrete on/off, plus `MUTE_TOGGLE` derived from the known state (K19). The toggle is refused while the state is unknown.
-- **Owner question 2**: what 100 % means (proposal: 0 dB) and the slider rate (proposal: 250 ms).
+- **Owner, 2026-12-08**: 100 % is 0 dB by default ("Max Volume (dB)" = 0), and the slider rate is 250 ms.
 
 ## 5. Power, rooms and zones (D22, D24)
 
@@ -116,7 +116,7 @@ Sources:
 - **Inputs**: discrete `SI…`/`Z2…` from `SET_INPUT`. Bluetooth and HEOS Music both report as `NET` (R37). The driver tells them apart by its own last selection, and reports "Network" when the selection was made elsewhere (behaviour spec I2). If the receiver comes up on another input after a power-on, the asked input is selected again, once (I4).
 - **D20** The surround list is a capability. It ships at 1.0 as the full superset of modes the X2600H can report (INV §7, both families, the Dolby and DTS decoder+upmix names), with permanent ids. Quick Select and tone are not in it. A mode that the current stream does not allow ends at D17. The "Surround Mode" variable shows the receiver's own text, so a name not in the list is still visible.
 - **D25** Every command list is a fixed superset written in driver.xml, never built from receiver state (saved programming stores the text, K26, C6). Items the receiver lacks at the moment end at D17.
-- **D26** **Owner question 1**: should HEOS Music and Bluetooth be one-tap sources in Navigator? If yes, a `media_player` proxy ships at 1.0 for each, with no transport feedback until the HEOS CLI (D27). If no, they are selectable from programming only (K39). This is final at 1.0.
+- **D26** (owner, 2026-12-08) HEOS Music and Bluetooth are one-tap sources in Navigator: a `media_player` proxy for each ships at 1.0 (bindings 5003, 5004, final at 1.0). Selecting one powers the zone and selects the input like any source. Their transport keys and now-playing wait for the HEOS CLI (D27), so v1 declares no transport capabilities it cannot report on (K10, K39).
 - **Tuner**: AM/FM band, frequency and preset set and up/down, preset store, with frequency and preset feedback (`TF`, `TP`, `TM`). No HD Radio or DAB (T1).
 
 ## 7. Programming surface (D7)
