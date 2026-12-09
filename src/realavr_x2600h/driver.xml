@@ -746,5 +746,11 @@
 				<command>Receiver Standby</command>
 			</action>
 		</actions>
+		<!-- surface:commands -->
+		<!-- /surface:commands -->
 	</config>
+	<!-- surface:events -->
+	<!-- /surface:events -->
+	<!-- surface:conditionals -->
+	<!-- /surface:conditionals -->
 </devicedata>
