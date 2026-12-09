@@ -12,6 +12,8 @@ M.SETTLE_MS = 5000 -- the first reading after a bind reads 0 (AL3)
 M.REBIND_MS = 30000 -- AL4
 M.TRUST_MS = 6 * 3600 * 1000 -- AL8
 M.POWER_SETTLE_MS = 5000 -- AL14
+M.ECHO_WINDOW_MS = 10000 -- AL14: a report of a value sent this recently is our echo (#26 review)
+M.QUEUE_KEY = "ambient:DIM" -- not "DIM": a waiting Dimmer Programming command is never replaced (#26 review)
 M.DAYS = 7 -- AL5
 M.MIN_SPAN = 2 -- AL6: a factor of 4 in light
 M.GROUP_MAX = 32 -- AL3
@@ -67,7 +69,8 @@ function M.new(deps, io)
 		base = nil, -- the reading's verdict (Dark/Dim/Bright), nil while unknown or learning
 		learning = false,
 		paused = false,
-		sent = nil, -- the last DIM value this module sent
+		sent = {}, -- DIM value -> when this module last sent it
+		seen_dim = nil, -- the last DIM value seen (nil: never read)
 		power_at = nil,
 		days = {}, -- { {day, lo, hi} }
 	}, A)
@@ -196,8 +199,20 @@ function A:_evaluate()
 	end
 end
 
+-- Note what the receiver's panel shows now (the silent connect read reports no change).
+function A:_note_dim()
+	local session = self.io.session()
+	if session then
+		local shows = session:state():get("settings.DIM")
+		if shows ~= nil then
+			self.seen_dim = shows
+		end
+	end
+end
+
 -- AL12: send the verdict when everything allows it.
 function A:_apply()
+	self:_note_dim()
 	if not self.io.enabled() or self.paused or self.io.blocked() then
 		return false
 	end
@@ -217,9 +232,14 @@ function A:_apply()
 	if st:get("settings.DIM") == wire then
 		return false
 	end
-	self.sent = wire
+	self.sent[wire] = self.deps.now()
 	self.log.info("ambient: panel " .. v .. " (room reads " .. tostring(self.level) .. ")")
-	session:set("DIM " .. wire, { kind = "set", key = "DIM", name = "Panel Follows Room Light" }, "settings.DIM", wire)
+	session:set(
+		"DIM " .. wire,
+		{ kind = "set", key = M.QUEUE_KEY, name = "Panel Follows Room Light" },
+		"settings.DIM",
+		wire
+	)
 	return true
 end
 
@@ -349,13 +369,20 @@ function A:on_change(path, value)
 			self:_apply()
 		end
 	elseif path == "settings.DIM" then
-		if value == self.sent then
+		local before = self.seen_dim
+		self.seen_dim = value
+		local now = self.deps.now()
+		local at = self.sent[value]
+		if at and now - at < M.ECHO_WINDOW_MS then
+			return -- our echo, however late or out of order
+		end
+		if before == nil then
+			return -- the first value read is no change (#26 review)
+		end
+		if self.power_at and now - self.power_at < M.POWER_SETTLE_MS then
 			return
 		end
-		if self.power_at and self.deps.now() - self.power_at < M.POWER_SETTLE_MS then
-			return
-		end
-		self.sent = nil
+		self.sent = {}
 		if not self.paused and self.io.enabled() then
 			self.paused = true
 			self.log.info("ambient: the panel was changed by hand; paused until the receiver next powers on")

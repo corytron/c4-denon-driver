@@ -74,6 +74,12 @@ The SDK names no ambient light data. The route was measured on this house (OS 3.
   - Reports within **5 s** of that power-on do not count.
   - The silent connect read reports nothing as a change (session-design 4), so it never pauses.
   - Turning the property Off and On again also clears the pause.
+  - **Review fixes (#26):**
+    - A report of any value this module sent in the last **10 s** is its own echo, even when it arrives late or out of order.
+    - The first `DIM` value the module ever sees is no change.
+    - Its sets use the queue key `ambient:DIM`, so a waiting Dimmer Programming command is never replaced.
+  - A manual change made while the link was down is not seen. The next connect read applies the verdict over it.
+- **AL13 addendum:** Confirm New Receiver also triggers a check. When the gate opens during a connect read, the check at the end of that read covers it.
 - **AL15 Nothing about a reading is persisted.** After a driver start the verdict is unknown until the next reading, and the panel is left alone. The range (AL5) and the source output (AL4) are persisted.
 
 ## 4. Pieces

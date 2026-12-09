@@ -200,7 +200,7 @@ describe("dn.ambient", function()
 		it("steps through Dark, Dim and Bright", function()
 			learned()
 			reading(3)
-			assert.are.same({ cmd = "DIM DAR", key = "DIM", path = "settings.DIM", expected = "DAR" }, sets[1])
+			assert.are.same({ cmd = "DIM DAR", key = "ambient:DIM", path = "settings.DIM", expected = "DAR" }, sets[1])
 			st["settings.DIM"] = "DAR"
 			a:on_change("settings.DIM", "DAR")
 			reading(20)
@@ -311,6 +311,36 @@ describe("dn.ambient", function()
 			assert.are.equal(1, #sets)
 		end)
 
+		it("takes a late echo of an earlier send as its own (#26 review)", function()
+			learned() -- the panel shows BRI
+			advance(10000)
+			reading(20) -- sends DIM DIM
+			reading(3) -- sends DIM DAR before the first echo
+			assert.are.equal(2, #sets)
+			a:on_change("settings.DIM", "DIM") -- late echo of the first
+			a:on_change("settings.DIM", "DAR")
+			assert.is_false(a.paused)
+		end)
+
+		it("does not count the first DIM value it ever sees (#26 review)", function()
+			st["settings.DIM"] = nil -- the connect read never got DIM
+			learned()
+			advance(10000)
+			a:on_change("settings.DIM", "DAR")
+			assert.is_false(a.paused)
+			a:on_change("settings.DIM", "BRI")
+			assert.is_true(a.paused)
+		end)
+
+		it("counts a report of its own value after the echo window", function()
+			learned()
+			reading(3) -- sends DIM DAR
+			a:on_change("settings.DIM", "DAR")
+			advance(ambient.ECHO_WINDOW_MS + 1000)
+			a:on_change("settings.DIM", "BRI")
+			assert.is_true(a.paused)
+		end)
+
 		it("does not count a report within 5 s of power-on", function()
 			learned()
 			a:on_change("unit.power", "on")
@@ -321,6 +351,7 @@ describe("dn.ambient", function()
 		it("clears the pause when the property is turned on again", function()
 			learned()
 			advance(10000)
+			a:on_change("settings.DIM", "BRI")
 			a:on_change("settings.DIM", "DAR")
 			assert.is_true(a.paused)
 			a:set_enabled()

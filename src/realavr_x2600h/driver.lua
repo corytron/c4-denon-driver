@@ -323,6 +323,9 @@ function ExecuteCommand(strCommand, tParams)
 		end
 	elseif action == "Confirm New Receiver" then
 		identity:confirm()
+		if ambient then
+			ambient:on_probe_done() -- the gate opened: the panel may follow now (#26 review)
+		end
 	elseif action == "Receiver Standby" then
 		if session and not blocked(action) then
 			session:send("PWSTANDBY", { kind = "power", key = "PW" })
