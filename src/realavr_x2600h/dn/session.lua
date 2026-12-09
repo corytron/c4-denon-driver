@@ -45,6 +45,7 @@ function M.new(deps, net, hooks, opts)
 	local silent = false
 	local probe_timer
 	local saw_cvend = false
+	local reread_after_timeout = false
 	local pending = {} -- path -> {expected, name, timer}
 
 	local function end_probe()
@@ -83,6 +84,13 @@ function M.new(deps, net, hooks, opts)
 		end)
 	end
 
+	-- Queue the whole read again as background reads (a waiting one coalesces).
+	local function reread()
+		for _, q in ipairs(M.PROBE) do
+			queue:push(q, { key = "probe:" .. q, kind = "query", low = true })
+		end
+	end
+
 	local function on_line(line)
 		local ev = parser.parse(line)
 		local changed, path = state:apply(ev)
@@ -98,7 +106,12 @@ function M.new(deps, net, hooks, opts)
 		if changed and not silent and hooks.on_change then
 			hooks.on_change(path, state:get(path), ev)
 		end
-		if ev.kind == "channel_end" then
+		-- The receiver came out of standby, during the connect read or after it: read
+		-- again what a standby receiver does not answer (#12, avrsim A7).
+		if changed and path == "unit.power" and state:get(path) == "on" then
+			reread()
+		end
+		if ev.kind == "channel_end" and ev.zone ~= "zone2" then
 			saw_cvend = true
 		end
 		if silent and saw_cvend and queue:size() == 0 then
@@ -124,10 +137,11 @@ function M.new(deps, net, hooks, opts)
 	local function on_connected()
 		silent = true
 		saw_cvend = false
+		reread_after_timeout = false
 		-- The 5 s guard starts when the last query goes out (see the send path), so a
 		-- slow Command Spacing never ends the silent read early.
 		for _, q in ipairs(M.PROBE) do
-			queue:push(q, { key = "probe:" .. q, kind = "query" })
+			queue:push(q, { key = "probe:" .. q, kind = "query", low = true })
 		end
 	end
 
@@ -135,6 +149,9 @@ function M.new(deps, net, hooks, opts)
 		on_state = on_state,
 		on_line = on_line,
 		on_connected = on_connected,
+		heartbeat = function(cmd)
+			queue:push(cmd, { key = "heartbeat", kind = "query" })
+		end,
 	})
 	queue = queue_mod.new(deps, {
 		send = function(data)
@@ -145,6 +162,12 @@ function M.new(deps, net, hooks, opts)
 					probe_timer = nil
 					deps.log.debug("connect read timed out")
 					end_probe()
+					-- Answers were lost while the unit is on: read once more, now reporting
+					-- changes (a standby receiver is read again when it powers on).
+					if not reread_after_timeout and state:get("unit.power") == "on" then
+						reread_after_timeout = true
+						reread()
+					end
 				end)
 			end
 			-- D17: the echo deadline runs from the moment the set is written.

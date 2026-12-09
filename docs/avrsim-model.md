@@ -86,7 +86,7 @@ Received lines are split on `\r`; empty pieces are ignored. Each command, with `
 | `PSDYNEQ ?` | | `PSDYNEQ ON`/`OFF` |
 | `CV?` | | `CV<spk> <cv>` for each of the 5, then `CVEND` |
 | any other line ending in `?` (the rest of the D16 read) | | one fixed line from `FIXED` (§3.3) if the query is listed there, else nothing |
-| `ZMON`, `PWON` in standby | `unit=on`, `main=on`, `boot_end = now + 800 + pm(1201)` | at `boot_end`: `PWON`, `ZMON` (as one answer, first line at `boot_end`) |
+| `ZMON`, `PWON` in standby | `unit=on`, `main=on`, `boot_end = now + 500 + pm(501)` (Denon documents 1 s after PWON; the real boot time is hardware check 11) | at `boot_end`: `PWON`, `ZMON` (as one answer, first line at `boot_end`) |
 | `ZMON`, `PWON` when on | `main=on` | `ZMON` |
 | `Z2ON` | in standby: like `ZMON` but `z2=on` and answers `PWON`, `Z2ON`; on: `z2=on` | `Z2ON` |
 | `ZMOFF` | `main=off`; if `z2=off`: `unit=standby` | `ZMOFF`, then `PWSTANDBY` if now standby |
@@ -127,7 +127,7 @@ Each trial draws:
 - `input_pause` 1000 (80 %) or 0, 500, 2000.
 
 **Faults:**
-- 15 %: 1…3 `silent` windows (start, length 200…90 000 ms);
+- 15 %: 1…3 `silent` windows (start, length 200…150 000 ms);
 - 10 %: one `drop` time;
 - 8 %: one `busy` window (5 000…120 000 ms).
 
@@ -192,15 +192,15 @@ The harness reads scenarios from stdin, separated by `trial` lines, and writes o
 
 | | Name | Rule |
 |---|---|---|
-| A1 | `spacing` | two `net.send` calls closer than the session's spacing at the first, or one less than 1 000 ms after a send of `ZMON`/`PWON`/`Z2ON` while the queue is in charge (the heartbeat path counts too) |
-| A2 | `slider_lost` | 3 000 ms after the last set of a slider burst, with the link `connected` through the burst, no fault window open and no later action in those 3 s: the receiver's `vol` ≠ the last value asked for |
+| A1 | `spacing` | within one session: two `net.send` calls closer than the session's spacing at the first, or one less than 1 000 ms after a send of `ZMON`/`PWON`/`Z2ON` while the queue is in charge (the heartbeat path counts too) |
+| A2 | `slider_lost` | 3 000 ms after the last set of a slider burst, with the unit on and not booting from the burst's start, the link `connected` through the burst, no fault window or drop and no later action in those 3 s: the receiver's `vol` ≠ the last value asked for |
 | A3 | `queue_growth` | the queue's size exceeds 64 at any moment (read through `queue:size()`; the engine reads its own) |
 | A4 | `silence_missed` / `silence_early` | a silent window longer than 100 000 ms that starts while connected, with no restart inside it: the link has not left `connected` 100 000 ms after its start / the link went `lost` less than 60 000 ms after the last line the receiver sent |
 | A5 | `backoff` | two `net.connect` calls closer than 5 000 ms within one session; while the link is `refused`, closer than 60 000 ms |
 | A6 | `probe_noise` | an `on_change` while `session:silent()` is true (the hook is not called then; the engine judges its own flag the same way) |
-| A7 | `state_stale` | at the trial end, with the link `connected` for the last 30 000 ms, no fault window open in the last 30 000 ms and the unit on and not booting: any of `main.power`, `main.volume`, `main.mute`, `main.input`, `main.surround`, `settings.BAS` in `dn.state` ≠ the receiver's |
+| A7 | `state_stale` | at the trial end, with the link `connected` for the last 30 000 ms, no fault window open and no drop in the last 30 000 ms and the unit on and not booting: any of `main.power`, `main.volume`, `main.mute`, `main.input`, `main.surround`, `settings.BAS` in `dn.state` ≠ the receiver's |
 | A8 | `false_refusal` | `on_refused` for a path whose `expected` value the receiver echoed within 5 000 ms of the command's write |
-| A9 | `double_connect` | `net.connect` while the receiver has a connection that the driver has not yet seen go OFFLINE (one client only, D2) |
+| A9 | `double_connect` | `net.connect` while the receiver still holds a connection (one client only, D2) |
 
 **Recorded for information:** `connects`, `refused_reports`, `lost_reports`, `writes`, `writes_lost` (sent while disconnected), `coalesced` (sets that never reached the wire), and `detect_ms_max` (the longest silence-to-lost delay).
 
@@ -230,8 +230,40 @@ Parity is a byte-for-byte equality of these blocks. `--trace` adds `# ` comment 
 
 ## 7. Known issues the model should see
 
-From #11: item 2 (a respace's stale OFFLINE reaching the new link) and item 3 (the heartbeat bypassing the queue: A1). If the model does not reproduce them, check the model before closing them.
+From #11: item 2 (a respace's stale OFFLINE reaching the new link) and item 3 (the heartbeat bypassing the queue: A1). Both were reproduced and fixed in #12 (§8).
 
 ## 8. Findings
 
-None yet.
+### 2026-12-08, seed 1, 10⁶ trials (#12)
+
+Runtime: 1.07 s on the RTX 4080 (one acquire turn), 1.72 s on 16 CPU threads. Parity: `--parity 20000` identical, `--device-parity 262144` identical. Full tables and traces: `~/projects/gpu-toolkit/results/avrsim.md`.
+
+| Counter | First run | After the model fixes and the driver fixes |
+|---|---|---|
+| A1 spacing | 167 867 | 0 |
+| A2 slider_lost | 233 064 | 1 (by design: a power pause plus a 2 s input pause outlast the 3 s judge) |
+| A7 state_stale | 132 160 | 1 483 (open, #14) |
+| A9 double_connect | 1 326 432 | 0 |
+| A3, A4, A5, A6, A8 | 0 | 0 |
+
+**Real driver bugs found and fixed in #12:**
+- `Z2CVEND` ended the connect read early, so later answers were reported as changes.
+- The heartbeat bypassed the queue (A1, #11 item 3). It now goes through the queue.
+- A restart's stale OFFLINE turned the new link `lost` (#11 item 2). OFFLINE before ONLINE is now ignored, and the connect timeout covers a real failure.
+- Control4 commands waited behind the 40 connect-time queries (20 s at 500 ms spacing). Reads are now low priority.
+- A standby connect, or a power-on during the read, left input, volume, surround and bass unknown. The driver now re-reads on every power-on, and once after a read that timed out.
+
+**Model errors found and fixed (by parity and tracing):**
+- A4 could never fire (windows too short).
+- A9 counted every restart.
+- A1 compared gaps across sessions.
+- A2 counted sliders in standby.
+- Replies could overtake each other on one TCP stream (C15).
+- A4 did not exclude silences overlapped by drops (C16).
+- A2 did not require the unit to stay on (C17).
+
+**Open (#14):** a receiver that hangs while connected, during a connect read, can leave state stale until the next power-on or reconnect. Two mechanisms are involved:
+- a CVEND that ends a read whose first answers were lost;
+- a timeout re-read that falls into the same silence.
+
+Hardware has not shown that a receiver hangs this way.

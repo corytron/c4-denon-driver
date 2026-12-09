@@ -78,6 +78,7 @@ function Queue:_pump()
 end
 
 -- Queue a command. A waiting entry with the same meta.key is replaced in place.
+-- meta.low marks a background read: it waits behind every other command.
 function Queue:push(cmd, meta)
 	meta = meta or {}
 	local key = meta.key
@@ -90,7 +91,20 @@ function Queue:push(cmd, meta)
 			end
 		end
 	end
-	self.entries[#self.entries + 1] = { cmd = cmd, meta = meta }
+	local entry = { cmd = cmd, meta = meta }
+	if meta.low then
+		self.entries[#self.entries + 1] = entry
+	else
+		-- A command from Control4 goes ahead of waiting background reads (meta.low).
+		local at = #self.entries + 1
+		for i, e in ipairs(self.entries) do
+			if e.meta.low then
+				at = i
+				break
+			end
+		end
+		table.insert(self.entries, at, entry)
+	end
 	self:_pump()
 end
 

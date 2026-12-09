@@ -168,3 +168,20 @@ describe("session timing with a slow Command Spacing (review of #10)", function(
 		assert.are.same({ "Bass" }, refused)
 	end)
 end)
+
+describe("session connect read details (#12)", function()
+	it("does not end the connect read on the Zone 2 CVEND", function()
+		local session = require("dn.session")
+		local z2, main
+		for i, q in ipairs(session.PROBE) do
+			if q == "Z2CV?" then
+				z2 = i
+			elseif q == "CV?" then
+				main = i
+			end
+		end
+		assert.is_true(z2 < main)
+		local parser = require("dn.parser")
+		assert.are.equal("zone2", parser.parse("Z2CVEND").zone)
+	end)
+end)

@@ -155,3 +155,4 @@ Receiver behaviour for invalid commands is not documented (see §0). Everything 
 8. Read the max volume (`MV?`) and the limit field over HTTP; see whether `MVMAX` appears. (R22)
 9. Send `Z2?` with Zone 2 unassigned vs. assigned (only if the owner tests the Amp Assign menu: needs his hands).
 10. Turn the unit off at the front panel and note how the connection ends (RST, silence). (R9, R13)
+11. Time from `PWON` (standby, network control on) until the receiver acts on and echoes the next command; and whether it pushes its state (SI, MV, MS, PS…) after power-on by itself. (avrsim boot model, #12)

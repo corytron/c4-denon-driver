@@ -20,6 +20,7 @@ Receiver 10.0.2.170, controller 10.0.2.10, VM 192.0.2.7, Windows VM 192.0.2.8, s
 
 ## Commands
 - `tools/check.sh` before every commit (CI's one job: luacheck, busted, ruff, build).
+- `tools/avrsim.sh` runs the GPU Monte Carlo of the session (`docs/avrsim-model.md`; engine in `~/projects/gpu-toolkit`); `--parity N` checks it against the real Lua, `--write-fixture` rewrites the CI fixture. Any change to `dn.queue`, `dn.link`, `dn.session`, `dn.parser` or `dn.state` updates the engine, harness and fixture in the same PR.
 - `tools/build.sh` → `build/realavr_x2600h.c4z` (`<version>` = git commit count).
 - Releases: `gh release create vX.Y --generate-notes` with the `.c4z` attached (prereleases `vX.Y-beta.N`). `CHANGELOG.md` keeps an `## Unreleased` section.
 - Board: "Denon AVR driver" (board 7: `gh project item-add 7 --owner corytron --url <issue>`).
