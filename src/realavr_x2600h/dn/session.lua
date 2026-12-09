@@ -1,0 +1,201 @@
+-- RealAVR: the receiver session (link, queue, state, connect read, echo tracking).
+-- Copyright 2026 Cory Fair. Apache-2.0.
+--
+-- Contract: docs/session-design.md section 7; docs/design.md D5, D6, D16, D17.
+
+local M = {}
+
+-- D16: the connect-time read, in order. CV? goes last so that CVEND closes it.
+M.PROBE = {
+	"PW?", "ZM?", "Z2?", "SI?", "MV?", "MU?", "MS?", "MSQUICK ?",
+	"PSTONE CTRL ?", "PSBAS ?", "PSTRE ?", "PSMULTEQ: ?", "PSDYNEQ ?", "PSREFLEV ?",
+	"PSDYNVOL ?", "PSLOM ?", "PSCINEMA EQ. ?", "PSDRC ?", "PSRSTR ?", "PSGEQ ?",
+	"PSHEQ ?", "PSDIC ?", "PSLFE ?", "PSSWR ?", "PSSWL ?", "PSDELAY ?", "PSDEL ?",
+	"SV?", "SD?", "DC?", "ECO?", "DIM ?", "SLP?", "STBY?", "MNZST?",
+	"Z2MU?", "Z2SLP?", "Z2STBY?", "Z2CV?",
+	"CV?",
+}
+
+M.PROBE_TIMEOUT_MS = 5000
+M.ECHO_TIMEOUT_MS = 5000
+
+M.LABELS = {
+	idle = "Not connected",
+	connecting = "Connecting",
+	connected = "Connected",
+	lost = "Lost",
+	refused = "Refused: another client may hold the receiver",
+	stopped = "Stopped",
+}
+
+-- hooks: on_change(path, value, ev), on_connection(label, state),
+--        on_refused(name, path, expected), on_probe_done()
+-- opts: spacing_ms, power_pause_ms, input_pause_ms (dn.queue options)
+function M.new(deps, net, hooks, opts)
+	local parser = require("dn.parser")
+	local state_mod = require("dn.state")
+	local queue_mod = require("dn.queue")
+	local link_mod = require("dn.link")
+
+	hooks = hooks or {}
+	opts = opts or {}
+	local self = {}
+	local state = state_mod.new()
+	local link, queue
+	local silent = false
+	local probe_timer
+	local saw_cvend = false
+	local pending = {} -- path -> {expected, name, timer}
+
+	local function end_probe()
+		if not silent then
+			return
+		end
+		silent = false
+		if probe_timer then
+			probe_timer:cancel()
+			probe_timer = nil
+		end
+		deps.log.debug("connect read done")
+		if hooks.on_probe_done then
+			hooks.on_probe_done()
+		end
+	end
+
+	local function clear_pending()
+		for path, p in pairs(pending) do
+			if p.timer then
+				p.timer:cancel()
+			end
+			pending[path] = nil
+		end
+	end
+
+	local function on_line(line)
+		local ev = parser.parse(line)
+		local changed, path = state:apply(ev)
+		if path and pending[path] then
+			local p = pending[path]
+			if state:get(path) == p.expected then
+				p.timer:cancel()
+				pending[path] = nil
+			end
+		end
+		if changed and not silent and hooks.on_change then
+			hooks.on_change(path, state:get(path), ev)
+		end
+		if ev.kind == "channel_end" then
+			saw_cvend = true
+		end
+		if silent and saw_cvend and queue:size() == 0 then
+			end_probe()
+		end
+	end
+
+	local function on_state(st, detail)
+		if st ~= "connected" then
+			queue:clear()
+			clear_pending()
+			silent = false
+			if probe_timer then
+				probe_timer:cancel()
+				probe_timer = nil
+			end
+		end
+		if hooks.on_connection then
+			hooks.on_connection(M.LABELS[st] or st, st, detail)
+		end
+	end
+
+	local function on_connected()
+		silent = true
+		saw_cvend = false
+		probe_timer = deps.after(M.PROBE_TIMEOUT_MS, function()
+			probe_timer = nil
+			deps.log.debug("connect read timed out")
+			end_probe()
+		end)
+		for _, q in ipairs(M.PROBE) do
+			queue:push(q, { key = "probe:" .. q, kind = "query" })
+		end
+	end
+
+	link = link_mod.new(deps, net, {
+		on_state = on_state,
+		on_line = on_line,
+		on_connected = on_connected,
+	})
+	queue = queue_mod.new(deps, {
+		send = function(data)
+			link:send(data)
+		end,
+		can_send = function()
+			return link:state() == "connected"
+		end,
+		spacing_ms = opts.spacing_ms,
+		power_pause_ms = opts.power_pause_ms,
+		input_pause_ms = opts.input_pause_ms,
+	})
+
+	-- A command with no expected echo (a query, a step, a toggle).
+	function self.send(_, cmd, meta)
+		queue:push(cmd, meta or { kind = "set" })
+	end
+
+	-- D17: a set that counts only when the receiver echoes `expected` at `path`.
+	function self.set(_, cmd, meta, path, expected)
+		meta = meta or { kind = "set" }
+		local old = pending[path]
+		if old then
+			old.timer:cancel()
+		end
+		local entry = { expected = expected, name = meta.name or cmd }
+		entry.timer = deps.after(M.ECHO_TIMEOUT_MS, function()
+			if pending[path] == entry then
+				pending[path] = nil
+				deps.log.debug("no echo for " .. entry.name)
+				if hooks.on_refused then
+					hooks.on_refused(entry.name, path, expected)
+				end
+			end
+		end)
+		pending[path] = entry
+		queue:push(cmd, meta)
+	end
+
+	function self.start()
+		link:start()
+	end
+
+	function self.stop()
+		end_probe()
+		clear_pending()
+		queue:clear()
+		link:stop()
+	end
+
+	-- From the driver's entry points.
+	function self.status(_, online)
+		link:status(online)
+	end
+
+	function self.data(_, chunk)
+		link:data(chunk)
+	end
+
+	function self.state()
+		return state
+	end
+
+	function self.link_state()
+		return link:state()
+	end
+
+	function self.silent()
+		return silent
+	end
+
+	return self
+end
+
+return M

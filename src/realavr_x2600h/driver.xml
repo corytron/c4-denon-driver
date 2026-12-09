@@ -18,6 +18,31 @@
 	<minimum_os_version>3.3.0</minimum_os_version>
 	<!-- Skeleton: no proxy yet. The v1 contract decides the proxies, which can
 	     never change after the first release. -->
+	<connections>
+		<!-- D21: the receiver's telnet socket. dn.link opens and closes it itself
+		     (one client only, D2), so Director does not connect or reconnect it. -->
+		<connection>
+			<id>6001</id>
+			<connectionname>Receiver Telnet</connectionname>
+			<type>4</type>
+			<hidden>False</hidden>
+			<consumer>True</consumer>
+			<classes>
+				<class>
+					<classname>TCP</classname>
+					<ports>
+						<port>
+							<number>23</number>
+							<auto_connect>False</auto_connect>
+							<monitor_connection>False</monitor_connection>
+							<keep_connection>False</keep_connection>
+							<keep_alive>True</keep_alive>
+						</port>
+					</ports>
+				</class>
+			</classes>
+		</connection>
+	</connections>
 	<config>
 		<script jit="1" file="driver.lua"></script>
 		<documentation file="www/documentation.html"/>
@@ -27,6 +52,32 @@
 				<type>STRING</type>
 				<readonly>true</readonly>
 				<default></default>
+			</property>
+			<property>
+				<name>Connection</name>
+				<type>STRING</type>
+				<readonly>true</readonly>
+				<default>Not connected</default>
+			</property>
+			<property>
+				<name>Last Refused</name>
+				<type>STRING</type>
+				<readonly>true</readonly>
+				<default></default>
+			</property>
+			<property>
+				<name>Command Spacing (ms)</name>
+				<type>RANGED_INTEGER</type>
+				<minimum>50</minimum>
+				<maximum>500</maximum>
+				<default>100</default>
+			</property>
+			<property>
+				<name>Input Change Pause (ms)</name>
+				<type>RANGED_INTEGER</type>
+				<minimum>0</minimum>
+				<maximum>5000</maximum>
+				<default>1000</default>
 			</property>
 			<property>
 				<name>Debug Mode</name>

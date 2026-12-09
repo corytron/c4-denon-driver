@@ -3,6 +3,8 @@
 - [`status.md`](status.md): current state and open issues.
 - [`design.md`](design.md): the v1 contract.
 - [`edge-cases-receiver.md`](edge-cases-receiver.md), [`edge-cases-control4.md`](edge-cases-control4.md): lifecycle corner cases on both sides.
+- [`session-design.md`](session-design.md): the session layer contract (queue, link, parser, state, connect read).
+- [`avrsim-model.md`](avrsim-model.md): the GPU Monte Carlo of the session (D12).
 - [`c4-av-guidelines.md`](c4-av-guidelines.md): the Control4 AV guidelines checklist.
 - Research:
   - [`research/differential.md`](research/differential.md): the stock driver vs. the receiver's interfaces.
