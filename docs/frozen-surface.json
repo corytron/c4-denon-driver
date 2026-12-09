@@ -2,11 +2,17 @@
  "frozen": false,
  "surface": {
   "actions": {
+   "Confirm New Receiver": {
+    "command": "Confirm New Receiver"
+   },
    "Receiver Standby": {
     "command": "Receiver Standby"
    },
    "Reconnect": {
     "command": "Reconnect"
+   },
+   "Refresh State": {
+    "command": "Refresh State"
    }
   },
   "capabilities": {
@@ -1703,6 +1709,9 @@
    "Enforce Max Volume": {
     "type": "LIST"
    },
+   "Firmware": {
+    "type": "STRING"
+   },
    "Input Change Pause (ms)": {
     "type": "RANGED_INTEGER"
    },
@@ -1711,6 +1720,15 @@
    },
    "Max Volume (dB)": {
     "type": "RANGED_INTEGER"
+   },
+   "Model": {
+    "type": "STRING"
+   },
+   "Receiver Identity": {
+    "type": "STRING"
+   },
+   "Serial Number": {
+    "type": "STRING"
    },
    "Standby When All Zones Are Off": {
     "type": "LIST"

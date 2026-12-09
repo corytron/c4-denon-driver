@@ -188,6 +188,7 @@ Free to change: Lua, descriptions, documentation, read-only property rows, added
 | C8 | How does the date-versioned Composer render `DYNAMIC_LIST` and the Documentation tab? | K44 |
 | C9 | Which tuner antenna ids does Navigator read as AM and FM (the SDK pages disagree)? Stage 2 put the antennas at 3020/3021 and stage 3 always sends `BANDTYPE`, so the id rule should not apply: check that Navigator shows the band. | K42 |
 | C10 | Does Navigator's preset 1 recall `TPAN01` (the stock driver adds 1 to PRESET), and does one notch of the bass and treble controls move `PSBAS`/`PSTRE` by one step (raw 44-56 levels)? | stage 3 (#20) |
+| C11 | Does the Network tab offer the receiver's SDDP entry to RealAVR, and after binding it and a forced address change (DHCP renew) does the driver reconnect by itself? | stage 3b (#21) |
 
 ## 10. New decisions the contract needs
 

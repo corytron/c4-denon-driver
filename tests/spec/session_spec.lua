@@ -103,6 +103,148 @@ describe("session through driver.lua", function()
 		assert.are.equal("Refused: another client may hold the receiver", last_update(fake, "Connection"))
 	end)
 
+	describe("identity and SDDP (stage 3b)", function()
+		local function boot_with(rcv_opts, persist)
+			boot(rcv_opts, { persist = persist })
+			fake.clock:advance(10000)
+		end
+
+		local function wrote(line)
+			for _, e in ipairs(writes(rcv)) do
+				if e.line == line then
+					return true
+				end
+			end
+			return false
+		end
+
+		it("registers for OnSDDPDeviceStatus on its own device", function()
+			boot_with({ power = "on" })
+			assert.are.same({ id = 78, device = 0 }, { id = fake.system_events[1].id, device = fake.system_events[1].device })
+		end)
+
+		it("shows model, serial and firmware and claims the receiver", function()
+			boot_with({ power = "on" })
+			assert.are.equal("AVR-X2600H, serial confirmed", last_update(fake, "Receiver Identity"))
+			assert.are.equal("AVR-X2600H", last_update(fake, "Model"))
+			assert.are.equal("DNTEST0000001", last_update(fake, "Serial Number"))
+			assert.are.equal("1000-0000-0000-0000", last_update(fake, "Firmware"))
+			assert.are.equal("DNTEST0000001", fake.persist.receiver_serial)
+		end)
+
+		it("keeps Not read yet and works when the receiver does not answer VIALL2?", function()
+			boot_with({ power = "on", identity = false })
+			assert.are.equal("Not read yet", last_update(fake, "Receiver Identity"))
+			ReceivedFromProxy(5001, "SET_VOLUME_LEVEL", { OUTPUT = "7000", LEVEL = "30" })
+			fake.clock:advance(2000)
+			assert.is_true(wrote("MV30"))
+		end)
+
+		it("blocks control from a different receiver until confirmed", function()
+			boot_with({ power = "on", serial = "DNTEST0000002" }, { receiver_serial = "DNTEST0000001" })
+			assert.are.equal("Receiver changed: run Confirm New Receiver", last_update(fake, "Receiver Identity"))
+			ReceivedFromProxy(5001, "SET_VOLUME_LEVEL", { OUTPUT = "7000", LEVEL = "30" })
+			ExecuteCommand("Dimmer", { Brightness = "Dark" })
+			ExecuteCommand("LUA_ACTION", { ACTION = "Receiver Standby" })
+			fake.clock:advance(3000)
+			assert.is_false(wrote("MV30"))
+			assert.is_false(wrote("DIM DAR"))
+			assert.is_false(wrote("PWSTANDBY"))
+			ExecuteCommand("LUA_ACTION", { ACTION = "Confirm New Receiver" })
+			assert.are.equal("DNTEST0000002", fake.persist.receiver_serial)
+			ReceivedFromProxy(5001, "SET_VOLUME_LEVEL", { OUTPUT = "7000", LEVEL = "30" })
+			fake.clock:advance(2000)
+			assert.is_true(wrote("MV30"))
+			for _, l in ipairs(fake.logs) do
+				assert.is_nil(tostring(l.msg):find("DNTEST", 1, true), l.msg)
+			end
+		end)
+
+		it("reads the receiver again on Refresh State", function()
+			boot_with({ power = "on" })
+			local before = 0
+			for _, e in ipairs(writes(rcv)) do
+				if e.line == "VIALL2?" then
+					before = before + 1
+				end
+			end
+			ExecuteCommand("LUA_ACTION", { ACTION = "Refresh State" })
+			fake.clock:advance(15000)
+			local after = 0
+			for _, e in ipairs(writes(rcv)) do
+				if e.line == "VIALL2?" then
+					after = after + 1
+				end
+			end
+			assert.are.equal(before + 1, after)
+		end)
+
+		it("reconnects at once on an SDDP status event while refused", function()
+			boot({ power = "on" })
+			rcv:refuse_next(2)
+			fake.clock:advance(8000)
+			assert.are.equal("Refused: another client may hold the receiver", last_update(fake, "Connection"))
+			OnSystemEvent("")
+			fake.clock:advance(3000)
+			assert.are.equal("Connected", last_update(fake, "Connection"))
+		end)
+
+		it("refuses control until this connection's serial is read (#24 review)", function()
+			boot({ power = "on", serial = "DNTEST0000002" }, { persist = { receiver_serial = "DNTEST0000001" } })
+			-- before the link is up and before VIALL2? is answered
+			ReceivedFromProxy(5001, "SET_VOLUME_LEVEL", { OUTPUT = "7000", LEVEL = "30" })
+			fake.clock:advance(10000)
+			assert.is_false(wrote("MV30"))
+			assert.are.equal("VIALL2?", writes(rcv)[1].line)
+			assert.are.equal("Receiver changed: run Confirm New Receiver", last_update(fake, "Receiver Identity"))
+		end)
+
+		it("never logs the serial with Debug Mode on, even after a late reply", function()
+			boot_with({ power = "on" })
+			Properties["Debug Mode"] = "On"
+			OnPropertyChanged("Debug Mode")
+			ExecuteCommand("LUA_ACTION", { ACTION = "Refresh State" })
+			rcv.serial = "DNTEST0000009"
+			ExecuteCommand("LUA_ACTION", { ACTION = "Refresh State" })
+			fake.clock:advance(15000)
+			for _, l in ipairs(fake.logs) do
+				assert.is_nil(tostring(l.msg):find("DNTEST", 1, true), l.msg)
+			end
+			for _, p in ipairs(fake.printed) do
+				assert.is_nil(tostring(p):find("DNTEST", 1, true), tostring(p))
+			end
+		end)
+
+		it("throttles SDDP retries from other devices' events", function()
+			boot({ power = "on" })
+			rcv:refuse_next(2)
+			fake.clock:advance(8000)
+			local function connects()
+				local n = 0
+				for _, e in ipairs(fake.net) do
+					if e.call == "connect" then
+						n = n + 1
+					end
+				end
+				return n
+			end
+			OnSystemEvent("")
+			local n = connects()
+			rcv:refuse_next(5)
+			fake.clock:advance(1500)
+			OnSystemEvent("")
+			OnSystemEvent("")
+			assert.are.equal(n, connects())
+		end)
+
+		it("ignores an SDDP status event while connected", function()
+			boot_with({ power = "on" })
+			local n = #fake.net
+			OnSystemEvent("")
+			assert.are.equal(n, #fake.net)
+		end)
+	end)
+
 	it("never sends SYRST", function()
 		boot({ power = "on" })
 		fake.clock:advance(20000)

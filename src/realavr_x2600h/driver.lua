@@ -12,9 +12,20 @@ local avproxy_mod = require("dn.avproxy")
 local sound_mod = require("dn.sound")
 local tuner_mod = require("dn.tuner")
 local programming_mod = require("dn.programming")
+local identity_mod = require("dn.identity")
 
 local session, avproxy, sound, tuner
 local programming -- lives for the driver's whole life; it reaches the session through functions
+local identity -- also for the whole life (stage3b-design 2)
+
+-- Stage 3b (#21): while a different receiver answers, the driver reads but controls nothing.
+local function blocked(what)
+	if identity and identity:blocked() then
+		log.info("refused " .. tostring(what) .. ": " .. identity:why())
+		return true
+	end
+	return false
+end
 
 local RECEIVER_BINDING, TUNER_BINDING = 5001, 5002
 
@@ -94,7 +105,15 @@ local function start_session()
 	hooks.on_connection = function(label, state)
 		C4:UpdateProperty("Connection", label)
 		log.info("connection: " .. label)
+		if identity then
+			identity:on_link(state)
+		end
 		proxy:on_connection(state)
+	end
+	hooks.on_identity = function(path, value)
+		if identity then
+			identity:on_change(path, value)
+		end
 	end
 	hooks.on_change = function(path, value)
 		log.debug("state " .. tostring(path) .. " = " .. tostring(value))
@@ -109,6 +128,10 @@ local function start_session()
 		C4:UpdateProperty("Last Refused", name .. " at " .. os.date("%Y-%m-%d %H:%M:%S"))
 	end
 	hooks.on_probe_done = function()
+		-- identity first: the held power-on sets below must not reach a different receiver (#24 review)
+		if identity then
+			identity:on_probe_done()
+		end
 		proxy:on_probe_done()
 		snd:on_probe_done()
 		tun:on_probe_done()
@@ -125,10 +148,40 @@ function OnDriverInit()
 		return session
 	end, targets, runtime.variables())
 	programming:init()
+	identity = identity_mod.new(runtime.deps(), runtime.store(), function(status, model, serial, firmware)
+		C4:UpdateProperty("Receiver Identity", status)
+		C4:UpdateProperty("Model", model)
+		C4:UpdateProperty("Serial Number", serial)
+		C4:UpdateProperty("Firmware", firmware)
+	end)
+	-- API 7_event/_5.5-RegisterSystemEvent.md, event 78 OnSDDPDeviceStatus: a device came or went on SDDP.
+	-- Device 0 is the documented "all devices" (7_event/_1-RegisteringforSystemEvents.md); a stranger's event
+	-- costs at most one connect attempt per SDDP_RETRY_MS, and only while the link is down.
+	local ev = (C4SystemEvents and C4SystemEvents["OnSDDPDeviceStatus"]) or 78
+	C4:RegisterSystemEvent(ev, 0)
+end
+
+-- API 7_event/_4.2-OnSystemEvent.md. Only OnSDDPDeviceStatus is registered; its data is not parsed
+-- (stage3b-design 1): a lost or refused link simply tries again now.
+local SDDP_RETRY_MS = 10000
+local last_sddp_retry
+function OnSystemEvent(_data)
+	if not session then
+		return
+	end
+	local now = C4:GetTime()
+	if last_sddp_retry and now - last_sddp_retry < SDDP_RETRY_MS then
+		return
+	end
+	if session:retry_now() then
+		last_sddp_retry = now
+		log.info("SDDP status changed: reconnecting now")
+	end
 end
 
 function OnDriverLateInit()
 	C4:UpdateProperty("Driver Version", version())
+	identity:init()
 	log.info("RealAVR started, version " .. version())
 	start_session()
 end
@@ -180,6 +233,9 @@ function ReceivedFromProxy(idBinding, strCommand, tParams)
 	tParams = tParams or {}
 	idBinding = tonumber(idBinding)
 	if avproxy then
+		if blocked(strCommand) then
+			return
+		end
 		if idBinding == TUNER_BINDING then
 			tuner:command(strCommand, tParams)
 		elseif idBinding == RECEIVER_BINDING and sound:command(strCommand, tParams) ~= nil then
@@ -197,6 +253,9 @@ end
 function ExecuteCommand(strCommand, tParams)
 	tParams = tParams or {}
 	if strCommand ~= "LUA_ACTION" then
+		if blocked(strCommand) then
+			return
+		end
 		if programming and programming:execute(strCommand, tParams) == nil then
 			log.debug("unknown command " .. tostring(strCommand))
 		end
@@ -205,8 +264,14 @@ function ExecuteCommand(strCommand, tParams)
 	local action = tParams.ACTION
 	if action == "Reconnect" then
 		start_session()
-	elseif action == "Receiver Standby" then
+	elseif action == "Refresh State" then
 		if session then
+			session:refresh()
+		end
+	elseif action == "Confirm New Receiver" then
+		identity:confirm()
+	elseif action == "Receiver Standby" then
+		if session and not blocked(action) then
 			session:send("PWSTANDBY", { kind = "power", key = "PW" })
 		end
 	end

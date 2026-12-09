@@ -265,6 +265,11 @@ function M.new(clock, opts)
 	self.quick_presets = opts.quick_presets or {}
 	self.zone2_quick_presets = opts.zone2_quick_presets or {}
 	self.tuner_presets = opts.tuner_presets or {}
+	-- stage 3b: what VIALL2? answers (placeholders; identity = false: no answer)
+	self.identity = opts.identity ~= false
+	self.model = opts.model or "AVR-X2600H"
+	self.serial = opts.serial or "DNTEST0000001"
+	self.firmware = opts.firmware or "1000-0000-0000-0000"
 
 	self.greyed = {}
 	for _, key in ipairs(opts.greyed or {}) do
@@ -1116,6 +1121,11 @@ function Receiver:_query(base)
 		self:_say({ self:_tuner_event_freq() })
 	elseif base == "TPAN" then
 		self:_say({ self:_tuner_preset_line() })
+	elseif base == "VIALL2" then
+		if not self.identity then
+			return nil, "no identity reply"
+		end
+		self:_say({ "VIALL2" .. self.model, "VIALL2S/N." .. self.serial, "VIALL2MAIN:" .. self.firmware })
 	elseif base == "TMAN" then
 		self:_say({ "TMAN" .. st.tuner.band, "TMAN" .. st.tuner.mode })
 	else

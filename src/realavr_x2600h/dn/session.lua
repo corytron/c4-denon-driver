@@ -7,6 +7,8 @@ local M = {}
 
 -- D16: the connect-time read, in order. CV? goes last so that CVEND closes it.
 M.PROBE = {
+	-- stage 3b (#21): model, serial, firmware first, so the identity gate opens within one spacing
+	"VIALL2?",
 	"PW?", "ZM?", "Z2?", "SI?", "MV?", "MU?", "MS?", "MSQUICK ?",
 	"PSTONE CTRL ?", "PSBAS ?", "PSTRE ?", "PSMULTEQ: ?", "PSDYNEQ ?", "PSREFLEV ?",
 	"PSDYNVOL ?", "PSLOM ?", "PSCINEMA EQ. ?", "PSDRC ?", "PSRSTR ?", "PSGEQ ?",
@@ -119,7 +121,13 @@ function M.new(deps, net, hooks, opts)
 				pending[path] = nil
 			end
 		end
-		if changed and not silent and hooks.on_change then
+		-- Stage 3b: identity lines go to their own hook, silent read or not, and never to on_change
+		-- (whose debug log would carry the serial).
+		if ev.kind == "info" then
+			if hooks.on_identity then
+				hooks.on_identity(path, state:get(path))
+			end
+		elseif changed and not silent and hooks.on_change then
 			hooks.on_change(path, state:get(path), ev)
 		end
 		-- The receiver came out of standby, during the connect read or after it: read
@@ -151,6 +159,7 @@ function M.new(deps, net, hooks, opts)
 	end
 
 	local function on_connected()
+		state.info = {} -- this connection's identity only (stage3b-design 2)
 		silent = true
 		saw_cvend = false
 		reread_after_timeout = false
@@ -225,6 +234,20 @@ function M.new(deps, net, hooks, opts)
 
 	function self.start()
 		link:start()
+	end
+
+	-- Stage 3b (#21): connect now instead of waiting out the backoff (the receiver is back on SDDP).
+	function self.retry_now()
+		return link:retry_now()
+	end
+
+	-- The Refresh State action: read the receiver again, behind any command.
+	function self.refresh()
+		if link:state() ~= "connected" then
+			return false
+		end
+		reread()
+		return true
 	end
 
 	function self.stop()
