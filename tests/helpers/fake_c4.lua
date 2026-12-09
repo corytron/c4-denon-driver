@@ -169,6 +169,8 @@ function M.install(opts)
 		persist = opts.persist or {}, -- C4:PersistSetValue: name -> value
 		system_events = {}, -- C4:RegisterSystemEvent: { id, device }
 		device_id = opts.device_id or 1001,
+		bound = opts.bound or {}, -- "consumer:binding" -> provider device (GetBoundProviderDevice)
+		binds = {}, -- C4:Bind / C4:Unbind
 	}
 
 	if opts.split_seed then
@@ -268,6 +270,20 @@ function M.install(opts)
 		end,
 		GetDeviceID = function()
 			return fake.device_id
+		end,
+
+		-- #25: the ambient input. API 32_serial_network_device/_4, 9_helper/_1-bind.md, _19-unbind.md
+		GetBoundProviderDevice = function(_, device, binding)
+			return fake.bound[tostring(device) .. ":" .. tostring(binding)]
+		end,
+		Bind = function(_, provider, provider_binding, consumer, consumer_binding, class)
+			record(fake.binds, { call = "bind", provider = provider, provider_binding = provider_binding,
+				consumer = consumer, consumer_binding = consumer_binding, class = class })
+			fake.bound[tostring(consumer) .. ":" .. tostring(consumer_binding)] = provider
+		end,
+		Unbind = function(_, consumer, consumer_binding)
+			record(fake.binds, { call = "unbind", consumer = consumer, consumer_binding = consumer_binding })
+			fake.bound[tostring(consumer) .. ":" .. tostring(consumer_binding)] = nil
 		end,
 
 		UpdateProperty = function(_, name, value)

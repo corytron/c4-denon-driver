@@ -4,7 +4,7 @@
 - [`design.md`](design.md): the v1 contract.
 - [`edge-cases-receiver.md`](edge-cases-receiver.md), [`edge-cases-control4.md`](edge-cases-control4.md): lifecycle corner cases on both sides.
 - [`session-design.md`](session-design.md): the session layer contract (queue, link, parser, state, connect read).
-- Stage contracts: [`stage2-design.md`](stage2-design.md) (receiver proxy), [`stage3-design.md`](stage3-design.md) (surround, tone, tuner, Programming), [`stage3b-design.md`](stage3b-design.md) (SDDP binding and receiver identity).
+- Stage contracts: [`stage2-design.md`](stage2-design.md) (receiver proxy), [`stage3-design.md`](stage3-design.md) (surround, tone, tuner, Programming), [`stage3b-design.md`](stage3b-design.md) (SDDP binding and receiver identity), [`ambient-panel-design.md`](ambient-panel-design.md) (front panel follows the room's light).
 - [`avrsim-model.md`](avrsim-model.md): the GPU Monte Carlo of the session (D12).
 - [`c4-av-guidelines.md`](c4-av-guidelines.md): the Control4 AV guidelines checklist.
 - Research:

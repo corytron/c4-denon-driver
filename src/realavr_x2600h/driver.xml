@@ -781,6 +781,25 @@
 				</class>
 			</classes>
 		</connection>
+		<!-- #25 (docs/ambient-panel-design.md AL1): optional; the dealer binds one wall dimmer's or switch's
+		     "Ambient Light Level (Source)" output here. Its readings come in ExecuteCommand as
+		     AMBIENT_LIGHT_LEVEL. Class and command measured on OS 3.4.3, not documented. -->
+		<connection>
+			<id>6002</id>
+			<facing>6</facing>
+			<connectionname>Ambient Light Level (Follower)</connectionname>
+			<type>1</type>
+			<consumer>True</consumer>
+			<audiosource>False</audiosource>
+			<videosource>False</videosource>
+			<linelevel>False</linelevel>
+			<classes>
+				<class>
+					<classname>AMBIENT_LEVEL</classname>
+				</class>
+			</classes>
+			<hidden>False</hidden>
+		</connection>
 	</connections>
 	<config>
 		<!-- stage3b-design 1: how the dealer makes the receiver answer an identify request. -->
@@ -817,6 +836,21 @@
 				<type>STRING</type>
 				<readonly>true</readonly>
 				<default></default>
+			</property>
+			<property>
+				<name>Panel Follows Room Light</name>
+				<type>LIST</type>
+				<items>
+					<item>Off</item>
+					<item>On</item>
+				</items>
+				<default>Off</default>
+			</property>
+			<property>
+				<name>Room Light</name>
+				<type>STRING</type>
+				<readonly>true</readonly>
+				<default>Not bound</default>
 			</property>
 			<property>
 				<name>Connection</name>

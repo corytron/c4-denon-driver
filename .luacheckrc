@@ -19,6 +19,6 @@ files["tests"] = {
 	read_globals = {
 		"OnDriverInit", "OnDriverLateInit", "OnDriverDestroyed", "OnPropertyChanged",
 		"ReceivedFromNetwork", "OnConnectionStatusChanged", "OnNetworkBindingChanged", "ReceivedFromProxy", "ExecuteCommand",
-		"OnDriverDestroyed", "TestCondition", "OnSystemEvent",
+		"OnDriverDestroyed", "TestCondition", "OnSystemEvent", "OnBindingChanged",
 	},
 }
