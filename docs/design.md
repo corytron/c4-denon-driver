@@ -65,7 +65,7 @@ Sources:
 
 - **D2** Sole telnet client on TCP 23 (INV §2: one connection).
   - The address comes from SDDP (wait for the discovery event, K1), with an "IP Address" property as override.
-  - HTTP on the receiver's web port is only for reads telnet lacks (signal format, volume limit), after #3 confirms the port.
+  - HTTP on the receiver's web port (8080, probe 2026-12-08) is only for reads telnet lacks. Its `Get…` queries answered empty in the probe, so v1 relies on telnet alone. HTTP stays an option once a probe with a zone on shows it answering.
 - **D5** One queue. Default 100 ms between commands (property "Command Spacing (ms)", 50-500).
   - Wait 1 s after `PWON`/`ZMON`/`Z2ON`.
   - After an input change, pause for property "Input Change Pause (ms)" (default 1000).
@@ -94,7 +94,7 @@ Sources:
 - **D13** The receiver can wake or sleep itself: HEOS, AirPlay, CEC from a source, its front panel, auto standby (R3, R7, R8).
   - Zone power is reported to the proxy as the receiver says. Control4 does not turn a room on because the receiver woke (Control4 is the source of truth for rooms).
   - The only power correction: one retry of our own `ZMON`/`Z2ON` if the receiver reports the zone off within 15 s of that command (behaviour spec P3).
-- **D14** Cap: effective maximum = min("Max Volume (dB)" property, the receiver's own limit). If the receiver itself goes above the cap (a Quick Select or an app), the driver sends the cap value once and logs it. Property "Enforce Max Volume" (default On) can turn that off (R21, R22).
+- **D14** Cap: effective maximum = min("Max Volume (dB)" property, the receiver's own limit). The receiver's limit is one of Off, +6, +3, 0, −6, −12, −20, −30, −40 dB (probe). The driver reads it and never changes it. If the receiver itself goes above the cap (a Quick Select or an app), the driver sends the cap value once and logs it. Property "Enforce Max Volume" (default On) can turn that off (R21, R22).
 
 ## 4. Volume (D4)
 
@@ -128,17 +128,17 @@ Each row is a discrete command with parameters. Each has a variable, a "… Chan
 | Power | Zone Power (zone, on/off), Receiver Standby, Sleep Timer (zone, off/10-120 min), Auto Standby (zone, value), ECO Mode | |
 | Display/panel | Dimmer, Panel Lock, Remote Lock | the locks have no query: command only, no variable |
 | Volume | Set Volume (zone, dB), Mute (zone, on/off/toggle) | proxy covers the slider |
-| Quick Select | Recall (zone, 1-5), Store (zone, 1-5) | variable: active Quick Select (`MSQUICK ?`) |
+| Quick Select | Recall (zone, 1-4), Store (zone, 1-4) | variable: active Quick Select (`MSQUICK ?`). The receiver declares 4 per zone ([probe](research/probe-2026-12-08.md)). |
 | Surround | Set Surround (D20 list), Next/Previous | |
 | Tone | Tone Control on/off, Bass (−6…+6 dB), Treble (−6…+6 dB) | main zone only (Zone 2 tone N/A) |
 | Levels | Channel Level (channel, −12…+12 dB), Reset Levels, Subwoofer Level, Dialogue Level, LFE | channel list: superset, absent speakers end at D17 |
 | Audyssey | MultEQ, Dynamic EQ, Reference Level Offset, Dynamic Volume | no LFC or containment on this model |
-| Processing | Loudness Management, Cinema EQ, Dynamic Compression, Neural:X, Restorer, Graphic EQ, Headphone EQ, Audio Delay, Room Size | Speaker Virtualizer only if #3 shows it answers |
-| Speakers | Speaker Preset, Front A/B, Bluetooth Transmitter | each only if its query answers (#3) |
+| Processing | Loudness Management, Cinema EQ, Dynamic Compression, Neural:X, Restorer, Graphic EQ, Headphone EQ, Audio Delay, Room Size, Speaker Virtualizer, Center Spread | declared by the receiver (probe) |
+| Speakers | Front A/B/A+B, Bluetooth Transmitter (on/off, mode) | declared by the receiver (probe). Speaker Preset is not in its list: dropped. |
 | Video | HDMI Output, HDMI Audio Out, Video Processing Mode, Picture Mode, Video Select, Audio Input Mode | scaler and aspect after 1.0 |
 | Zones | All Zone Stereo, Zone 2 follows main | |
 | Tuner | Preset Store, Band | |
-| Read-only | Input Signal / Audio Format, Volume Limit, Zone 2 Available, Receiver Model, Firmware | variables + events, via D16/HTTP |
+| Read-only | Volume Limit, Zone 2 Available, Receiver Model, Firmware | variables + events, via D16 (telnet). Input Signal / Audio Format waits for an HTTP read that works (probe: AppCommand answered empty). |
 
 Trimmed after 1.0: HEOS transport (D27), scaler and aspect, repeat/random (no discrete command on this generation, INV §10).
 

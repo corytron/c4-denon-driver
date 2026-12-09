@@ -7,4 +7,5 @@
 - Research:
   - [`research/differential.md`](research/differential.md): the stock driver vs. the receiver's interfaces.
   - [`research/behaviour-spec.md`](research/behaviour-spec.md): what the stock driver does, in our words (clean room).
+  - [`research/probe-2026-12-08.md`](research/probe-2026-12-08.md): read-only probe of the owner's receiver (web and HEOS).
   - [`research/denon-protocol-inventory.md`](research/denon-protocol-inventory.md): the receiver's telnet, HTTP and HEOS command sets.
