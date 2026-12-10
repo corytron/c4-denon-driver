@@ -1550,6 +1550,38 @@
     "proxybindingid": "5004",
     "type": "6"
    },
+   "5001": {
+    "classes": [
+     "RECEIVER"
+    ],
+    "name": "RealAVR X2600H",
+    "proxybindingid": "",
+    "type": "2"
+   },
+   "5002": {
+    "classes": [
+     "TUNER"
+    ],
+    "name": "Tuner",
+    "proxybindingid": "",
+    "type": "2"
+   },
+   "5003": {
+    "classes": [
+     "MEDIA_PLAYER"
+    ],
+    "name": "HEOS Music",
+    "proxybindingid": "",
+    "type": "2"
+   },
+   "5004": {
+    "classes": [
+     "MEDIA_PLAYER"
+    ],
+    "name": "Bluetooth",
+    "proxybindingid": "",
+    "type": "2"
+   },
    "6001": {
     "classes": [
      "TCP"
