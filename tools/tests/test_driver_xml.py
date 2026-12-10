@@ -31,6 +31,12 @@ class DriverXmlTest(unittest.TestCase):
             if pid is not None:
                 self.assertIn(pid, self.proxies, c.findtext("id"))
 
+    def test_rooms_can_select_inputs(self):
+        # #36: without discrete input select, Director sends the receiver no SET_INPUT at all.
+        caps = self.root.find("capabilities")
+        self.assertEqual("True", caps.findtext("has_discrete_input_select"))
+        self.assertEqual("False", caps.findtext("has_toad_input_select"))
+
     def test_connection_ids_are_unique(self):
         ids = [c.findtext("id") for c in self.connections]
         self.assertEqual(len(ids), len(set(ids)))

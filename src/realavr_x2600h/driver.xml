@@ -36,6 +36,11 @@
 		<video_consumer_count>9</video_consumer_count>
 		<video_provider_count>1</video_provider_count>
 		<can_switch>True</can_switch>
+		<!-- #36: the receiver proxy sends SET_INPUT only to a driver that declares discrete input select. The
+		     receiver capability pages do not list it (the TV and tuner pages do: proxyprotocol 30_tv_capabilities/_5);
+		     without it Director sent no SET_INPUT at all on the test install. Denon's driver declares both. -->
+		<has_discrete_input_select>True</has_discrete_input_select>
+		<has_toad_input_select>False</has_toad_input_select>
 		<can_switch_separately>False</can_switch_separately>
 		<can_upclass>False</can_upclass>
 		<can_downclass>False</can_downclass>

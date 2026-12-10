@@ -424,9 +424,11 @@ HANDLERS.SET_INPUT = function(self, _, params)
 	end
 	if not self:_zone_on(z) then
 		self:_hold(z).input = source
+		self:_debug("SET_INPUT " .. source.name .. " held until zone " .. z .. " is on")
 		return "held"
 	end
 	self:_unhold(z, "input")
+	self:_debug("SET_INPUT " .. source.name .. " on zone " .. z)
 	self:_select(z, source)
 	return "sent"
 end
