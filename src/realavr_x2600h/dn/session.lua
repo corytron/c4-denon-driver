@@ -182,6 +182,7 @@ function M.new(deps, net, hooks, opts)
 		send = function(data)
 			link:send(data)
 			local line = data:gsub("\r$", "")
+			deps.log.debug("tx " .. line) -- #35: every line to the receiver, for hardware traces
 			if silent and not probe_timer and line == M.PROBE[#M.PROBE] then
 				probe_timer = deps.after(M.PROBE_TIMEOUT_MS, function()
 					probe_timer = nil

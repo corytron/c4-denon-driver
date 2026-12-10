@@ -316,9 +316,28 @@ function ReceivedFromNetwork(idBinding, nPort, strData)
 end
 
 -- Proxy commands: the receiver (5001: sound first, then avproxy) and the tuner (5002).
+-- #35: one line per proxy command and its parameters, sorted, for hardware traces (Debug Mode only).
+local function trace_proxy(idBinding, strCommand, tParams)
+	if not log.is_debug() then
+		return
+	end
+	local keys = {}
+	for k in pairs(tParams) do
+		keys[#keys + 1] = tostring(k)
+	end
+	table.sort(keys)
+	local parts = {}
+	for _, k in ipairs(keys) do
+		parts[#parts + 1] = k .. "=" .. tostring(tParams[k])
+	end
+	log.debug("rx proxy " .. tostring(idBinding) .. " " .. tostring(strCommand)
+		.. " {" .. table.concat(parts, ", ") .. "}")
+end
+
 function ReceivedFromProxy(idBinding, strCommand, tParams)
 	tParams = tParams or {}
 	idBinding = tonumber(idBinding)
+	trace_proxy(idBinding, strCommand, tParams)
 	if avproxy then
 		if blocked(strCommand) then
 			return
