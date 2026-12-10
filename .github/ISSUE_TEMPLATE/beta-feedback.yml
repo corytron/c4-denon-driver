@@ -1,0 +1,73 @@
+name: Beta feedback
+description: What you saw while testing a prerelease of the driver (a version such as 1.0-beta.1)
+labels: [beta-feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing a prerelease. Before you paste anything, **remove IP
+        addresses, serial numbers and names** or replace them with placeholders, for
+        example `10.0.2.170` for the receiver, `10.0.2.10` for the controller and
+        `DNTEST0000001` for a serial number. If you think you have found a security
+        problem, do not open an issue: see `SECURITY.md`.
+
+        To go back to the stable release, follow "Going back" on the prerelease's page.
+  - type: input
+    id: version
+    attributes:
+      label: Prerelease version
+      description: The version the prerelease's page names (its tag without the v), and the **Driver Version** of the receiver device.
+      placeholder: "1.0-beta.1, Driver Version 120"
+    validations:
+      required: true
+  - type: input
+    id: c4-os
+    attributes:
+      label: Controller OS version
+      description: The Control4 OS version as Composer Pro reports it.
+      placeholder: "3.4.3"
+    validations:
+      required: true
+  - type: input
+    id: composer
+    attributes:
+      label: Composer Pro version
+      placeholder: "3.4.2"
+    validations:
+      required: true
+  - type: input
+    id: receiver-firmware
+    attributes:
+      label: Receiver model and firmware
+      description: The model and the firmware as the driver's device shows them; "unknown" if you cannot see them.
+      placeholder: "AVR-X2600H, 0000-0000"
+    validations:
+      required: true
+  - type: textarea
+    id: connection
+    attributes:
+      label: Connection property
+      description: The text of the device's **Connection** property, copied as it is. Addresses replaced with placeholders.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What you did and what you saw
+      description: The steps (a Navigator, a keypad button, programming, a Composer action, the receiver's remote), what the driver and the receiver did, and what you expected instead. Say which zone and input were involved and whether the receiver was on or in standby.
+    validations:
+      required: true
+  - type: textarea
+    id: lua-output
+    attributes:
+      label: Debug Mode log
+      description: Set **Debug Mode** to On on the device (Properties tab), reproduce the problem, paste the relevant lines of the device's Lua tab in Composer, and set Debug Mode back to Off. IP addresses, serial numbers and names removed.
+      render: text
+  - type: checkboxes
+    id: private-data
+    attributes:
+      label: Private data
+      options:
+        - label: I removed or replaced IP addresses, serial numbers and names in everything above.
+          required: true

@@ -1,0 +1,47 @@
+name: Feature request
+description: Something the driver should do, or do differently
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a personal project with no roadmap (CONTRIBUTING.md); a request is
+        welcome and may stay open for a while. The driver speaks the receiver's
+        telnet protocol and its Web Setup page, so a request needs something the
+        receiver actually offers there. A security problem is not a feature request:
+        see SECURITY.md.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do
+      description: The situation in your home and what you cannot do today (in Composer, on a Navigator, from a keypad, in programming, with the receiver's own remote).
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How it could work
+      description: What the driver should do and where it shows up (a property, an action, a command, an event, a variable, programming, a Navigator). If it means the driver acting on its own (changing the receiver's settings, following an address, switching zones), say so.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Power and zones
+        - Inputs and sources
+        - Volume, mute and tone
+        - Surround modes
+        - Tuner and presets
+        - On-screen displays and the front panel
+        - Connection to the receiver (discovery, address changes, reconnect)
+        - Composer properties, actions, programming and texts
+        - The manual and the documentation
+        - Build, tests and tooling
+        - Other
+  - type: checkboxes
+    id: hardware
+    attributes:
+      label: Hardware and help
+      options:
+        - label: I can test a build on my own controller and receiver and report back.
+        - label: I would like to implement this myself (we agree the approach first).
