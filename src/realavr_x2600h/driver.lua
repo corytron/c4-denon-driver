@@ -3,7 +3,8 @@
 --
 -- Stage 1 (#9): the receiver session (docs/session-design.md). Stage 2 (#15): the
 -- receiver proxy, power, volume and inputs (docs/stage2-design.md). Stage 3 (#20): surround,
--- tone, the tuner and the Programming surface (docs/stage3-design.md).
+-- tone, the tuner and the Programming surface (docs/stage3-design.md). #28: on-screen displays
+-- through the receiver's Web Setup (docs/osd-design.md).
 
 local log = require("dn.log")
 local runtime = require("dn.runtime")
@@ -14,10 +15,13 @@ local tuner_mod = require("dn.tuner")
 local programming_mod = require("dn.programming")
 local identity_mod = require("dn.identity")
 local ambient_mod = require("dn.ambient")
+local websetup_mod = require("dn.websetup")
+local osd_mod = require("dn.osd")
 
 local session, avproxy, sound, tuner
 local programming -- lives for the driver's whole life; it reaches the session through functions
 local identity -- also for the whole life (stage3b-design 2)
+local osd -- the on-screen displays (#28, docs/osd-design.md), whole life
 local ambient -- the panel follows the room's light (#25, docs/ambient-panel-design.md), whole life too
 
 -- Stage 3b (#21): while a different receiver answers, the driver reads but controls nothing.
@@ -48,6 +52,7 @@ local function targets()
 		},
 		sound = sound,
 		tuner = tuner,
+		osd = osd,
 	}
 end
 
@@ -125,6 +130,9 @@ local function start_session()
 		if ambient then
 			ambient:on_change(path, value)
 		end
+		if osd then
+			osd:on_change(path, value)
+		end
 		if programming then
 			programming:on_change(path, value)
 		end
@@ -145,6 +153,9 @@ local function start_session()
 		end
 		if programming then
 			programming:on_probe_done()
+		end
+		if osd then
+			osd:on_probe_done()
 		end
 	end
 	session:start()
@@ -187,6 +198,31 @@ function OnDriverInit()
 			return Properties["Panel Follows Room Light"] == "On"
 		end,
 	})
+	osd = osd_mod.new(runtime.deps(), {
+		web = websetup_mod.new(runtime.deps(), runtime.web()),
+		config = function()
+			return osd_mod.config(Properties)
+		end,
+		session = function()
+			return session
+		end,
+		blocked = function()
+			return identity ~= nil and identity:blocked()
+		end,
+		show = function(status)
+			C4:UpdateProperty("On-Screen Display", status)
+		end,
+		-- OS10: the value goes into the session's state, so the Programming variable reads it from there
+		publish = function(key, label)
+			if not session then
+				return
+			end
+			local changed, path = session:state():apply({ kind = "osd", key = key, value = label })
+			if changed and programming then
+				programming:on_local(path)
+			end
+		end,
+	})
 	-- API 7_event/_5.5-RegisterSystemEvent.md, event 78 OnSDDPDeviceStatus: a device came or went on SDDP.
 	-- Device 0 is the documented "all devices" (7_event/_1-RegisteringforSystemEvents.md); a stranger's event
 	-- costs at most one connect attempt per SDDP_RETRY_MS, and only while the link is down.
@@ -225,6 +261,9 @@ function OnDriverDestroyed()
 	if ambient then
 		ambient:stop()
 	end
+	if osd then
+		osd:stop()
+	end
 	stop_session()
 end
 
@@ -233,6 +272,8 @@ function OnPropertyChanged(name)
 		log.set_debug(Properties["Debug Mode"] == "On")
 	elseif name == "Command Spacing (ms)" or name == "Input Change Pause (ms)" then
 		start_session()
+	elseif osd_mod.PROPERTIES[name] and osd then
+		osd:config_changed()
 	elseif name == "Panel Follows Room Light" and ambient then
 		ambient:set_enabled()
 	elseif (name == "Max Volume (dB)" or name == "Enforce Max Volume") and avproxy then

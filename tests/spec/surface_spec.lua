@@ -35,10 +35,11 @@ describe("dn.surface", function()
 			unique(surface.COMMANDS, function(c)
 				return c.name
 			end)
-			assert.are.equal(52, #surface.COMMANDS)
+			assert.are.equal(54, #surface.COMMANDS)
 			assert.are.equal("Zone Power", surface.COMMANDS[1].name)
 			assert.are.equal("Receiver Standby", surface.COMMANDS[2].name)
-			assert.are.equal("Tuner Preset Store", surface.COMMANDS[#surface.COMMANDS].name)
+			assert.are.equal("Tuner Preset Store", surface.COMMANDS[52].name)
+			assert.are.equal("Set Volume OSD", surface.COMMANDS[#surface.COMMANDS].name)
 			for i, c in ipairs(surface.COMMANDS) do
 				assert.are.equal(i - 1, c.sort_order)
 			end
@@ -76,7 +77,8 @@ describe("dn.surface", function()
 				local r = c.run
 				if r.target then
 					assert.is_nil(r.wire, c.name)
-					assert.is_true(r.target == "avproxy" or r.target == "sound" or r.target == "tuner", c.name)
+					assert.is_true(r.target == "avproxy" or r.target == "sound" or r.target == "tuner"
+						or r.target == "osd", c.name)
 					assert.is_true(r.half ~= nil or type(r.command) == "function", c.name)
 				else
 					assert.is_function(r.wire, c.name)
@@ -116,7 +118,7 @@ describe("dn.surface", function()
 			unique(surface.VARIABLES, function(v)
 				return v.name
 			end)
-			assert.are.equal(51, #surface.VARIABLES)
+			assert.are.equal(53, #surface.VARIABLES)
 			for i, v in ipairs(surface.VARIABLES) do
 				assert.is_true(VARIABLE_TYPES[v.type], v.name)
 				assert.is_true(#v.paths > 0, v.name)
@@ -134,7 +136,8 @@ describe("dn.surface", function()
 			assert.are.same({ "MAIN_ZONE_POWER", "ZONE2_POWER", "MAIN_SLEEP_TIMER", "ZONE2_SLEEP_TIMER" },
 				{ names[1], names[2], names[3], names[4] })
 			assert.are.equal("SURROUND_MODE", names[15])
-			assert.are.equal("TUNER_FREQUENCY", names[#names])
+			assert.are.equal("TUNER_FREQUENCY", names[51])
+			assert.are.same({ "INFO_OSD", "VOLUME_OSD" }, { names[52], names[53] })
 		end)
 
 		it("gives BOOL initial 0, NUMBER and FLOAT 0, STRING empty", function()
@@ -192,8 +195,8 @@ describe("dn.surface", function()
 				end
 			end
 			assert.are.equal(15, bool)
-			assert.are.equal(20, lists)
-			assert.are.equal(35, #surface.CONDITIONALS)
+			assert.are.equal(22, lists)
+			assert.are.equal(37, #surface.CONDITIONALS)
 		end)
 
 		it("names each one after its variable", function()

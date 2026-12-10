@@ -30,7 +30,7 @@ Values were read on the owner's receiver. "Telnet" says whether the published te
 | **General ▸ ECO (3)** | ECO Mode (1 On, 2 Auto, 3 Off) · Power On Default (1 On, 2 Auto, 3 Last, 4 Off) · **ECO meter On Screen Display (1 Always On, 2 Auto, 3 Off)** · Auto Standby | ECO Mode and Standby only |
 | General ▸ Zone 2 Setup (4) | Volume Limit · Power On Volume · Mute Level · L/R level · High-pass filter | no |
 | General ▸ Front Display (10) | Dimmer (3 = Dark at reading) | yes (`DIM`) |
-| **General ▸ Information (12)** | **live signal status:** sound mode, input signal, sample rate, format; video resolution in ▸ out, HDR in ▸ out, color space, bit depth; monitor capabilities; per-zone source and volume; firmware version; **Notifications: Alerts and Status (On/Off)** | sound mode only |
+| **General ▸ Information (12)** | **live signal status:** sound mode, input signal, sample rate, format; video resolution in ▸ out, HDR in ▸ out, color space, bit depth; monitor capabilities; per-zone source and volume; firmware version; **Notification Alerts (0 Off, 1 On)**, and Status (whether a message from Denon is waiting) | sound mode only |
 | General ▸ Usage Data (14), Auto Standby (17), Zone Rename (6), Quick Select Names (7) | as named | Standby and Quick Select only |
 | Audio ▸ Volume (7) | Scale · **Volume Limit (1 Off, 2 60, 3 70, 4 80)** · **Power On Level (99 Last, 0 Mute, else a level)** · Mute Level | no |
 | Audio ▸ Audio Delay (6) | Auto Lip Sync · Adjust · Lip Sync display · TV Delay | `PSDELAY` only |
@@ -48,7 +48,7 @@ Values were read on the owner's receiver. "Telnet" says whether the published te
 1. **On-screen displays:**
    - The three Video OSD settings: Volume Top, Bottom or Off; Info On or Off; Now Playing Always or Auto Off.
    - The ECO meter OSD.
-   - The Information "Status" notifications.
+   - The Notification Alerts (Denon's own messages).
 
    These are the pop-ups the owner finds intrusive. This is #28.
 2. **Live signal status** (Information): incoming audio format, sample rate, and video resolution, HDR and color in and out. Useful as read-only properties or variables, for example "is the TV getting Dolby Vision".

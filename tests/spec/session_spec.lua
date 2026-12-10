@@ -595,3 +595,59 @@ describe("driver.lua with the receiver proxy (#15)", function()
 		assert.is_true(found)
 	end)
 end)
+
+describe("driver.lua with the on-screen displays (#28)", function()
+	local fake, web_writes
+
+	before_each(function()
+		fresh_modules()
+		package.loaded["dn.osd"] = nil
+		package.loaded["dn.websetup"] = nil
+		web_writes = {}
+		local info = 1
+		fake = fake_c4.install({
+			web = function(url)
+				local data = url:match("set_config%?type=7&data=(.*)$")
+				if data then
+					web_writes[#web_writes + 1] = data
+					info = tonumber(data:match("%%3CInfo%%3E(%d)")) or info
+					return 200, ""
+				elseif url:find("/ajax/video/get_config?type=7", 1, true) then
+					return 200, "<OnScreenDisplay><Volume>2</Volume><Info>" .. info
+						.. "</Info><NowPlaying>1</NowPlaying></OnScreenDisplay>"
+				end
+				return 200, "<ECO><OnScreenDisplay>3</OnScreenDisplay></ECO><Notifications><Alerts>1</Alerts></Notifications>"
+			end,
+		})
+		local rcv = fake_receiver.new(fake.clock, { power = "on" })
+		fake:attach_receiver(rcv)
+		dofile("src/realavr_x2600h/driver.lua")
+		OnDriverInit()
+		OnDriverLateInit()
+		fake.clock:advance(10000)
+	end)
+
+	after_each(function()
+		OnDriverDestroyed()
+		fake_c4.uninstall(fake)
+	end)
+
+	it("reads the receiver after connecting, then applies a property change and fills the variable", function()
+		assert.are.equal("Volume Top, Info On, Now Playing Always On, ECO meter Off, Alerts On",
+			fake.properties["On-Screen Display"])
+		assert.are.equal(0, #web_writes)
+		assert.are.equal("On", fake.variables["INFO_OSD"])
+		Properties["Info OSD"] = "Off"
+		OnPropertyChanged("Info OSD")
+		fake.clock:advance(5000)
+		assert.are.same({ "%3COnScreenDisplay%3E%3CInfo%3E0%3C%2FInfo%3E%3C%2FOnScreenDisplay%3E" }, web_writes)
+		assert.are.equal("Off", fake.variables["INFO_OSD"])
+		assert.is_truthy(fake.urls[1].url:find("^https://10%.0%.2%.170:10443/ajax/"))
+	end)
+
+	it("runs the Set Info OSD Programming command", function()
+		ExecuteCommand("Set Info OSD", { State = "Off" })
+		fake.clock:advance(5000)
+		assert.are.equal(1, #web_writes)
+	end)
+end)

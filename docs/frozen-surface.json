@@ -613,6 +613,18 @@
      }
     }
    },
+   "Set Info OSD": {
+    "params": {
+     "State": {
+      "type": "LIST",
+      "values": [
+       "On",
+       "Off",
+       "Follow Property"
+      ]
+     }
+    }
+   },
    "Set Surround Mode": {
     "params": {
      "Mode": {
@@ -746,6 +758,19 @@
      },
      "dB": {
       "type": "RANGED_FLOAT"
+     }
+    }
+   },
+   "Set Volume OSD": {
+    "params": {
+     "Mode": {
+      "type": "LIST",
+      "values": [
+       "Top",
+       "Bottom",
+       "Off",
+       "Follow Property"
+      ]
      }
     }
    },
@@ -995,6 +1020,13 @@
    "HEADPHONE_EQ": {
     "type": "BOOL"
    },
+   "INFO_OSD": {
+    "type": "LIST",
+    "values": [
+     "On",
+     "Off"
+    ]
+   },
    "LOUDNESS_MANAGEMENT": {
     "type": "BOOL"
    },
@@ -1220,6 +1252,14 @@
      "AUX2",
      "TV Audio",
      "CD"
+    ]
+   },
+   "VOLUME_OSD": {
+    "type": "LIST",
+    "values": [
+     "Top",
+     "Bottom",
+     "Off"
     ]
    },
    "ZONE2_AUTO_STANDBY": {
@@ -1688,6 +1728,12 @@
    "51": {
     "name": "Tuner Frequency Changed"
    },
+   "52": {
+    "name": "Info OSD Changed"
+   },
+   "53": {
+    "name": "Volume OSD Changed"
+   },
    "6": {
     "name": "Zone 2 Auto Standby Changed"
    },
@@ -1714,11 +1760,17 @@
    "Driver Version": {
     "type": "STRING"
    },
+   "ECO Meter OSD": {
+    "type": "LIST"
+   },
    "Enforce Max Volume": {
     "type": "LIST"
    },
    "Firmware": {
     "type": "STRING"
+   },
+   "Info OSD": {
+    "type": "LIST"
    },
    "Input Change Pause (ms)": {
     "type": "RANGED_INTEGER"
@@ -1730,6 +1782,15 @@
     "type": "RANGED_INTEGER"
    },
    "Model": {
+    "type": "STRING"
+   },
+   "Notification Alerts": {
+    "type": "LIST"
+   },
+   "Now Playing OSD": {
+    "type": "LIST"
+   },
+   "On-Screen Display": {
     "type": "STRING"
    },
    "Panel Follows Room Light": {
@@ -1745,6 +1806,48 @@
     "type": "STRING"
    },
    "Standby When All Zones Are Off": {
+    "type": "LIST"
+   },
+   "Volume OSD": {
+    "type": "LIST"
+   },
+   "Volume OSD on AUX1": {
+    "type": "LIST"
+   },
+   "Volume OSD on AUX2": {
+    "type": "LIST"
+   },
+   "Volume OSD on Blu-ray": {
+    "type": "LIST"
+   },
+   "Volume OSD on Bluetooth": {
+    "type": "LIST"
+   },
+   "Volume OSD on CBL/SAT": {
+    "type": "LIST"
+   },
+   "Volume OSD on CD": {
+    "type": "LIST"
+   },
+   "Volume OSD on DVD": {
+    "type": "LIST"
+   },
+   "Volume OSD on Game": {
+    "type": "LIST"
+   },
+   "Volume OSD on HEOS Music": {
+    "type": "LIST"
+   },
+   "Volume OSD on Media Player": {
+    "type": "LIST"
+   },
+   "Volume OSD on Phono": {
+    "type": "LIST"
+   },
+   "Volume OSD on TV Audio": {
+    "type": "LIST"
+   },
+   "Volume OSD on Tuner": {
     "type": "LIST"
    },
    "Volume Step Main (dB)": {
@@ -1823,7 +1926,9 @@
    "TUNER_PRESET:NUMBER",
    "VOLUME_LIMIT_DB:FLOAT",
    "ZONE2_AVAILABLE:BOOL",
-   "TUNER_FREQUENCY:STRING"
+   "TUNER_FREQUENCY:STRING",
+   "INFO_OSD:STRING",
+   "VOLUME_OSD:STRING"
   ]
  }
 }
