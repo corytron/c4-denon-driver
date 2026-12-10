@@ -42,6 +42,8 @@ built against; **review** = a dated read of a change, with its findings;
   (#28).
 - [`avrsim-model.md`](avrsim-model.md): the GPU Monte Carlo of the session
   layer.
+- [`icons-design.md`](icons-design.md): the icons in Composer, on Navigators
+  and on Halo, and their GPU renderer (#38).
 - [`frozen-surface.json`](frozen-surface.json): the driver's Programming
   surface as a frozen snapshot, checked by the tooling so it cannot change by
   accident.
