@@ -37,6 +37,16 @@ class DriverXmlTest(unittest.TestCase):
         self.assertEqual("True", caps.findtext("has_discrete_input_select"))
         self.assertEqual("False", caps.findtext("has_toad_input_select"))
 
+    def test_audio_connections_offer_no_hdmi(self):
+        # #41: on an AVR the HDMI video connections carry the audio; an HDMI audio class is redundant.
+        for c in self.connections:
+            if c.findtext("type") == "6":
+                classes = [x.findtext("classname") for x in c.iter("class")]
+                self.assertNotIn("HDMI", classes, c.findtext("id"))
+        hdmi_video = [c for c in self.connections
+                      if c.findtext("type") == "5" and "HDMI" in [x.findtext("classname") for x in c.iter("class")]]
+        self.assertEqual(10, len(hdmi_video), "9 HDMI video inputs and the HDMI monitor output keep HDMI")
+
     def test_connection_ids_are_unique(self):
         ids = [c.findtext("id") for c in self.connections]
         self.assertEqual(len(ids), len(set(ids)))

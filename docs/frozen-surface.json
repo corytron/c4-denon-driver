@@ -1371,7 +1371,6 @@
     "classes": [
      "DIGITAL_COAX",
      "DIGITAL_OPTICAL",
-     "HDMI",
      "STEREO"
     ],
     "name": "CBL/SAT",
@@ -1382,7 +1381,6 @@
     "classes": [
      "DIGITAL_COAX",
      "DIGITAL_OPTICAL",
-     "HDMI",
      "STEREO"
     ],
     "name": "DVD",
@@ -1393,7 +1391,6 @@
     "classes": [
      "DIGITAL_COAX",
      "DIGITAL_OPTICAL",
-     "HDMI",
      "STEREO"
     ],
     "name": "Blu-ray",
@@ -1404,7 +1401,6 @@
     "classes": [
      "DIGITAL_COAX",
      "DIGITAL_OPTICAL",
-     "HDMI",
      "STEREO"
     ],
     "name": "Game",
@@ -1415,7 +1411,6 @@
     "classes": [
      "DIGITAL_COAX",
      "DIGITAL_OPTICAL",
-     "HDMI",
      "STEREO"
     ],
     "name": "Media Player",
@@ -1426,7 +1421,6 @@
     "classes": [
      "DIGITAL_COAX",
      "DIGITAL_OPTICAL",
-     "HDMI",
      "STEREO"
     ],
     "name": "AUX1",
@@ -1437,7 +1431,6 @@
     "classes": [
      "DIGITAL_COAX",
      "DIGITAL_OPTICAL",
-     "HDMI",
      "STEREO"
     ],
     "name": "AUX2",
@@ -1448,7 +1441,6 @@
     "classes": [
      "DIGITAL_COAX",
      "DIGITAL_OPTICAL",
-     "HDMI",
      "STEREO"
     ],
     "name": "TV Audio",
@@ -1459,7 +1451,6 @@
     "classes": [
      "DIGITAL_COAX",
      "DIGITAL_OPTICAL",
-     "HDMI",
      "STEREO"
     ],
     "name": "CD",
