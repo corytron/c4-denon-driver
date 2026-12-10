@@ -111,6 +111,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <li><b>Update in place.</b> Install the new <code>realavr_x2600h.c4z</code> through <b>Driver</b> &#9656; <b>Add or Update Driver or Agent&hellip;</b>. Every existing device is updated and keeps its bindings and programming. <b>Never delete the device and add it again</b> to fix something: it loses its connections and its programming lines.</li>
 <li><b>Check Driver Version</b> afterwards. A newer build has a higher number.</li>
 <li><div class="warn"><b>A change to the driver's capabilities needs a controller reboot.</b> Some builds change what the driver declares to Control4 (for example build 45, which added discrete input selection). Composer asks <i>Restart Director?</i> after such an update, but answering Yes does <b>not</b> load the change. <b>Reboot the controller from System Manager</b> (it runs elevated; nothing in Composer can do it). Until then rooms cannot switch inputs. A change to Lua code or to connections takes effect at once. The changelog says when a release needs the reboot.</div></li>
+<li><b>Icons.</b> The receiver, Tuner, HEOS Music and Bluetooth tiles carry RealAVR's own receiver art (build 52, #38). After an update that changes them, reboot the controller as above, then choose <b>File &gt; Refresh Navigators</b> in Composer so touch screens, the app and Halo remotes load the new tiles. A device added before the icons may keep the generic picture in Composer's project tree.</li>
 </ul>
 
 <h2 id="wiring">4. Connections and rooms</h2>
@@ -533,7 +534,6 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <tr><td>#14</td><td>After a long silence that overlaps a connect, a few values can stay stale until the next read. Run <b>Refresh State</b>.</td></tr>
 <tr><td>#11</td><td>Session housekeeping: a backward clock step at boot can stall commands for the length of the step; changing <b>Command Spacing (ms)</b> or <b>Input Change Pause (ms)</b> can cost one extra reconnect wait; the 30-second check is not spaced with other commands.</td></tr>
 <tr><td>#23</td><td>Minor: Picture Mode and Audio Input Mode can briefly show a value that is not a mode; <code>TUNER_FREQUENCY</code> can briefly show a wrong value between a band report and a frequency report; a receiver in standby at connect that then powers on makes a burst of <i>Changed</i> events; a half-dB bass level can go out; AM 520 is accepted though 530 is the lowest; list conditionals treat every comparison other than <i>not equal</i> as <i>equal</i>.</td></tr>
-<tr><td>#38</td><td>The driver has no custom receiver icon yet; Composer, Navigators and Halo show Control4's standard ones.</td></tr>
 <tr><td>#3</td><td>A read-only probe of the receiver's other interfaces (its HTTP and HEOS ports) is not complete. The driver uses telnet and the setup page only.</td></tr>
 </table>
 
