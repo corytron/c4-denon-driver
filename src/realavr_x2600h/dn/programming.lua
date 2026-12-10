@@ -14,6 +14,7 @@
 --            first: the driver hands in an adapter that fills it in.)
 --   vars     {add(name, value, type, read_only), set(name, value), fire(event_id)} (dn.runtime.variables()).
 -- Methods: :init() (OnDriverInit), :execute(name, params), :test(name, params), :on_change(path, value),
+--   :on_local(path),
 --   :on_probe_done(), :stop().
 --
 -- D3: a variable or event changes only because the receiver said so (on_change, on_probe_done), never when
@@ -179,6 +180,23 @@ function Programming:on_change(path)
 	local st = session:state()
 	for _, v in ipairs(list) do
 		self:_refresh(v, st, false)
+	end
+end
+
+-- A value read outside the telnet session (the Web Setup, #28): like on_change, but the first fill of a
+-- variable is silent (D3).
+function Programming:on_local(path)
+	if self.stopped then
+		return
+	end
+	local list = BY_PATH[path]
+	local session = self:_session()
+	if not list or not session then
+		return
+	end
+	local st = session:state()
+	for _, v in ipairs(list) do
+		self:_refresh(v, st, true)
 	end
 end
 

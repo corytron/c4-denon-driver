@@ -87,6 +87,28 @@ Tone Control on first if it is off. The receiver ignores tone while Dynamic EQ i
 tuning commands never change the input by themselves.</li>
 </ul>
 
+<h2>On-screen displays (optional)</h2>
+<p>The driver can switch the receiver's on-screen pop-ups through the receiver's own setup page
+(HTTPS port 10443 at the receiver's address; nothing else to set up). Every setting starts at
+<i>Leave as set</i>, so nothing changes until you choose.</p>
+<ul>
+<li><b>Volume OSD</b> (Top or Bottom): where the receiver's volume bar shows. Then, for each input,
+<b>Volume OSD on &lt;input&gt;</b>: <i>Receiver's</i>, or <i>Source's own</i> for a source that shows its
+own volume overlay while it controls the receiver (an Apple TV, for example). On a <i>Source's own</i>
+input the receiver's bar is off, also for Control4 volume changes; the driver switches it as the input
+changes.</li>
+<li><b>Info OSD</b> (the banners at power-on and on input or surround changes), <b>Now Playing OSD</b>,
+<b>ECO Meter OSD</b> and <b>Notification Alerts</b> (Denon's own messages): On or Off, or as listed.</li>
+<li>The driver applies them when it connects, when the receiver turns on, when the input changes and
+when you change a setting, and only while the receiver is on. <i>On-Screen Display</i> shows what the
+receiver last reported, or why it could not be read (for example Setup Lock).</li>
+<li>Programming: <b>Set Info OSD</b> and <b>Set Volume OSD</b> override the settings until the receiver
+next turns on, or until <i>Follow Property</i>; the variables <i>Info OSD</i> and <i>Volume OSD</i>
+show the receiver's values.</li>
+<li>The receiver's setup page uses a self-signed certificate, so the driver does not verify it. It sends
+no passwords or other secrets, only these settings.</li>
+</ul>
+
 <h2>Programming</h2>
 <p>Device-specific commands, each with its variable, a "… Changed" event and, for lists and on/off
 settings, a conditional. Variables show what the receiver reports and are read-only.</p>

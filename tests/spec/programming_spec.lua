@@ -93,6 +93,7 @@ describe("dn.programming", function()
 			avproxy = stub_target("avproxy", routes),
 			sound = stub_target("sound", routes),
 			tuner = stub_target("tuner", routes),
+			osd = stub_target("osd", routes),
 		}
 		prog = programming.new(deps, session, targets, rt)
 		prog:init()
@@ -263,6 +264,9 @@ describe("dn.programming", function()
 			T("Zone 2 Follows Main", {}, "Z2SOURCE"),
 			R("Tuner Band", { Band = "AM" }, "tuner", "SET_INPUT", { INPUT = 3020 }),
 			R("Tuner Band", { Band = "FM" }, "tuner", "SET_INPUT", { INPUT = 3021 }),
+			R("Set Info OSD", { State = "Off" }, "osd", "INFO", { STATE = "Off" }),
+			R("Set Info OSD", { State = "Follow Property" }, "osd", "INFO", { STATE = "Follow Property" }),
+			R("Set Volume OSD", { Mode = "Bottom" }, "osd", "VOLUME", { MODE = "Bottom" }),
 			S("Tuner Preset", { Preset = 5 }, "TPAN05", "tuner.preset", 5),
 			S("Tuner Preset", { Preset = 56 }, "TPAN56", "tuner.preset", 56),
 			T("Tuner Preset Store", { Preset = 7, Confirm = "Overwrite" }, "TPANMEM07"),
@@ -328,6 +332,8 @@ describe("dn.programming", function()
 			{ "Audio Input Mode", { Mode = "Optical" } },
 			{ "All Zone Stereo", { State = "Auto" } },
 			{ "Tuner Band", { Band = "DAB" } },
+			{ "Set Info OSD", { State = "Auto" } },
+			{ "Set Volume OSD", { Mode = "Left" } },
 			{ "Tuner Preset", { Preset = 0 } },
 			{ "Tuner Preset", { Preset = 57 } },
 			{ "Tuner Preset Store", { Preset = 7, Confirm = "No" } },
@@ -552,6 +558,8 @@ describe("dn.programming", function()
 			V("TUNER_PRESET", "TPAN05", "5", "TPANOFF", "0"),
 			V("VOLUME_LIMIT_DB", "MVMAX 98", "18", "MVMAX 755", "-4.5"),
 			V("ZONE2_AVAILABLE", "Z2ON", "1"),
+			D("INFO_OSD", "osd.info", "On", "On", "Off", "Off"),
+			D("VOLUME_OSD", "osd.volume", "Top", "Top", "Off", "Off"),
 		}
 
 		local function lines_of(x)
@@ -631,6 +639,20 @@ describe("dn.programming", function()
 			prog:on_probe_done()
 			feed("PSDYNEQ OFF", true)
 			assert.are.same({ event_id("DYNAMIC_EQ") }, vars.fires)
+		end)
+
+		it("fills a Web Setup value silently the first time, then fires on a change (#28, on_local)", function()
+			prog:on_probe_done()
+			st.osd.info = "On"
+			prog:on_local("osd.info")
+			assert.are.equal("On", value_of("INFO_OSD"))
+			assert.are.equal(0, fires_of("INFO_OSD"))
+			st.osd.info = "Off"
+			prog:on_local("osd.info")
+			assert.are.equal("Off", value_of("INFO_OSD"))
+			assert.are.equal(1, fires_of("INFO_OSD"))
+			prog:on_probe_done() -- a reconnect leaves the value as it was
+			assert.are.equal(1, fires_of("INFO_OSD"))
 		end)
 
 		it("leaves a variable at its initial value while the receiver has not said anything", function()

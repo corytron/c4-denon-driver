@@ -853,6 +853,180 @@
 				<default>Not bound</default>
 			</property>
 			<property>
+				<name>Volume OSD</name>
+				<type>LIST</type>
+				<items>
+					<item>Leave as set</item>
+					<item>Top</item>
+					<item>Bottom</item>
+				</items>
+				<default>Leave as set</default>
+			</property>
+			<property>
+				<name>Volume OSD on CBL/SAT</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Volume OSD on DVD</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Volume OSD on Blu-ray</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Volume OSD on Game</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Volume OSD on Media Player</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Volume OSD on AUX1</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Volume OSD on AUX2</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Volume OSD on TV Audio</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Volume OSD on CD</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Volume OSD on Phono</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Volume OSD on Tuner</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Volume OSD on HEOS Music</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Volume OSD on Bluetooth</name>
+				<type>LIST</type>
+				<items>
+					<item>Receiver's</item>
+					<item>Source's own</item>
+				</items>
+				<default>Receiver's</default>
+			</property>
+			<property>
+				<name>Info OSD</name>
+				<type>LIST</type>
+				<items>
+					<item>Leave as set</item>
+					<item>On</item>
+					<item>Off</item>
+				</items>
+				<default>Leave as set</default>
+			</property>
+			<property>
+				<name>Now Playing OSD</name>
+				<type>LIST</type>
+				<items>
+					<item>Leave as set</item>
+					<item>Always On</item>
+					<item>Auto Off</item>
+				</items>
+				<default>Leave as set</default>
+			</property>
+			<property>
+				<name>ECO Meter OSD</name>
+				<type>LIST</type>
+				<items>
+					<item>Leave as set</item>
+					<item>Always On</item>
+					<item>Auto</item>
+					<item>Off</item>
+				</items>
+				<default>Leave as set</default>
+			</property>
+			<property>
+				<name>Notification Alerts</name>
+				<type>LIST</type>
+				<items>
+					<item>Leave as set</item>
+					<item>On</item>
+					<item>Off</item>
+				</items>
+				<default>Leave as set</default>
+			</property>
+			<property>
+				<name>On-Screen Display</name>
+				<type>STRING</type>
+				<readonly>true</readonly>
+				<default>Not read yet</default>
+			</property>
+			<property>
 				<name>Connection</name>
 				<type>STRING</type>
 				<readonly>true</readonly>
@@ -1919,6 +2093,39 @@
 					</param>
 				</params>
 			</command>
+			<command>
+				<name>Set Info OSD</name>
+				<description>Set Info OSD: PARAM1</description>
+				<sort_order>52</sort_order>
+				<params>
+					<param>
+						<name>State</name>
+						<type>LIST</type>
+						<items>
+							<item>On</item>
+							<item>Off</item>
+							<item>Follow Property</item>
+						</items>
+					</param>
+				</params>
+			</command>
+			<command>
+				<name>Set Volume OSD</name>
+				<description>Set Volume OSD: PARAM1</description>
+				<sort_order>53</sort_order>
+				<params>
+					<param>
+						<name>Mode</name>
+						<type>LIST</type>
+						<items>
+							<item>Top</item>
+							<item>Bottom</item>
+							<item>Off</item>
+							<item>Follow Property</item>
+						</items>
+					</param>
+				</params>
+			</command>
 		</commands>
 		<!-- /surface:commands -->
 		<!-- surface:conditionals -->
@@ -2467,6 +2674,31 @@
 				<false_text>No</false_text>
 				<sort_order>34</sort_order>
 			</conditional>
+			<conditional>
+				<id>35</id>
+				<name>INFO_OSD</name>
+				<type>LIST</type>
+				<condition_statement>Info OSD</condition_statement>
+				<description>NAME Info OSD LOGIC STRING</description>
+				<items>
+					<item>On</item>
+					<item>Off</item>
+				</items>
+				<sort_order>35</sort_order>
+			</conditional>
+			<conditional>
+				<id>36</id>
+				<name>VOLUME_OSD</name>
+				<type>LIST</type>
+				<condition_statement>Volume OSD</condition_statement>
+				<description>NAME Volume OSD LOGIC STRING</description>
+				<items>
+					<item>Top</item>
+					<item>Bottom</item>
+					<item>Off</item>
+				</items>
+				<sort_order>36</sort_order>
+			</conditional>
 		</conditionals>
 		<!-- /surface:conditionals -->
 	</config>
@@ -2777,6 +3009,18 @@
 			<name>Tuner Frequency Changed</name>
 			<description>When the NAME Tuner Frequency changes</description>
 			<sort_order>50</sort_order>
+		</event>
+		<event>
+			<id>52</id>
+			<name>Info OSD Changed</name>
+			<description>When the NAME Info OSD changes</description>
+			<sort_order>51</sort_order>
+		</event>
+		<event>
+			<id>53</id>
+			<name>Volume OSD Changed</name>
+			<description>When the NAME Volume OSD changes</description>
+			<sort_order>52</sort_order>
 		</event>
 	</events>
 	<!-- /surface:events -->

@@ -171,6 +171,12 @@ function M.install(opts)
 		device_id = opts.device_id or 1001,
 		bound = opts.bound or {}, -- "consumer:binding" -> provider device (GetBoundProviderDevice)
 		binds = {}, -- C4:Bind / C4:Unbind
+		address = opts.address or "10.0.2.170", -- C4:GetBindingAddress
+		-- C4:url (#28): web(url) -> code, body | nil, nil, err. The default answers nothing.
+		web = opts.web or function()
+			return nil, nil, "no fake web"
+		end,
+		urls = {}, -- C4:url Get: { url, options }
 	}
 
 	if opts.split_seed then
@@ -284,6 +290,42 @@ function M.install(opts)
 		Unbind = function(_, consumer, consumer_binding)
 			record(fake.binds, { call = "unbind", consumer = consumer, consumer_binding = consumer_binding })
 			fake.bound[tostring(consumer) .. ":" .. tostring(consumer_binding)] = nil
+		end,
+
+		-- #28: API 32_serial_network_device/_2-GetBindingAddress.md; 35_url (Get, OnHeaders, OnDone,
+		-- SetOptions). OnDone runs 1 ms later on the virtual clock with one response {code, body}.
+		GetBindingAddress = function()
+			return fake.address
+		end,
+		url = function()
+			local t = {}
+			function t:SetOptions(o)
+				self.options = o
+				return self
+			end
+			function t:OnHeaders(fn)
+				self.on_headers = fn
+				return self
+			end
+			function t:OnDone(fn)
+				self.on_done = fn
+				return self
+			end
+			function t:Get(url)
+				record(fake.urls, { url = url, options = self.options })
+				local code, body, err = fake.web(url)
+				_G.C4:SetTimer(1, function()
+					if err then
+						return self.on_done(self, {}, 7, err)
+					end
+					if self.on_headers and self.on_headers(self, { code = code, headers = {} }) then
+						return self.on_done(self, {}, -1, "aborted")
+					end
+					self.on_done(self, { { code = code, body = body, headers = {} } }, 0, nil)
+				end)
+				return self
+			end
+			return t
 		end,
 
 		UpdateProperty = function(_, name, value)

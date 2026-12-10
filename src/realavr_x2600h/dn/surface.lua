@@ -10,7 +10,8 @@
 --   { name, params = { {name, type, items | min, max, step} }, run = <how> }
 --   run.wire(p) -> string | {strings} (nil = refuse), run.key (string | fn), run.kind,
 --       run.path + run.expected (string | fn): sent with session:set and its echo; no path: session:send;
---   run.target ("avproxy" | "sound" | "tuner") with run.command(p), run.params(p), or run.half(p) -> zone, half.
+--   run.target ("avproxy" | "sound" | "tuner" | "osd") with run.command(p), run.params(p),
+--   or run.half(p) -> zone, half.
 -- Variables (SDK: docs-driverworks-api 36_variable/_1-AddVariable.md): value strings, "1"/"0" for BOOL.
 --   { name, label, type, paths, fmt(get) -> string | nil, items?, true_text?, false_text?, current?, event }
 -- Events (docs-driverworks-xml 40_events_xml): one per variable, id = the variable's index.
@@ -533,6 +534,27 @@ add_command("Tuner Preset Store", { ranged_int("Preset", 1, 56), list("Confirm",
 	key = "TPANMEM",
 })
 
+-- On-screen displays (#28, docs/osd-design.md OS9): overrides held by dn.osd until the next power-on.
+add_command("Set Info OSD", { list("State", { "On", "Off", "Follow Property" }) }, {
+	target = "osd",
+	command = function()
+		return "INFO"
+	end,
+	params = function(p)
+		return { STATE = p.State }
+	end,
+})
+
+add_command("Set Volume OSD", { list("Mode", { "Top", "Bottom", "Off", "Follow Property" }) }, {
+	target = "osd",
+	command = function()
+		return "VOLUME"
+	end,
+	params = function(p)
+		return { MODE = p.Mode }
+	end,
+})
+
 -- ---------------------------------------------------------------------
 -- variables (table order is the order the variables are added, and the event ids)
 
@@ -735,6 +757,16 @@ add_variable("TUNER_FREQUENCY", "Tuner Frequency", "STRING", { "tuner.freq", "tu
 	end
 	return nil
 end)
+
+-- On-screen displays (#28, OS10): what the Web Setup last read.
+local function osd_fmt(path)
+	return function(get)
+		return get(path)
+	end
+end
+add_variable("INFO_OSD", "Info OSD", "STRING", { "osd.info" }, osd_fmt("osd.info"), { items = { "On", "Off" } })
+add_variable("VOLUME_OSD", "Volume OSD", "STRING", { "osd.volume" }, osd_fmt("osd.volume"),
+	{ items = { "Top", "Bottom", "Off" } })
 
 -- ---------------------------------------------------------------------
 -- events and conditionals, derived from the variables

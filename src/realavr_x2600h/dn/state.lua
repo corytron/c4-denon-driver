@@ -6,7 +6,7 @@ local M = {}
 local State = {}
 State.__index = State
 
-local FIELDS = { "unit", "main", "zone2", "settings", "channels", "tuner", "info" }
+local FIELDS = { "unit", "main", "zone2", "settings", "channels", "tuner", "info", "osd" }
 
 local IS_FIELD = {}
 for _, f in ipairs(FIELDS) do
@@ -82,6 +82,9 @@ function State:apply(e)
 	elseif kind == "info" then
 		-- model, serial, fw_<NAME> (stage3b-design 2)
 		return put(self.info, e.key, e.value), "info." .. e.key
+	elseif kind == "osd" then
+		-- what the Web Setup last read (docs/osd-design.md OS10)
+		return put(self.osd, e.key, e.value), "osd." .. e.key
 	end
 	return false, nil
 end

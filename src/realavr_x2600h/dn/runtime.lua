@@ -78,4 +78,50 @@ function M.store()
 	}
 end
 
+-- #28: the receiver's Web Setup over HTTPS (docs/osd-design.md OS1, OS3, OS4). API sources: 35_url/_5-Get.md,
+-- _8-OnDone.md (responses in order; errCode 0 on success, -1 when a callback aborted), _9-OnHeaders.md (true
+-- aborts), _12-SetOption.md / _13-SetOptions.md (timeout, connect_timeout, fail_on_error, ssl_verify_peer,
+-- ssl_verify_host); 32_serial_network_device/_2-GetBindingAddress.md (not in OnDriverInit).
+-- The receiver's certificate is self-signed with no usable name, so it cannot be verified (OS4); nothing
+-- secret is sent, and a redirect is refused.
+function M.web()
+	return {
+		host = function()
+			return C4:GetBindingAddress(M.BINDING)
+		end,
+		get = function(url, done)
+			local redirect
+			local transfer = C4:url()
+			transfer:SetOptions({
+				timeout = 10,
+				connect_timeout = 5,
+				fail_on_error = false,
+				ssl_verify_peer = false,
+				ssl_verify_host = false,
+			})
+			transfer:OnHeaders(function(_, response)
+				local code = type(response) == "table" and tonumber(response.code) or nil
+				if code and code >= 300 and code <= 399 then
+					redirect = code
+					return true
+				end
+				return false
+			end)
+			transfer:OnDone(function(_, responses, err_code, err_msg)
+				if redirect then
+					return done(nil, nil, "redirect " .. redirect .. " refused")
+				elseif err_code ~= 0 then
+					return done(nil, nil, tostring(err_msg or ("error " .. tostring(err_code))))
+				end
+				local r = type(responses) == "table" and responses[#responses] or nil
+				if type(r) ~= "table" then
+					return done(nil, nil, "no response")
+				end
+				done(r.code, r.body)
+			end)
+			transfer:Get(url, {})
+		end,
+	}
+end
+
 return M
