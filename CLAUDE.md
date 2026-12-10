@@ -23,7 +23,8 @@ Receiver 10.0.2.170, controller 10.0.2.10, VM 192.0.2.7, Windows VM 192.0.2.8, s
 - `tools/check.sh` before every commit (CI's one job: luacheck, busted, ruff, build).
 - `tools/avrsim.sh` runs the GPU Monte Carlo of the session (`docs/avrsim-model.md`; engine in `~/projects/gpu-toolkit`); `--parity N` checks it against the real Lua, `--write-fixture` rewrites the CI fixture. Any change to `dn.queue`, `dn.link`, `dn.session`, `dn.parser` or `dn.state` updates the engine, harness and fixture in the same PR.
 - `tools/build.sh` → `build/realavr_x2600h.c4z` (`<version>` = git commit count).
-- Releases: `gh release create vX.Y --generate-notes` with the `.c4z` attached (prereleases `vX.Y-beta.N`). `CHANGELOG.md` keeps an `## Unreleased` section.
+- Releases: `docs/release-checklist.md` (`gh release create vX.Y --title "X.Y <Name>" --notes "<codename blurb>" --generate-notes`, the `.c4z` attached; prereleases `vX.Y-beta.N`, never moved). Codenames in `.github/codenames.json`, blurbs in `.github/codename-notes.json`. `CHANGELOG.md` keeps an `## Unreleased` section.
+- Repo standard (#43, `docs/repo-standard-design.md`): community files, issue/PR templates, labels from `.github/labels.json` (applied with `gh label`, no workflow), Discussions for release announcements only. The dealer manual (`www/documentation.html`) follows the AWOL manual's chapters and quality: every property, command, variable, event and conditional, the move from Denon's driver with the way back, troubleshooting. A PR that changes behaviour updates the manual's chapter in the same PR.
 - Board: "Denon AVR driver" (board 7: `gh project item-add 7 --owner corytron --url <issue>`).
 - State: `docs/status.md`. Index: `docs/README.md`. Contract `docs/design.md`, research `docs/research/`.
 
