@@ -16,6 +16,10 @@ local M = {}
 
 M.SETTLE_MS = 1000
 M.RETRY_MS = 30000
+-- The receiver answers a read with the old value for a few seconds after a write (measured 2026-12-09: a read
+-- about 4 s after the write still showed it, while the screen already followed; Info took 7-10 s): the read-back
+-- waits.
+M.VERIFY_MS = 15000
 M.LEAVE = "Leave as set"
 M.OWN = "Source's own"
 M.FOLLOW = "Follow Property"
@@ -266,7 +270,10 @@ function Osd:_pass(is_retry, verify)
 			self.dirty = false
 			if self.verify_next then
 				self.verify_next = false
-				self:_pass(true, true)
+				self.timer = self.deps.after(M.VERIFY_MS, function()
+					self.timer = nil
+					self:_pass(true, true)
+				end)
 			else
 				self:_trigger()
 			end
