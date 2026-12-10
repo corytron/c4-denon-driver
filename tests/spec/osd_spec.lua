@@ -186,7 +186,7 @@ describe("dn.osd", function()
 			props = { ["Volume OSD"] = "Top", ["Info OSD"] = "Off", ["Now Playing OSD"] = "Auto Off",
 				["ECO Meter OSD"] = "Off", ["Notification Alerts"] = "Off" }
 			o:on_probe_done()
-			clock:advance(2000)
+			clock:advance(2000 + osd.VERIFY_MS)
 			assert.are.same({ "set video7 Info=0", "set video7 NowPlaying=2", "set general3 OnScreenDisplay=3",
 				"set general12 Alerts=0" }, writes())
 			assert.are.equal("Volume Top, Info Off, Now Playing Auto Off, ECO meter Off, Alerts Off", shown[#shown])
@@ -322,7 +322,9 @@ describe("dn.osd", function()
 			props = { ["Info OSD"] = "Off" }
 			receiver.stubborn = true
 			o:on_probe_done()
-			clock:advance(5000)
+			clock:advance(2000)
+			assert.are.equal(4, #requests) -- the read-back waits
+			clock:advance(osd.VERIFY_MS)
 			assert.are.same({ "get video7", "get general3", "get general12", "set video7 Info=0",
 				"get video7", "get general3", "get general12" }, requests)
 			assert.is_truthy(shown[#shown]:find("Info On", 1, true))

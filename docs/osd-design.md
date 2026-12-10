@@ -46,7 +46,7 @@ The route is the receiver's Web Setup. Source: [`research/websetup-inventory-202
     - **423:** "Setup Lock is on at the receiver". Nothing more is tried until the next trigger.
     - **A redirect (3xx):** the transfer is aborted in `OnHeaders` (API `35_url/_9`).
     - **Anything else, or a body over 16 KB:** a failure.
-  - **After a write:** a pass that wrote is followed at once by a read-only pass, and only what that read shows is displayed and published. A write alone is never taken as proof, and a value the receiver did not keep is logged (#30 review m4).
+  - **After a write:** a pass that wrote is followed, 15 s later, by a read-only pass (the receiver answers a read with the old value for up to about 10 s after a write: measured on the owner's receiver, 2026-12-09), and only what that read shows is displayed and published. A write alone is never taken as proof, and a value the receiver did not keep is logged (#30 review m4).
   - **One address per pass:** a pass takes the receiver's address once, and uses it for all its requests (#30 review M2).
 - **OS4 TLS:**
   - **Certificate checks are off:** the receiver serves a self-signed certificate with no usable name. So the request turns off `ssl_verify_peer` and `ssl_verify_host` (API `35_url/_12-SetOption`) for these requests only.

@@ -169,7 +169,7 @@ describe("session through driver.lua", function()
 				end
 			end
 			ExecuteCommand("LUA_ACTION", { ACTION = "Refresh State" })
-			fake.clock:advance(15000)
+			fake.clock:advance(25000)
 			local after = 0
 			for _, e in ipairs(writes(rcv)) do
 				if e.line == "VIALL2?" then
@@ -206,7 +206,7 @@ describe("session through driver.lua", function()
 			ExecuteCommand("LUA_ACTION", { ACTION = "Refresh State" })
 			rcv.serial = "DNTEST0000009"
 			ExecuteCommand("LUA_ACTION", { ACTION = "Refresh State" })
-			fake.clock:advance(15000)
+			fake.clock:advance(25000)
 			for _, l in ipairs(fake.logs) do
 				assert.is_nil(tostring(l.msg):find("DNTEST", 1, true), l.msg)
 			end
@@ -443,7 +443,7 @@ describe("session:set with a table of allowed echoes (stage2-design 4.1, R37)", 
 			s:status(st == "ONLINE")
 		end)
 		s:start()
-		fake.clock:advance(15000)
+		fake.clock:advance(25000)
 	end)
 
 	after_each(function()
@@ -639,7 +639,7 @@ describe("driver.lua with the on-screen displays (#28)", function()
 		assert.are.equal("On", fake.variables["INFO_OSD"])
 		Properties["Info OSD"] = "Off"
 		OnPropertyChanged("Info OSD")
-		fake.clock:advance(5000)
+		fake.clock:advance(25000)
 		assert.are.same({ "%3COnScreenDisplay%3E%3CInfo%3E0%3C%2FInfo%3E%3C%2FOnScreenDisplay%3E" }, web_writes)
 		assert.are.equal("Off", fake.variables["INFO_OSD"])
 		assert.is_truthy(fake.urls[1].url:find("^https://10%.0%.2%.170:10443/ajax/"))
