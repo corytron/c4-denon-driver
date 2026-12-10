@@ -136,9 +136,13 @@ function Osd:on_probe_done()
 end
 
 function Osd:on_change(path, value)
-	if path == "unit.power" and value == "on" then
-		self.overrides = {} -- OS9: an override lasts until the next power-on
-		self:_trigger()
+	if path == "unit.power" then
+		if value == "on" then
+			self:_trigger()
+		else
+			-- OS9: an override lasts while the unit is on; one sent in standby waits for power-on (#30 M1)
+			self.overrides = {}
+		end
 	elseif path == "main.input" then
 		self:_trigger()
 	end
@@ -192,8 +196,14 @@ local function status_of(values)
 	return table.concat(parts, ", ")
 end
 
--- OS8: read the three menus, write what differs, then show and publish.
-function Osd:_pass(is_retry)
+-- May this pass still touch the receiver? (checked before it starts and before every write, #30 M2)
+function Osd:_may_act()
+	return not self.ctx.blocked() and self:_state("unit.power") == "on"
+end
+
+-- OS8: read the three menus, write what differs, then read again (verify) and show and publish only what was
+-- read. `verify`: a pass that only reads, after one that wrote (OS3: a write is never proof).
+function Osd:_pass(is_retry, verify)
 	if self.stopped or self.running then
 		return
 	end
@@ -213,15 +223,17 @@ function Osd:_pass(is_retry)
 	self.gen = self.gen + 1
 	local gen = self.gen
 	local web = self.ctx.web
+	local host = web:host() -- one address for the whole pass (#30 M2)
 	local values = {}
+	local wrote = false
 
-	local function done(err, code)
+	local function done(err, code, what)
 		if gen ~= self.gen then
 			return
 		end
 		self.running = false
 		if err then
-			self.ctx.show("Not read: " .. err)
+			self.ctx.show((what or "Not read") .. ": " .. err)
 			self.deps.log.info("osd: " .. err)
 			if not is_retry and code ~= 423 and not self.stopped then
 				self.retry = self.deps.after(M.RETRY_MS, function()
@@ -229,6 +241,9 @@ function Osd:_pass(is_retry)
 					self:_pass(true)
 				end)
 			end
+		elseif wrote then
+			self.verify_next = true -- read back before showing anything (OS3)
+			self.dirty = true
 		else
 			self.ctx.show(status_of(values))
 			for _, key in ipairs({ "info", "volume" }) do
@@ -237,10 +252,24 @@ function Osd:_pass(is_retry)
 					self.ctx.publish(key, M.ITEMS[key].labels[v.value])
 				end
 			end
+			if verify then
+				for _, key in ipairs(M.ORDER) do
+					local code_wanted = M.ITEMS[key].codes[wanted[key] or ""]
+					local v = values[key]
+					if code_wanted and v and v.writable and v.value ~= code_wanted then
+						self.deps.log.info("osd: the receiver did not keep " .. M.ITEMS[key].name .. " " .. wanted[key])
+					end
+				end
+			end
 		end
 		if self.dirty and not self.stopped then
 			self.dirty = false
-			self:_trigger()
+			if self.verify_next then
+				self.verify_next = false
+				self:_pass(true, true)
+			else
+				self:_trigger()
+			end
 		end
 	end
 
@@ -250,6 +279,9 @@ function Osd:_pass(is_retry)
 		if not key then
 			return done(nil)
 		end
+		if not self:_may_act() then
+			return done(nil) -- standby or the identity gate came in during the pass
+		end
 		local item = M.ITEMS[key]
 		local code = item.codes[wanted[key]]
 		web:set(item.menu, item.ctype, item.parent, item.leaf, code, function(ok, err, status)
@@ -257,22 +289,24 @@ function Osd:_pass(is_retry)
 				return
 			end
 			if not ok then
-				return done(err, status)
+				return done(err, status, "Not written")
 			end
+			wrote = true
 			self.deps.log.info("osd: " .. item.name .. " set to " .. wanted[key])
-			values[key].value = code
 			write(i + 1)
-		end)
+		end, host)
 	end
 
 	local function read(i)
 		local m = M.MENUS[i]
 		if not m then
-			for _, key in ipairs(M.ORDER) do
-				local v = values[key]
-				local code = M.ITEMS[key].codes[wanted[key] or ""]
-				if code and v and v.writable and v.value ~= code then
-					writes[#writes + 1] = key
+			if not verify then
+				for _, key in ipairs(M.ORDER) do
+					local v = values[key]
+					local code = M.ITEMS[key].codes[wanted[key] or ""]
+					if code and v and v.writable and v.value ~= code then
+						writes[#writes + 1] = key
+					end
 				end
 			end
 			return write(1)
@@ -294,7 +328,7 @@ function Osd:_pass(is_retry)
 				end
 			end
 			read(i + 1)
-		end)
+		end, host)
 	end
 	read(1)
 end

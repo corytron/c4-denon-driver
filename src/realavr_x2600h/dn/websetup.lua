@@ -5,7 +5,7 @@
 --   deps       {now, after, log}
 --   transport  {host() -> address | nil, get(url, done(code | nil, body | nil, err | nil))}
 --              (dn.runtime.web(): C4:url with the receiver's self-signed certificate accepted, OS4)
--- Methods: :get(menu, type, cb), :set(menu, type, parent, leaf, value, cb), :stop().
+-- Methods: :host(), :get(menu, type, cb, host?), :set(menu, type, parent, leaf, value, cb, host?), :stop().
 --   cb(ok, body_or_err, code): one request at a time, in order (OS3).
 -- Pure helpers: M.leaf(body, parent, leaf) -> value, writable; M.data(parent, leaf, value); M.encode(s).
 
@@ -35,7 +35,7 @@ function M.data(parent, leaf, value)
 end
 
 -- The whole number in <leaf> inside the first <parent> element, and whether the page offers it as
--- selectable (no display attribute, or display="3"). nil when the parent or the leaf is missing.
+-- selectable (no display attribute or display="3", and not gray="1"). nil when the parent or the leaf is missing.
 function M.leaf(body, parent, leaf)
 	if type(body) ~= "string" or not valid_name(parent) or not valid_name(leaf) then
 		return nil
@@ -53,7 +53,8 @@ function M.leaf(body, parent, leaf)
 		return nil
 	end
 	local display = attrs:match('display%s*=%s*"(%d+)"')
-	return tonumber(v), display == nil or display == "3"
+	local gray = attrs:match('gray%s*=%s*"(%d+)"')
+	return tonumber(v), (display == nil or display == "3") and gray ~= "1"
 end
 
 local Web = {}
@@ -63,16 +64,22 @@ function M.new(deps, transport)
 	return setmetatable({ deps = deps, transport = transport, queue = {}, busy = false }, Web)
 end
 
-function Web:get(menu, ctype, cb)
-	self:_push({ verb = "get", menu = menu, ctype = ctype, cb = cb })
+-- The receiver's address now; a pass fixes it for all its requests (#30 review M2).
+function Web:host()
+	return self.transport.host()
 end
 
-function Web:set(menu, ctype, parent, leaf, value, cb)
+-- `host` (optional): the address to use instead of asking the transport again.
+function Web:get(menu, ctype, cb, host)
+	self:_push({ verb = "get", menu = menu, ctype = ctype, cb = cb, host = host })
+end
+
+function Web:set(menu, ctype, parent, leaf, value, cb, host)
 	if not valid_name(parent) or not valid_name(leaf) or not tostring(value):match("^%-?%d+$") then
 		cb(false, "invalid setting", nil)
 		return
 	end
-	self:_push({ verb = "set", menu = menu, ctype = ctype, data = M.data(parent, leaf, value), cb = cb })
+	self:_push({ verb = "set", menu = menu, ctype = ctype, data = M.data(parent, leaf, value), cb = cb, host = host })
 end
 
 function Web:stop()
@@ -115,7 +122,7 @@ function Web:_next()
 		req.cb(false, "invalid request", nil)
 		return self:_next()
 	end
-	local host = self.transport.host()
+	local host = req.host or self.transport.host()
 	if type(host) ~= "string" or not host:match("^[%w%.%-]+$") then
 		req.cb(false, "no receiver address", nil)
 		return self:_next()

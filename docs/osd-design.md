@@ -37,6 +37,7 @@ The route is the receiver's Web Setup. Source: [`research/websetup-inventory-202
   - **How a read is parsed:** the value is the first whole number in the leaf, found inside its parent element (`OnScreenDisplay`, `ECO`, `Notifications`).
   - **One leaf per write:** each write changes a single leaf, as the page itself does.
   - **Missing leaves:** a leaf missing from a read, or showing `display="1"`, does not exist on this model. It is never written.
+  - **Greyed-out leaves:** a leaf with `display="2"` or `gray="1"` is shown greyed out and is never written. The receiver does send `gray="1"` on other items (#30 review m3).
 - **OS3 Requests:**
   - **Timing:** one request at a time, queued in order, each with a 10 s total timeout.
   - **Answers:**
@@ -45,7 +46,8 @@ The route is the receiver's Web Setup. Source: [`research/websetup-inventory-202
     - **423:** "Setup Lock is on at the receiver". Nothing more is tried until the next trigger.
     - **A redirect (3xx):** the transfer is aborted in `OnHeaders` (API `35_url/_9`).
     - **Anything else, or a body over 16 KB:** a failure.
-  - **After a write:** the leaf is read back on the next pass. A write alone is never taken as proof.
+  - **After a write:** a pass that wrote is followed at once by a read-only pass, and only what that read shows is displayed and published. A write alone is never taken as proof, and a value the receiver did not keep is logged (#30 review m4).
+  - **One address per pass:** a pass takes the receiver's address once, and uses it for all its requests (#30 review M2).
 - **OS4 TLS:**
   - **Certificate checks are off:** the receiver serves a self-signed certificate with no usable name. So the request turns off `ssl_verify_peer` and `ssl_verify_host` (API `35_url/_12-SetOption`) for these requests only.
   - **What crosses the connection:** the driver sends no credentials and no secret. The only data it sends are the fixed codes above, built from tables and not from any text a person typed.
@@ -86,6 +88,7 @@ The route is the receiver's Web Setup. Source: [`research/websetup-inventory-202
   - **Settle time:** a pass starts 1 s after its last trigger, so a burst makes one pass.
   - **Only while powered on:** a pass runs only while the unit is on. Writes in standby are not proven. A pass that would start in standby is dropped, because power-on triggers one anyway.
   - **Not past the identity gate:** while the identity gate refuses commands (stage 3b), a pass reads nothing and writes nothing.
+  - **Checked again before every write:** power and the gate are checked before each write too. A pass that meets standby or a closed gate writes nothing more (#30 review M2).
 - **OS8 A pass:**
   - **Reads:** it reads all three menus (video 7, general 3, general 12), so the status and the variables always show the receiver.
   - **Writes:** then it writes each leaf whose wanted value differs from what was read.
@@ -96,7 +99,7 @@ The route is the receiver's Web Setup. Source: [`research/websetup-inventory-202
   - **The commands:**
     - **Set Info OSD**, with `State` (On, Off, Follow Property).
     - **Set Volume OSD**, with `Mode` (Top, Bottom, Off, Follow Property).
-  - **How an override behaves:** On, Off, Top or Bottom sets an override that holds until the unit next powers on or Follow Property is chosen. Then the properties rule again.
+  - **How an override behaves:** On, Off, Top or Bottom sets an override that holds until the unit goes to standby or Follow Property is chosen. Then the properties rule again. An override sent while the unit is in standby takes effect at the next power-on (#30 review M1).
   - **The identity gate:** refused commands are refused here as for every Programming command.
 - **OS10 Variables:**
   - **The variables:** `INFO_OSD` (On, Off) and `VOLUME_OSD` (Top, Bottom, Off). They are STRING list variables, each with its "Changed" event and conditional, appended to `dn.surface`.

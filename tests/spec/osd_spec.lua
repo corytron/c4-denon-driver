@@ -78,7 +78,11 @@ describe("dn.osd", function()
 		end
 
 		local web = {
-			get = function(_, menu, ctype, cb)
+			host = function()
+				return "10.0.2.170"
+			end,
+			get = function(_, menu, ctype, cb, host)
+				assert.are.equal("10.0.2.170", host)
 				requests[#requests + 1] = "get " .. menu .. ctype
 				clock:after(10, function()
 					if fail then
@@ -87,13 +91,16 @@ describe("dn.osd", function()
 					cb(true, xml(menu .. ctype), 200)
 				end)
 			end,
-			set = function(_, menu, ctype, _parent, leaf, value, cb)
+			set = function(_, menu, ctype, _parent, leaf, value, cb, host)
+				assert.are.equal("10.0.2.170", host)
 				requests[#requests + 1] = "set " .. menu .. ctype .. " " .. leaf .. "=" .. value
 				clock:after(10, function()
 					if fail then
 						return cb(false, fail.err, fail.code)
 					end
-					receiver[menu .. ctype][leaf] = value
+					if not receiver.stubborn then
+						receiver[menu .. ctype][leaf] = value
+					end
 					cb(true, "", 200)
 				end)
 			end,
@@ -276,9 +283,60 @@ describe("dn.osd", function()
 			o:on_change("main.input", "BD")
 			clock:advance(2000)
 			assert.are.equal(2, #writes())
+			st["unit.power"] = "standby"
+			o:on_change("unit.power", "standby")
+			st["unit.power"] = "on"
 			o:on_change("unit.power", "on")
 			clock:advance(2000)
 			assert.are.same({ "set video7 Info=0", "set video7 Info=1", "set video7 Info=0" }, writes())
+		end)
+
+		it("keeps a command sent in standby for the next power-on (#30 M1)", function()
+			st["unit.power"] = "standby"
+			o:on_probe_done()
+			assert.are.equal("sent", o:command("INFO", { STATE = "Off" }))
+			clock:advance(5000)
+			assert.are.equal(0, #requests)
+			st["unit.power"] = "on"
+			o:on_change("unit.power", "on")
+			clock:advance(5000)
+			assert.are.same({ "set video7 Info=0" }, writes())
+		end)
+
+		it("writes nothing once the unit goes to standby or the identity gate closes mid-pass (#30 M2)", function()
+			props = { ["Info OSD"] = "Off" }
+			o:on_probe_done()
+			clock:advance(osd.SETTLE_MS + 15) -- the first read is in flight
+			st["unit.power"] = "standby"
+			clock:advance(5000)
+			assert.are.same({}, writes())
+			st["unit.power"] = "on"
+			o:config_changed()
+			clock:advance(osd.SETTLE_MS + 15)
+			blocked = true
+			clock:advance(5000)
+			assert.are.same({}, writes())
+		end)
+
+		it("reads back after writing and shows only what it read", function()
+			props = { ["Info OSD"] = "Off" }
+			receiver.stubborn = true
+			o:on_probe_done()
+			clock:advance(5000)
+			assert.are.same({ "get video7", "get general3", "get general12", "set video7 Info=0",
+				"get video7", "get general3", "get general12" }, requests)
+			assert.is_truthy(shown[#shown]:find("Info On", 1, true))
+			assert.are.same({ "info=On", "volume=Top" }, published)
+			assert.is_truthy(logs[#logs]:find("did not keep Info Off", 1, true))
+		end)
+
+		it("says a failed write is a write", function()
+			props = { ["Info OSD"] = "Off" }
+			o:on_probe_done()
+			clock:advance(osd.SETTLE_MS + 35) -- the three reads are done
+			fail = { err = "HTTP 500", code = 500 }
+			clock:advance(100)
+			assert.are.equal("Not written: HTTP 500", shown[#shown])
 		end)
 
 		it("follows the property again on Follow Property, and refuses an unknown value", function()

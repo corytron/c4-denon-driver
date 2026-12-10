@@ -20,6 +20,8 @@ describe("dn.websetup", function()
 			local grey = '<ECO><OnScreenDisplay display="2">1</OnScreenDisplay></ECO>'
 			assert.are.same({ 1, false }, { websetup.leaf(grey, "ECO", "OnScreenDisplay") })
 			local gone = '<ECO><OnScreenDisplay display="1">1</OnScreenDisplay></ECO>'
+			local grayed = '<ECO><OnScreenDisplay display="3" gray="1">1</OnScreenDisplay></ECO>'
+			assert.are.same({ 1, false }, { websetup.leaf(grayed, "ECO", "OnScreenDisplay") })
 			assert.are.same({ 1, false }, { websetup.leaf(gone, "ECO", "OnScreenDisplay") })
 		end)
 
