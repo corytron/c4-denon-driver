@@ -8,6 +8,9 @@
 	<modified>12/08/2026 12:00 PM</modified>
 	<!-- tools/build.sh stamps the git commit count here in the staged copy. -->
 	<version>1</version>
+	<!-- docs/icons-design.md section 3 (#38): the Composer pair, FUND 19_driver_icon_management. -->
+	<small image_source="c4z">icons/devices_sm/realavr_x2600h_16.png</small>
+	<large image_source="c4z">icons/devices_lg/realavr_x2600h_32.png</large>
 	<control>lua_gen</control>
 	<controlmethod>ip</controlmethod>
 	<driver>DriverWorks</driver>
@@ -23,10 +26,10 @@
 		<type>Denon:AVR-X2600H</type>
 	</search_types>
 	<proxies qty="4">
-		<proxy proxybindingid="5001" name="RealAVR X2600H" primary="True">receiver</proxy>
-		<proxy proxybindingid="5002" name="Tuner">tuner</proxy>
-		<proxy proxybindingid="5003" name="HEOS Music">media_player</proxy>
-		<proxy proxybindingid="5004" name="Bluetooth">media_player</proxy>
+		<proxy proxybindingid="5001" name="RealAVR X2600H" primary="True" image_source="c4z" small_image="icons/devices_sm/realavr_x2600h_16.png" large_image="icons/devices_lg/realavr_x2600h_32.png">receiver</proxy>
+		<proxy proxybindingid="5002" name="Tuner" image_source="c4z" small_image="icons/devices_sm/realavr_tuner_16.png" large_image="icons/devices_lg/realavr_tuner_32.png">tuner</proxy>
+		<proxy proxybindingid="5003" name="HEOS Music" image_source="c4z" small_image="icons/devices_sm/realavr_heos_16.png" large_image="icons/devices_lg/realavr_heos_32.png">media_player</proxy>
+		<proxy proxybindingid="5004" name="Bluetooth" image_source="c4z" small_image="icons/devices_sm/realavr_bluetooth_16.png" large_image="icons/devices_lg/realavr_bluetooth_32.png">media_player</proxy>
 	</proxies>
 	<!-- docs/stage2-design.md section 5; names as in the proxy protocol's 19_receiver_capabilities
 	     and 116_proxy_and_protocol_best_practices/_4 (throttled_vol_ms_rate, frozen at 1.0). -->
@@ -188,6 +191,43 @@
 		<has_search_up_down>False</has_search_up_down>
 		<has_feedback>True</has_feedback>
 		<preface_band_with_tuner>True</preface_band_with_tuner>
+		<!-- docs/icons-design.md section 3 (#38): each proxy's Navigator, app and Halo icons; UIB 104_ui_button_proxy_capabilities. -->
+		<navigator_display_option proxybindingid="5001">
+			<display_icons>
+				<Icon width="70" height="70">controller://driver/realavr_x2600h/icons/device/experience_70.png</Icon>
+				<Icon width="90" height="90">controller://driver/realavr_x2600h/icons/device/experience_90.png</Icon>
+				<Icon width="300" height="300">controller://driver/realavr_x2600h/icons/device/experience_300.png</Icon>
+				<Icon width="512" height="512">controller://driver/realavr_x2600h/icons/device/experience_512.png</Icon>
+				<Icon width="1024" height="1024">controller://driver/realavr_x2600h/icons/device/experience_1024.png</Icon>
+			</display_icons>
+		</navigator_display_option>
+		<navigator_display_option proxybindingid="5002">
+			<display_icons>
+				<Icon width="70" height="70">controller://driver/realavr_x2600h/icons/tuner/experience_70.png</Icon>
+				<Icon width="90" height="90">controller://driver/realavr_x2600h/icons/tuner/experience_90.png</Icon>
+				<Icon width="300" height="300">controller://driver/realavr_x2600h/icons/tuner/experience_300.png</Icon>
+				<Icon width="512" height="512">controller://driver/realavr_x2600h/icons/tuner/experience_512.png</Icon>
+				<Icon width="1024" height="1024">controller://driver/realavr_x2600h/icons/tuner/experience_1024.png</Icon>
+			</display_icons>
+		</navigator_display_option>
+		<navigator_display_option proxybindingid="5003">
+			<display_icons>
+				<Icon width="70" height="70">controller://driver/realavr_x2600h/icons/heos/experience_70.png</Icon>
+				<Icon width="90" height="90">controller://driver/realavr_x2600h/icons/heos/experience_90.png</Icon>
+				<Icon width="300" height="300">controller://driver/realavr_x2600h/icons/heos/experience_300.png</Icon>
+				<Icon width="512" height="512">controller://driver/realavr_x2600h/icons/heos/experience_512.png</Icon>
+				<Icon width="1024" height="1024">controller://driver/realavr_x2600h/icons/heos/experience_1024.png</Icon>
+			</display_icons>
+		</navigator_display_option>
+		<navigator_display_option proxybindingid="5004">
+			<display_icons>
+				<Icon width="70" height="70">controller://driver/realavr_x2600h/icons/bluetooth/experience_70.png</Icon>
+				<Icon width="90" height="90">controller://driver/realavr_x2600h/icons/bluetooth/experience_90.png</Icon>
+				<Icon width="300" height="300">controller://driver/realavr_x2600h/icons/bluetooth/experience_300.png</Icon>
+				<Icon width="512" height="512">controller://driver/realavr_x2600h/icons/bluetooth/experience_512.png</Icon>
+				<Icon width="1024" height="1024">controller://driver/realavr_x2600h/icons/bluetooth/experience_1024.png</Icon>
+			</display_icons>
+		</navigator_display_option>
 	</capabilities>
 	<connections>
 		<!-- docs/stage2-design.md section 1 (D21): ids final at 1.0. -->

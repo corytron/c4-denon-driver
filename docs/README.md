@@ -7,6 +7,7 @@
 - Stage contracts: [`stage2-design.md`](stage2-design.md) (receiver proxy), [`stage3-design.md`](stage3-design.md) (surround, tone, tuner, Programming), [`stage3b-design.md`](stage3b-design.md) (SDDP binding and receiver identity), [`ambient-panel-design.md`](ambient-panel-design.md) (front panel follows the room's light), [`osd-design.md`](osd-design.md) (on-screen displays through the Web Setup).
 - [`avrsim-model.md`](avrsim-model.md): the GPU Monte Carlo of the session (D12).
 - [`c4-av-guidelines.md`](c4-av-guidelines.md): the Control4 AV guidelines checklist.
+- [`icons-design.md`](icons-design.md): the icons in Composer, on Navigators and on Halo, and their GPU renderer (#38).
 - Research:
   - [`research/differential.md`](research/differential.md): the stock driver vs. the receiver's interfaces.
   - [`research/behaviour-spec.md`](research/behaviour-spec.md): what the stock driver does, in our words (clean room).

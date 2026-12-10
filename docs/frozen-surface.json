@@ -46,6 +46,9 @@
    "has_up_down_treble_control": "True",
    "has_up_down_volume_control": "True",
    "has_video_signal_sense": "False",
+   "navigator_display_option": {
+    "display_icons": ""
+   },
    "preface_band_with_tuner": "True",
    "preset_count": "56",
    "surround_modes": {
