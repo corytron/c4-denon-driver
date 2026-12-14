@@ -35,7 +35,9 @@ surround list at run time, so we do not try. It holds, in this order:
      has no mode by that name. It is the stock driver's name for the
      receiver's native decoding, which Auto, Dolby Digital and DTS Surround
      already cover. RealAVR never had an id for it, so nothing breaks.
-2. **The Quick Selects,** as Denon's driver does: Quick Select 1-4 and Zone 2
+2. **The Quick Selects: removed from the list** (owner, 2026-12-13, #64,
+   after seeing build 64): they stay as Programming commands only.
+   **Original text:** **The Quick Selects,** as Denon's driver does: Quick Select 1-4 and Zone 2
    Quick Select 1-4. The X2600H has 4 per zone, not 5. Choosing one recalls
    that Quick Select (the existing Quick Select Recall wire commands); it
    does not change any surround mode.
@@ -175,7 +177,7 @@ property only if no layout was ever read.
 | Modes it lists that the X2600H lacks | Wide Screen, Super Stadium, Classic Concert, Auro-3D, Auro-2D | Leave the list (SM4) | Not on this model, per the manual |
 | Upmixers | Missing: Dolby Surround, Neural:X, Virtual:X | Added | The manual lists them as the model's upmixers |
 | Movie, Music, Game | In its surround list | Programming only (SM3) | Owner's decision: they are category recalls, not modes |
-| Quick Selects in the list | Yes, 5 per zone, 3 zones | Yes, 4 per zone, 2 zones | The X2600H has 4 per zone and two zones |
+| Quick Selects in the list | Yes, 5 per zone, 3 zones | No: Programming only, 4 per zone, 2 zones (#64) | Owner's decision after seeing the list; the X2600H has 4 per zone and two zones |
 | Tone shortcuts in the list | Yes | No | RealAVR declares real tone controls |
 | Speaker gating | None | SM5 | Owner's request |
 
