@@ -12,8 +12,8 @@
 -- Proxy commands: 21_receiver_proxy_commands _46 SET_SURROUND_MODE (by id), _35 PULSE_SUR_UP (cycle).
 --
 -- Three lists:
---   M.NAVIGATOR  what the proxy's static surround_modes capability holds (SM1): the model's selectable modes,
---                then the Quick Selects (recalls, never reported as a mode).
+--   M.NAVIGATOR  what the proxy's static surround_modes capability holds (SM1): the model's selectable modes
+--                (the Quick Selects left it in #64: Programming only).
 --   M.MODES      what Set Surround Mode offers (SM2): the Navigator modes plus the native decoders and the
 --                decoder-plus-upmixer combinations the manual lists for this model.
 --   (retired)    every other entry of the first 113-entry list (SM4): the id stays reserved, the name still
@@ -211,8 +211,7 @@ for zone = 0, 1 do
 			name = (zone == 1 and "Zone 2 Quick Select " or "Quick Select ") .. n,
 			wire = (zone == 1 and "Z2QUICK" or "MSQUICK") .. n,
 		}
-		M.QUICK_SELECTS[#M.QUICK_SELECTS + 1] = q
-		M.NAVIGATOR[#M.NAVIGATOR + 1] = q
+		M.QUICK_SELECTS[#M.QUICK_SELECTS + 1] = q -- Programming only, not in the Navigator list (#64)
 		BY_ID[q.id] = q
 	end
 end
