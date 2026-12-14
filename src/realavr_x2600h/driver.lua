@@ -100,7 +100,8 @@ local function start_session()
 	local hooks = {}
 	session = session_mod.new(deps, runtime.net(), hooks, {
 		spacing_ms = num_property("Command Spacing (ms)", 100),
-		input_pause_ms = num_property("Input Change Pause (ms)", 1000),
+		input_pause_ms = num_property("Input Change Pause (ms)", 1250),
+		power_pause_ms = num_property("Power On Pause (ms)", 4000),
 	})
 	local function notify(binding, command, params)
 		C4:SendToProxy(binding, command, params)
@@ -270,7 +271,7 @@ end
 function OnPropertyChanged(name)
 	if name == "Debug Mode" then
 		log.set_debug(Properties["Debug Mode"] == "On")
-	elseif name == "Command Spacing (ms)" or name == "Input Change Pause (ms)" then
+	elseif name == "Command Spacing (ms)" or name == "Input Change Pause (ms)" or name == "Power On Pause (ms)" then
 		start_session()
 	elseif osd_mod.PROPERTIES[name] and osd then
 		osd:config_changed()

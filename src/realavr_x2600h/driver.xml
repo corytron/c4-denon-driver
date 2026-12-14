@@ -1135,7 +1135,14 @@
 				<type>RANGED_INTEGER</type>
 				<minimum>0</minimum>
 				<maximum>5000</maximum>
-				<default>1000</default>
+				<default>1250</default>
+			</property>
+			<property>
+				<name>Power On Pause (ms)</name>
+				<type>RANGED_INTEGER</type>
+				<minimum>0</minimum>
+				<maximum>25000</maximum>
+				<default>4000</default>
 			</property>
 			<property>
 				<name>Max Volume (dB)</name>

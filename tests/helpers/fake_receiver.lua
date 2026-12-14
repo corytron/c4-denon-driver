@@ -250,6 +250,10 @@ function M.new(clock, opts)
 	self.network_control = opts.network_control ~= false
 	self.answer_delay_ms = opts.answer_delay_ms or 30
 	self.boot_ms = opts.boot_ms or 1500
+	-- #47: after it reports the boot over, the receiver still drops sets for settle_ms (seen on
+	-- hardware: ZMON echoed after 0.5 s, SIMPLAY 1.0 s after ZMON lost).
+	self.settle_ms = opts.settle_ms or 0
+	self.settle_until = nil
 	self.refuse_delay_ms = opts.refuse_delay_ms or 100
 	self.burst_gap_ms = opts.burst_gap_ms or 0
 	self.coalesce = opts.coalesce and true or false
@@ -489,6 +493,9 @@ function Receiver:_gate(line)
 	if self.booting then
 		return "booting"
 	end
+	if self.settle_until and self.clock:now() < self.settle_until and not line:match("%?$") then
+		return "settling"
+	end
 	if self.state.unit == "standby" then
 		if not self.network_control then
 			return "standby, network control off"
@@ -645,6 +652,9 @@ function Receiver:_power(which)
 		self.booting = true
 		self.clock:after(self.boot_ms, function()
 			self.booting = false
+			if self.settle_ms > 0 then
+				self.settle_until = self.clock:now() + self.settle_ms
+			end
 			self:_say(apply(), 0, 0) -- the first answer comes when the boot ends
 		end)
 		return true
