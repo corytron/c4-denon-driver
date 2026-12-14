@@ -82,14 +82,6 @@
 			<surround_mode><id>30009</id><name>Dolby Surround</name></surround_mode>
 			<surround_mode><id>30051</id><name>DTS Neural:X</name></surround_mode>
 			<surround_mode><id>30052</id><name>DTS Virtual:X</name></surround_mode>
-			<surround_mode><id>31001</id><name>Quick Select 1</name></surround_mode>
-			<surround_mode><id>31002</id><name>Quick Select 2</name></surround_mode>
-			<surround_mode><id>31003</id><name>Quick Select 3</name></surround_mode>
-			<surround_mode><id>31004</id><name>Quick Select 4</name></surround_mode>
-			<surround_mode><id>31005</id><name>Zone 2 Quick Select 1</name></surround_mode>
-			<surround_mode><id>31006</id><name>Zone 2 Quick Select 2</name></surround_mode>
-			<surround_mode><id>31007</id><name>Zone 2 Quick Select 3</name></surround_mode>
-			<surround_mode><id>31008</id><name>Zone 2 Quick Select 4</name></surround_mode>
 			<!-- /surface:surround -->
 		</surround_modes>
 		<!-- the tuner proxy (5002, section 3.2) -->

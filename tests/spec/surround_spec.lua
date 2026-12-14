@@ -14,8 +14,7 @@ local STOCK_IDS = {
 local NAVIGATOR_NAMES = {
 	"Direct", "Pure Direct", "Stereo", "Auto", "Dolby Digital", "DTS Surround", "Multi Ch Stereo", "Rock Arena",
 	"Jazz Club", "Mono Movie", "Matrix", "Video Game", "Virtual", "Dolby Surround", "DTS Neural:X",
-	"DTS Virtual:X", "Quick Select 1", "Quick Select 2", "Quick Select 3", "Quick Select 4",
-	"Zone 2 Quick Select 1", "Zone 2 Quick Select 2", "Zone 2 Quick Select 3", "Zone 2 Quick Select 4",
+	"DTS Virtual:X",
 }
 
 -- what the research doc (section 2, class D) says the X2600H never selects
@@ -46,9 +45,12 @@ end
 
 describe("dn.surround", function()
 	describe("the Navigator list (SM1)", function()
-		it("holds the model's modes in order, then the eight Quick Selects", function()
+		it("holds the model's modes in order, and no Quick Select (#64)", function()
 			assert.are.same(NAVIGATOR_NAMES, names_of(surround.NAVIGATOR))
-			assert.are.equal(24, #surround.NAVIGATOR)
+			assert.are.equal(16, #surround.NAVIGATOR)
+			for _, m in ipairs(surround.NAVIGATOR) do
+				assert.are_not.equal("quick", m.kind)
+			end
 		end)
 
 		it("keeps the ids of the modes that stay", function()
@@ -343,7 +345,7 @@ describe("dn.surround", function()
 
 		it("shows the Navigator names", function()
 			assert.is_truthy(body:find("<surround_mode><id>21697</id><name>Multi Ch Stereo</name></surround_mode>", 1, true))
-			assert.is_truthy(body:find("<surround_mode><id>31005</id><name>Zone 2 Quick Select 1</name>", 1, true))
+			assert.is_nil(body:find("Quick Select", 1, true)) -- #64
 			assert.is_nil(body:find("<name>Movie</name>", 1, true))
 		end)
 
