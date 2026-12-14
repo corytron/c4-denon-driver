@@ -69,6 +69,9 @@ built against; **review** = a dated read of a change, with its findings;
   every setting the receiver's Web Setup reads and writes.
 - [`research/behaviour-spec.md`](research/behaviour-spec.md): what the stock
   driver does, in our own words (clean-room input to the contract).
+- [`research/stock-parity-audit.md`](research/stock-parity-audit.md): every place
+  RealAVR differs from the stock driver, classed, with the issues and the
+  missing "Compared with the stock Denon driver" sentences (2026-12-13).
 
 ## Reviews
 
