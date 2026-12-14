@@ -858,12 +858,12 @@ dd { margin: 2px 0 6px 18px; }
 <p>Control4 cannot change a receiver's surround list while a driver runs: the list a Navigator shows is fixed when the driver loads. So the driver keeps three lists, each for a different job:</p>
 <table>
 <tr><th>List</th><th>Where you meet it</th><th>Entries</th><th>What it holds</th></tr>
-<tr><td><b>The Navigator list</b></td><td>The surround button in Navigator, on a touch screen or an on-screen display.</td><td>16</td><td>What a person can choose on this receiver.</td></tr>
+<tr><td><b>The Navigator list</b></td><td>The surround button in Navigator, on a touch screen or an on-screen display.</td><td>16</td><td>What a person can choose on this receiver. The Quick Selects are not in it (they are Programming commands, below).</td></tr>
 <tr><td><b>Set Surround Mode</b></td><td>Composer Programming, the command of that name and the <b>Surround Mode</b> conditional.</td><td>42</td><td>The Navigator modes, plus the decoders and decoder-and-upmixer combinations a programmer may ask for.</td></tr>
 <tr><td><b>The retired modes</b></td><td>No list. Saved programming only.</td><td>61</td><td>Modes this receiver does not have. Their numbers stay reserved so old programming is never renumbered.</td></tr>
 </table>
 <p><b>The 16 Navigator entries</b></p>
-<p><i>Direct</i>, <i>Pure Direct</i>, <i>Stereo</i>, <i>Auto</i>, <i>Dolby Digital</i>, <i>DTS Surround</i>, <i>Multi Ch Stereo</i>, <i>Rock Arena</i>, <i>Jazz Club</i>, <i>Mono Movie</i>, <i>Matrix</i>, <i>Video Game</i>, <i>Virtual</i>, <i>Dolby Surround</i>, <i>DTS Neural:X</i> and <i>DTS Virtual:X</i>. The Quick Selects are not in this list (owner's decision, #64), though Denon's driver lists them: they are the Programming commands <b>Quick Select Recall</b> and <b>Quick Select Store</b> (below). <i>Auto</i> lets the receiver choose the mode from the incoming signal; the receiver then reports the mode it picked (for example <i>Dolby Atmos</i>), not "Auto", so Navigator shows that choice. <i>Dolby Digital</i> and <i>DTS Surround</i> ask the receiver for its own decoding of the signal. <i>Standard</i> is not a mode of this model, and Movie, Music and Game are not modes at all (below). Denon's driver's bass, treble and balance shortcuts are not in the list, because this driver declares real tone controls instead.</p>
+<p><i>Direct</i>, <i>Pure Direct</i>, <i>Stereo</i>, <i>Auto</i>, <i>Dolby Digital</i>, <i>DTS Surround</i>, <i>Multi Ch Stereo</i>, <i>Rock Arena</i>, <i>Jazz Club</i>, <i>Mono Movie</i>, <i>Matrix</i>, <i>Video Game</i>, <i>Virtual</i>, <i>Dolby Surround</i>, <i>DTS Neural:X</i> and <i>DTS Virtual:X</i> (16 modes). The Quick Selects are not in this list: they left it after the owner saw the list on the house (#64), and are the Programming commands <b>Quick Select Recall</b> and <b>Quick Select Store</b>, for both zones. Denon's driver lists them in its surround list; this one does not. <i>Auto</i> lets the receiver choose the mode from the incoming signal. The receiver then reports the mode it picked, not "Auto", so Navigator shows that choice. <i>Dolby Digital</i> and <i>DTS Surround</i> ask the receiver for its own decoding of the signal. <i>Standard</i> is not a mode of this model, and Movie, Music and Game are not modes at all (below). Denon's driver's bass, treble and balance shortcuts are not in the list, because this driver declares real tone controls instead.</p>
 <p><b>The 42 modes of Set Surround Mode</b></p>
 <p>The 16 Navigator modes, and then:</p>
 <table>
@@ -877,9 +877,9 @@ dd { margin: 2px 0 6px 18px; }
 <p>The earlier build offered 113 entries. The manual of the X2600H has no Pro Logic, Pro Logic II, IIx or IIz, Neo:6, Neo:X, Dolby EX, Wide Screen, Super Stadium, Classic Concert or Auro-3D, and its Neural:X cannot follow Dolby sound. Those, with every combination of them, are in no list. Programming saved with one of them is not broken: it is refused, with <b>Last Refused</b> reading <code>Surround mode not on this model</code> and the time. Each mode keeps the number it always had, so nothing is renumbered.</p>
 
 <h3 id="sound-quick">Quick Selects</h3>
-<p>A Quick Select is a preset stored in the receiver: what it holds (typically the input, the volume, the surround mode and the tone) was decided when it was stored at the receiver. The X2600H has four per zone. Two commands reach them (they are not in the Navigator surround list):</p>
+<p>A Quick Select is a preset stored in the receiver: what it holds (typically the input, the volume, the surround mode and the tone) was decided when it was stored at the receiver. The X2600H has four per zone. They are <b>Programming only</b>: the Navigator surround list no longer shows them (#64), so a keypad or touch screen cannot recall one from the surround button. Two commands reach them:</p>
 <ul>
-<li><b>Programming: recall.</b> <b>Quick Select Recall</b> with Zone <i>Main</i> and Number 2: the driver sends <code>MSQUICK2</code> (or <code>Z2QUICK2</code> for the Zone 2 entries), expects the receiver to report it, and sets the variable <code>MAIN_QUICK_SELECT</code> (or <code>ZONE2_QUICK_SELECT</code>; 0 means none) with its <b>Changed</b> event.</li>
+<li><b>Recall.</b> <b>Quick Select Recall</b> (Zone <i>Main</i> or <i>Zone 2</i>, Number 1 to 4): the driver sends <code>MSQUICK2</code> (or <code>Z2QUICK2</code> for Zone 2), expects the receiver to report it, and sets the variable <code>MAIN_QUICK_SELECT</code> (or <code>ZONE2_QUICK_SELECT</code>; 0 means none) with its <b>Changed</b> event. Saved programming that used the old Navigator entries (ids 31001 to 31008) still works: the numbers are kept.</li>
 <li><b>Storing.</b> <b>Quick Select Store</b> overwrites the receiver's own preset, so it asks for <i>Overwrite</i> in a third parameter, and does nothing without it. There is no echo to wait for, so a store is never shown as done: check at the receiver.</li>
 </ul>
 <ul>
@@ -1021,7 +1021,7 @@ dd { margin: 2px 0 6px 18px; }
 <h3 id="sound-compare">Compared with Denon's driver</h3>
 <table>
 <tr><th>Area</th><th>Denon's driver</th><th>RealAVR</th></tr>
-<tr><td>What the surround list holds</td><td>22 modes (among them Movie, Music, Game, Standard, Wide Screen, Super Stadium, Classic Concert and Auro), the Quick Selects (5 per zone, for three zones) and shortcuts for bass, treble and balance.</td><td>16 modes the X2600H can select. The Quick Selects (4 per zone, two zones) are Programming commands only (#64). No tone shortcuts, no Movie, Music or Game, no Standard. Wide Screen, Super Stadium, Classic Concert and Auro are not on this model.</td></tr>
+<tr><td>What the surround list holds</td><td>22 modes (among them Movie, Music, Game, Standard, Wide Screen, Super Stadium, Classic Concert and Auro), the Quick Selects (5 per zone, for three zones) and shortcuts for bass, treble and balance.</td><td>16 modes the X2600H can select. The Quick Selects (4 per zone, two zones) are Programming commands only, not in the list (#64). No tone shortcuts, no Movie, Music or Game, no Standard. Wide Screen, Super Stadium, Classic Concert and Auro are not on this model.</td></tr>
 <tr><td>Upmixers</td><td>Not listed.</td><td>Dolby Surround, DTS Neural:X and DTS Virtual:X, which the manual names as this model's upmixers.</td></tr>
 <tr><td>What Navigator shows</td><td>The mode that was asked for, at once. It ignores the receiver's own reports.</td><td>Only what the receiver reports, mapped to the entry it belongs to.</td></tr>
 <tr><td>Speaker layout</td><td>None.</td><td>Read from the receiver; refuses at once what the layout cannot take.</td></tr>
@@ -1246,6 +1246,7 @@ dd { margin: 2px 0 6px 18px; }
 <li><b>Zone 2.</b> The transport keys act on the main zone's input only. A source playing in Zone 2 is controlled from the HEOS app.</li>
 <li><b>Not confirmed on hardware:</b> that the receiver accepts the five network keys while a given stream plays, and what it does with them on a Bluetooth phone. The key sheet is the receiver's public command list. The tuner, as a whole, has not been run on the house receiver either (the status page lists what has been confirmed).</li>
 </ul>
+
 <h2 id="properties">11. Properties</h2>
 <p>In the order Composer shows them. &ldquo;You&rdquo; means you may edit it; &ldquo;read-only&rdquo; means the driver writes it; &ldquo;developer&rdquo; means it exists for diagnostics and should be left alone. A timing or volume property applies at once, with no reconnect.</p>
 <table>
