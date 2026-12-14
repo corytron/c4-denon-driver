@@ -1,6 +1,10 @@
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html>
 <head>
+<!-- The dealer manual of the RealAVR driver (the Documentation tab). Its layout and style follow the
+     owner's Hue and Apple TV Power Companion manuals. The texts quoted in it (properties, Last Refused,
+     the lists) are those of driver.xml and dn/*.lua, and the Programming tables are those of
+     dn/surface.lua. Keep them in step. -->
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <title>RealAVR for Denon AVR-X2600H - documentation</title>
@@ -20,34 +24,52 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 .warn { background: #fbefee; border: 1px solid #e0b4b0; padding: 6px 10px; margin: 10px 0; }
 .subtitle { color: #555; margin: 0 0 14px 0; }
 .toc li { margin: 2px 0; }
+ul.toc { list-style-type: none; padding-left: 18px; margin-top: 2px; }
+p.tocgroup { margin: 10px 0 0 0; font-weight: bold; }
 .caption { font-size: 12px; color: #555; margin: 18px 0 0 0; }
 </style>
 </head>
 <body>
 
 <h1>RealAVR for Denon AVR-X2600H</h1>
-<p class="subtitle">Controls one Denon AVR-X2600H receiver from Control4 over the home network: power for the main zone and Zone 2, inputs, volume and mute, surround modes, tone, the receiver's settings, the AM/FM tuner, and HEOS Music and Bluetooth as one-tap sources. Everything Control4 shows comes from what the receiver reports. This is an independent, community-written, open-source driver, not Denon's own.</p>
+<p class="subtitle">Dealer manual for the RealAVR driver. It controls one Denon AVR-X2600H receiver from Control4 over the home network: power for the main zone and Zone 2, inputs, volume and mute, surround modes, tone, the receiver's settings, the AM/FM tuner, and HEOS Music and Bluetooth as one-tap sources. Everything Control4 shows comes from what the receiver reports. This is an independent, community-written, open-source driver, not Denon's own.</p>
 
 <div class="note"><b>Before anything else.</b> The receiver accepts <b>one</b> network control client (telnet, TCP 23). If another Denon driver, app or tool already holds that connection, this driver shows <code>Refused: another client may hold the receiver</code> and cannot control the receiver. Chapter 5 says how to move from another driver without that clash.</div>
 
+<div class="note"><b>Not yet released.</b> Keep a Composer backup before you install or update the driver, and keep the way back at hand (chapter 5, "Going back to the old driver"). What has been confirmed on a real receiver, and what has not yet, is at the end of chapter 17.</div>
+
 <h3>Contents</h3>
-<ol class="toc">
-<li><a href="#about">What the driver does, and what it does not</a></li>
-<li><a href="#receiver">Setting up the receiver</a></li>
-<li><a href="#setup">Adding the receiver in Composer</a></li>
-<li><a href="#wiring">Connections and rooms</a></li>
-<li><a href="#replacing">Replacing another Denon driver, step by step</a></li>
-<li><a href="#everyday">Power, inputs, volume and zones</a></li>
-<li><a href="#sound">Surround modes, tone and settings</a></li>
-<li><a href="#osd">On-screen displays</a></li>
-<li><a href="#panel">Front panel follows the room's light</a></li>
-<li><a href="#sources">Tuner, HEOS Music and Bluetooth</a></li>
-<li><a href="#programming">Programming</a></li>
-<li><a href="#properties">Properties and actions</a></li>
-<li><a href="#troubleshooting">Troubleshooting</a></li>
-<li><a href="#limits">Limits and known issues</a></li>
-<li><a href="#glossary">Glossary</a></li>
-</ol>
+<p class="tocgroup">Getting started</p>
+<ul class="toc">
+<li><a href="#about">1. What the driver does, and what it does not</a></li>
+<li><a href="#needs">2. What you need, and setting up the receiver</a></li>
+<li><a href="#setup">3. Adding the receiver in Composer</a></li>
+<li><a href="#wiring">4. Connections and rooms</a></li>
+<li><a href="#replacing">5. Replacing another Denon driver, step by step</a></li>
+</ul>
+<p class="tocgroup">Using the receiver</p>
+<ul class="toc">
+<li><a href="#everyday">6. Power, inputs, volume and zones</a></li>
+<li><a href="#sound">7. Surround modes, tone and settings</a></li>
+<li><a href="#osd">8. On-screen displays</a></li>
+<li><a href="#panel">9. Front panel follows the room's light</a></li>
+<li><a href="#sources">10. Tuner, HEOS Music and Bluetooth</a></li>
+</ul>
+<p class="tocgroup">Properties, actions and Programming</p>
+<ul class="toc">
+<li><a href="#properties">11. Properties</a></li>
+<li><a href="#actions">12. Actions</a></li>
+<li><a href="#programming">13. Programming</a></li>
+</ul>
+<p class="tocgroup">Help and reference</p>
+<ul class="toc">
+<li><a href="#troubleshooting">14. Troubleshooting</a></li>
+<li><a href="#privacy">15. Privacy and the network</a></li>
+<li><a href="#updating">16. Updating the driver</a></li>
+<li><a href="#limits">17. Limits and known issues</a></li>
+<li><a href="#glossary">18. Glossary</a></li>
+</ul>
+<p class="tocgroup"><a href="#changelog">Changelog</a></p>
 
 <h2 id="about">1. What the driver does, and what it does not</h2>
 
@@ -55,8 +77,8 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <ul>
 <li><b>Rooms.</b> A Control4 room turns the receiver's main zone, or Zone 2, on and off, picks its inputs and sets volume and mute, as it would with any Control4 receiver. The receiver shows up in Composer as a <i>receiver</i> device with a <i>tuner</i> and two <i>media player</i> sources (HEOS Music and Bluetooth) beside it.</li>
 <li><b>Feedback.</b> Power, input, volume, mute, surround mode, bass and treble, and the tuner come back from the receiver and show on Navigators, in the Control4 app and on remotes. Nothing is guessed: if the receiver does not say it, Control4 does not show it.</li>
-<li><b>Sound.</b> The surround modes the AVR-X2600H really has (nothing it cannot select), bass and treble, channel levels, Audyssey MultEQ, Dynamic EQ and the receiver's other sound settings, as Programming commands (chapters 7 and 11).</li>
-<li><b>Programming.</b> 54 commands, 53 variables, 53 events and 37 conditionals (chapter 11).</li>
+<li><b>Sound.</b> The surround modes the AVR-X2600H really has (nothing it cannot select), bass and treble, channel levels, Audyssey MultEQ, Dynamic EQ and the receiver's other sound settings, as Programming commands (chapters 7 and 13).</li>
+<li><b>Programming.</b> 54 commands, 53 variables, 53 events and 37 conditionals (chapter 13).</li>
 <li><b>Optional extras.</b> Control of the receiver's on-screen pop-ups (chapter 8), and a front-panel display that follows the room's light (chapter 9).</li>
 <li><b>Finding the receiver.</b> The Network connection binds to the receiver's discovered (SDDP) entry, so it follows the receiver when its address changes (chapter 3). The driver reads the receiver's model, serial number and firmware, and notices when a different receiver answers.</li>
 <li><b>Staying connected.</b> One telnet connection, kept alive and re-made by the driver itself, with commands spaced so the receiver is not flooded.</li>
@@ -73,23 +95,24 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <li><b>Other devices.</b> It never powers, selects or routes the TV, projector or sources downstream of the receiver.</li>
 </ul>
 
+<h3>Why it was written</h3>
+<p>The owner wanted a driver whose every state comes from the receiver itself, with Zone 2, Quick Select and the receiver's many settings reachable from Programming, and whose source code anyone can read. It is open source under the Apache License 2.0 and was written independently, from the receiver's published control protocol and Control4's driver documentation.</p>
+
+<h2 id="needs">2. What you need, and setting up the receiver</h2>
 <h3>Which receiver, which Control4 software</h3>
 <ul>
 <li><b>Receiver:</b> Denon AVR-X2600H, tested in December 2026. The driver shows the firmware the receiver reports in the <b>Firmware</b> property; no particular firmware is required.</li>
 <li><b>Controller software:</b> the driver declares OS 3.3.0 as its minimum, because the lists in its Programming commands need it. It is written for OS 3.x and OS 4.x, with Composer Pro 3.x-era builds and the newer date-versioned releases. It has been installed and run on an OS 3.x controller; OS 4.x is <b>not yet confirmed on hardware</b>.</li>
 </ul>
 
-<h3>Why it was written</h3>
-<p>The owner wanted a driver whose every state comes from the receiver itself, with Zone 2, Quick Select and the receiver's many settings reachable from Programming, and whose source code anyone can read. It is open source under the Apache License 2.0 and was written independently, from the receiver's published control protocol and Control4's driver documentation.</p>
-
-<h2 id="receiver">2. Setting up the receiver</h2>
+<h3>Setting up the receiver</h3>
 <p>Make these settings on the receiver before you add it in Composer. Menu names are as the receiver's own manual gives them and can differ a little between firmware versions.</p>
 <ol>
 <li><b>Wired Ethernet.</b> Connect the receiver to the network with a cable. A DHCP reservation in the router is recommended, so its address stays put. The driver follows an address change when the Network connection is bound to the receiver's discovered entry (chapter 3), but a reservation spares the short gap while it does.</li>
 <li><b>Network Control: Always On.</b> In the receiver's network settings, set <i>Network Control</i> to <i>Always On</i> (older manuals call it Network Standby). With <i>Off In Standby</i> the receiver's network side sleeps when it is in standby, and Control4 cannot wake it. The driver has no way to read or change this setting; it is yours to set.</li>
 <li><b>Web Setup reachable.</b> The on-screen display extras (chapter 8) use the receiver's browser setup page, HTTPS port 10443. Nothing needs to be switched on for it. It uses a self-signed certificate, which the driver does not verify. If the receiver's <b>Setup Lock</b> is on, the page refuses every write with HTTP 423 and the driver says <code>Setup Lock is on at the receiver</code> in its <b>On-Screen Display</b> property. Turn Setup Lock off on the receiver to use the extras.</li>
 <li><b>One telnet client at a time.</b> The receiver's network control port (TCP 23) serves a single client. Stop, or unbind, anything else that holds it: another Denon driver in the same project, a second Control4 system, a home-automation add-on, a terminal session. A second client either fails to connect or knocks the first off.</li>
-<li><b>Auto standby and ECO.</b> Leave the receiver's own <i>Auto Standby</i> as you like it; it puts a quiet receiver to sleep and the driver shows the result. <i>ECO Mode</i> is a Programming command and a variable (chapter 11).</li>
+<li><b>Auto standby and ECO.</b> Leave the receiver's own <i>Auto Standby</i> as you like it; it puts a quiet receiver to sleep and the driver shows the result. <i>ECO Mode</i> is a Programming command and a variable (chapter 13).</li>
 <li><b>HDMI Control (CEC).</b> Control4 installs usually turn it off, so the receiver and the TV cannot switch each other behind Control4's back. The driver neither depends on it nor sets it.</li>
 </ol>
 
@@ -105,14 +128,6 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 
 <h3>Identity check</h3>
 <p>The first receiver the driver reads becomes <i>its</i> receiver, with no click. If a different receiver answers later (a replacement, or an address that now belongs to another unit), <b>Receiver Identity</b> reads <code>Receiver changed: run Confirm New Receiver</code>. The driver keeps showing the receiver's state but sends it no commands, and no Programming runs, until you run the <b>Confirm New Receiver</b> action on the <b>Actions</b> tab. A model other than the AVR-X2600H reads <code>&lt;model&gt;: tested on the AVR-X2600H only</code> and keeps working. The <b>Refresh State</b> action reads the whole receiver again.</p>
-
-<h3>Updating the driver</h3>
-<ul>
-<li><b>Update in place.</b> Install the new <code>realavr_x2600h.c4z</code> through <b>Driver</b> &#9656; <b>Add or Update Driver or Agent&hellip;</b>. Every existing device is updated and keeps its bindings and programming. <b>Never delete the device and add it again</b> to fix something: it loses its connections and its programming lines.</li>
-<li><b>Check Driver Version</b> afterwards. A newer build has a higher number.</li>
-<li><div class="warn"><b>A change to the driver's capabilities needs a controller reboot.</b> Some builds change what the driver declares to Control4 (for example build 45, which added discrete input selection). Composer asks <i>Restart Director?</i> after such an update, but answering Yes does <b>not</b> load the change. <b>Reboot the controller from System Manager</b> (it runs elevated; nothing in Composer can do it). Until then rooms cannot switch inputs. A change to Lua code or to connections takes effect at once. The changelog says when a release needs the reboot.</div></li>
-<li><b>Icons.</b> The receiver, Tuner, HEOS Music and Bluetooth tiles carry RealAVR's own receiver art (build 52, #38). After an update that changes them, reboot the controller as above, then choose <b>File &gt; Refresh Navigators</b> in Composer so touch screens, the app and Halo remotes load the new tiles. A device added before the icons may keep the generic picture in Composer's project tree.</li>
-</ul>
 
 <h2 id="wiring">4. Connections and rooms</h2>
 <p>The device has these connections in Composer's <b>Connections</b> view. Names are exactly as Composer shows them; the number is the binding id, useful when reading a trace.</p>
@@ -147,11 +162,10 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <p>Until they are bound, those three sources cannot be selected in a room.</p>
 
 <h3>Behind a projector or TV</h3>
-<p>The receiver declares HDMI video, so video runs through it: each source's HDMI output goes to the receiver's HDMI input, and the receiver's <b>HDMI Monitor Out</b> goes to the display (or to whatever sits in front of it, such as a sync box). The room's video end point is the display's input, and its audio end point is the receiver's <b>Main Zone</b> output, so Control4 knows that picking a source in the room means switching the receiver. The driver itself never powers, selects or routes the display or anything in front of it; make those devices part of the room's own power and input programming. The receiver has one HDMI monitor output in this release (chapter 14).</p>
+<p>The receiver declares HDMI video, so video runs through it: each source's HDMI output goes to the receiver's HDMI input, and the receiver's <b>HDMI Monitor Out</b> goes to the display (or to whatever sits in front of it, such as a sync box). The room's video end point is the display's input, and its audio end point is the receiver's <b>Main Zone</b> output, so Control4 knows that picking a source in the room means switching the receiver. The driver itself never powers, selects or routes the display or anything in front of it; make those devices part of the room's own power and input programming. The receiver has one HDMI monitor output in this release (chapter 17).</p>
 
 <h3>Zone 2</h3>
 <p>Zone 2 is a second, audio-only room served by the receiver. Bind the Zone 2 room's audio end point to the <b>Zone 2</b> output (7001) and its speakers (if Control4 should know them) to <b>Zone 2 Out</b> (4001). Zone 2 works with the main zone off. If the receiver says Zone 2 is not available (for example, its amplifier is assigned to something else), Zone 2 commands do nothing and the <code>ZONE2_AVAILABLE</code> variable reads <i>No</i>. Zone 2 volume goes in whole decibels, and tone, surround and the other sound settings apply to the main zone only. Zone 2 has not been checked on hardware.</p>
-
 
 <h2 id="replacing">5. Replacing another Denon driver, step by step</h2>
 <p>This is the move from Denon's own Control4 driver for the same receiver to RealAVR. It was done on a real project on 2026-12-09. Composer cannot update one driver into the other, so RealAVR is added as a <b>new device</b> beside the old one, the connections are moved one by one, and the old device stays in the project, unbound, as the way back.</p>
@@ -176,7 +190,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <li>Antennas: to the <b>AM Antenna</b> and <b>FM Antenna</b> inputs of RealAVR's <b>Tuner</b> proxy.</li>
 <li>Speaker outputs, if the old device's were bound: to <b>Main Zone Out</b> and <b>Zone 2 Out</b>.</li>
 </ul></li>
-<li><b>Re-point the programming.</b> In every <b>Programming</b> line that names the old device, replace its commands with RealAVR's (chapter 11) and its events and conditionals likewise. Disable, do not delete, the old lines until the test below passes. Volume levels need no conversion: RealAVR uses the receiver's own volume number (80 is 0 dB). A line that sets a level above 80 stops at <b>Max Volume (dB)</b> (default 0 dB); raise that property if you want more.</li>
+<li><b>Re-point the programming.</b> In every <b>Programming</b> line that names the old device, replace its commands with RealAVR's (chapter 13) and its events and conditionals likewise. Disable, do not delete, the old lines until the test below passes. Volume levels need no conversion: RealAVR uses the receiver's own volume number (80 is 0 dB). A line that sets a level above 80 stops at <b>Max Volume (dB)</b> (default 0 dB); raise that property if you want more.</li>
 <li><b>Test.</b> In the room, pick a source: the receiver wakes and shows it. Pick another input, change the volume, mute, then Room Off: the zone goes off. Do it more than once, with different pauses. Try each source, <b>Tuner</b>, <b>HEOS Music</b> and <b>Bluetooth</b>. Choose <b>File</b> &#9656; <b>Refresh Navigators</b> if a Navigator shows stale names.</li>
 <li><b>Save the project only when you are satisfied.</b></li>
 </ol>
@@ -241,16 +255,16 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <p>Everything above applies to Zone 2 with its own power, input, volume, mute, <b>Sleep Timer</b>, <b>Auto Standby</b> (2, 4 or 8 hours, where the main zone has 15, 30 or 60 minutes), <b>Quick Select</b> and variables. <b>Zone 2 Follows Main</b> puts Zone 2 on the main zone's source. Tone, surround and the sound settings of chapter 7 are the main zone's. The <b>All Zone Stereo</b> command plays the main zone's source in every zone.</p>
 
 <h2 id="sound">7. Surround modes, tone and settings</h2>
-<p>All of this is reached from Programming (chapter 11); the surround mode, bass and treble are also on Navigators. Variables show what the receiver reports, so a change made at the receiver shows too.</p>
+<p>All of this is reached from Programming (chapter 13); the surround mode, bass and treble are also on Navigators. Variables show what the receiver reports, so a change made at the receiver shows too.</p>
 <ul>
 <li><b>Surround.</b> Three lists, all fixed in the driver (Control4 cannot change a receiver's surround list while the driver runs):
 <ul>
 <li><b>The Navigator list</b> (24 entries) holds what a person can choose on this receiver: <i>Direct</i>, <i>Pure Direct</i>, <i>Stereo</i>, <i>Auto</i>, <i>Dolby Digital</i>, <i>DTS Surround</i>, <i>Multi Ch Stereo</i>, <i>Rock Arena</i>, <i>Jazz Club</i>, <i>Mono Movie</i>, <i>Matrix</i>, <i>Video Game</i>, <i>Virtual</i>, <i>Dolby Surround</i>, <i>DTS Neural:X</i> and <i>DTS Virtual:X</i>, then <i>Quick Select 1</i> to <i>4</i> and <i>Zone 2 Quick Select 1</i> to <i>4</i>. Choosing a Quick Select recalls that Quick Select (the same as the <b>Quick Select Recall</b> command) and changes no surround mode by itself; a Quick Select is never shown as the current mode. <i>Dolby Digital</i> and <i>DTS Surround</i> ask the receiver for its own decoding of the signal. Movie, Music and Game are not in this list: they are category recalls (below). Standard is not a mode of this model. While a signal plays, the receiver reports its decoder (Dolby Atmos, DTS:X and the like). The Navigator then shows the entry that decoder belongs to: <i>Dolby Digital</i> for Dolby formats and <i>DTS Surround</i> for DTS formats, or the upmixer when one is on. The exact name is in the <code>SURROUND_MODE</code> variable.</li>
-<li><b>Set Surround Mode</b> (42 modes, chapter 11) holds the Navigator modes plus the decoders and decoder-plus-upmixer combinations the manual lists for the X2600H: Dolby Atmos, Dolby Digital + Dolby Surround, Dolby Digital Plus (alone and + Dolby Surround), Dolby TrueHD (alone and + Dolby Surround), DTS 96/24, DTS-ES Discrete 6.1 and Matrix 6.1, DTS-HD High Resolution and Master Audio, DTS Express, DTS:X and DTS:X Master Audio, each DTS family with Dolby Surround, Neural:X or Virtual:X, Multi Ch In, Multi Ch In 7.1 and Multi Ch In with Dolby Surround, Neural:X or Virtual:X. A decoder only works while a matching signal plays: the receiver refuses one that does not fit, and it is named in <b>Last Refused</b>.</li>
+<li><b>Set Surround Mode</b> (42 modes, chapter 13) holds the Navigator modes plus the decoders and decoder-plus-upmixer combinations the manual lists for the X2600H: Dolby Atmos, Dolby Digital + Dolby Surround, Dolby Digital Plus (alone and + Dolby Surround), Dolby TrueHD (alone and + Dolby Surround), DTS 96/24, DTS-ES Discrete 6.1 and Matrix 6.1, DTS-HD High Resolution and Master Audio, DTS Express, DTS:X and DTS:X Master Audio, each DTS family with Dolby Surround, Neural:X or Virtual:X, Multi Ch In, Multi Ch In 7.1 and Multi Ch In with Dolby Surround, Neural:X or Virtual:X. A decoder only works while a matching signal plays: the receiver refuses one that does not fit, and it is named in <b>Last Refused</b>.</li>
 <li><b>Next Surround Mode</b> and <b>Previous Surround Mode</b> step through what the receiver itself allows for the signal now playing, so they stay the way to step &ldquo;what works now&rdquo;. They are never held back by the speaker layout.</li>
 </ul>
 The <code>SURROUND_MODE</code> variable shows the receiver's own text, whatever it is. The Navigator and its conditional show the nearest listed entry: a combination in no list (for example <code>DTS HD+PL2X C</code>) shows as the decoder it starts with.</li>
-<li><b>Movie, Music and Game.</b> On this receiver they are not surround modes: each button recalls the last mode you chose while in that category. They are the <b>Recall Sound Category</b> command (chapter 11), not entries of Navigator. The receiver then reports the mode it picked, and that is what the driver shows; nothing says the recall worked until it does. Programming saved with the old <b>Set Surround Mode</b> entries Movie, Music or Game keeps working: it does the recall.</li>
+<li><b>Movie, Music and Game.</b> On this receiver they are not surround modes: each button recalls the last mode you chose while in that category. They are the <b>Recall Sound Category</b> command (chapter 13), not entries of Navigator. The receiver then reports the mode it picked, and that is what the driver shows; nothing says the recall worked until it does. Programming saved with the old <b>Set Surround Mode</b> entries Movie, Music or Game keeps working: it does the recall.</li>
 <li><b>Modes this receiver does not have</b> (Pro Logic, Pro Logic II, IIx and IIz, Neo:6, Neo:X, Dolby EX, the Dolby + Neural:X and multichannel + Pro Logic or Neo combinations, Wide Screen, Super Stadium, Classic Concert and Auro-3D) are in no list any more. Saved Programming that still names one is refused, with <b>Last Refused</b> reading <code>Surround mode not on this model</code>. Each mode keeps the number it always had, so existing Programming is not renumbered.</li>
 <li><b>The speaker layout holds back modes the receiver would refuse.</b> The driver reads the receiver's Speaker Config from its setup page (the same page as chapter 8, HTTPS port 10443; nothing is written) and shows it in <b>Speaker Layout</b>, for example <code>5.1.2: front, center, surround, front height, subwoofer</code>. With a layout known, a mode that needs speakers the layout lacks is not sent: <b>Last Refused</b> names it, for example <code>DTS Virtual:X: needs no height speakers</code>, and the driver logs one information line. The rules, from the receiver's manual (&ldquo;Types of input signals, and corresponding sound modes&rdquo; and &ldquo;Sound modes and channel output&rdquo;):
 <ul>
@@ -304,7 +318,7 @@ Nothing else is held back. Dolby Atmos and DTS:X are never held back by the driv
 <h3>Tuner</h3>
 <ul>
 <li>AM and FM, with 56 presets. Selecting the <b>Tuner</b> source in a room selects the receiver's Tuner input; tuning commands never change the input by themselves.</li>
-<li>The Tuner proxy offers tune up and down, channel up and down, preset up and down, a direct frequency (FM 87.5 to 107.9 MHz in 0.2 MHz steps, AM 530 to 1710 kHz in 10 kHz steps) and a direct preset. Band and frequency feed back from the receiver. No HD Radio or DAB.</li>
+<li>The Tuner proxy offers tune up and down, channel up and down, preset up and down, a direct frequency (FM 87.5 to 107.9 MHz in 0.2 MHz steps, AM 520 to 1710 kHz in 10 kHz steps) and a direct preset. Band and frequency feed back from the receiver. No HD Radio or DAB.</li>
 <li>Programming: <b>Tuner Band</b>, <b>Tuner Preset</b> and <b>Tuner Preset Store</b> (asks for <i>Overwrite</i>), with the variables <code>TUNER_BAND</code>, <code>TUNER_PRESET</code> and <code>TUNER_FREQUENCY</code> (for example <code>FM 105.70</code> or <code>AM 1010</code>).</li>
 <li>Bind the antennas to the Tuner proxy's <b>AM Antenna</b> and <b>FM Antenna</b> (chapter 4).</li>
 </ul>
@@ -317,11 +331,52 @@ Nothing else is held back. Dolby Atmos and DTS:X are never held back by the driv
 <li>Bluetooth as a <i>sender</i> (the receiver sending sound to Bluetooth headphones) is the <b>Bluetooth Transmitter</b> command (chapter 7).</li>
 </ul>
 
-<h2 id="programming">11. Programming</h2>
+<h2 id="properties">11. Properties</h2>
+<p>In the order Composer shows them. &ldquo;You&rdquo; means you may edit it; &ldquo;read-only&rdquo; means the driver writes it; &ldquo;developer&rdquo; means it exists for diagnostics and should be left alone. A timing or volume property applies at once, with no reconnect.</p>
+<table>
+<tr><th>Property</th><th>Who</th><th>Default</th><th>What it shows or does</th></tr>
+<tr><td><b>Driver Version</b></td><td>read-only</td><td></td><td>The build number of the installed driver. A newer build has a higher number (chapter 16).</td></tr>
+<tr><td><b>Receiver Identity</b></td><td>read-only</td><td><code>Not read yet</code></td><td>Whether this is the receiver the driver has claimed: <code>Not read yet</code>, <code>AVR-X2600H, serial confirmed</code>, <code>&lt;model&gt;: tested on the AVR-X2600H only</code>, or <code>Receiver changed: run Confirm New Receiver</code> (chapter 3).</td></tr>
+<tr><td><b>Model</b>, <b>Serial Number</b>, <b>Firmware</b></td><td>read-only</td><td>empty until read</td><td>What the receiver reports about itself, read at every connect.</td></tr>
+<tr><td><b>Panel Follows Room Light</b></td><td>you</td><td><i>Off</i></td><td><i>On</i> lets the receiver's front-panel display follow a room light sensor (chapter 9).</td></tr>
+<tr><td><b>Room Light</b></td><td>read-only</td><td><code>Not bound</code></td><td>What the driver sees from the bound sensor (chapter 9).</td></tr>
+<tr><td><b>Volume OSD</b></td><td>you</td><td><i>Leave as set</i></td><td>Where the receiver's volume bar shows: <i>Leave as set</i>, <i>Top</i> or <i>Bottom</i> (chapter 8).</td></tr>
+<tr><td><b>Volume OSD on CBL/SAT</b>, <b>on DVD</b>, <b>on Blu-ray</b>, <b>on Game</b>, <b>on Media Player</b>, <b>on AUX1</b>, <b>on AUX2</b>, <b>on TV Audio</b>, <b>on CD</b>, <b>on Phono</b>, <b>on Tuner</b>, <b>on HEOS Music</b>, <b>on Bluetooth</b></td><td>you</td><td><i>Receiver's</i></td><td>Per source: whether the receiver's volume bar is shown (<i>Receiver's</i>), or turned off because the source shows its own (<i>Source's own</i>). Only has an effect when <b>Volume OSD</b> is Top or Bottom. Each is a property named <code>Volume OSD on &lt;source&gt;</code> (chapter 8).</td></tr>
+<tr><td><b>Info OSD</b></td><td>you</td><td><i>Leave as set</i></td><td>The banners at power-on and on input or surround changes: <i>Leave as set</i>, <i>On</i> or <i>Off</i>.</td></tr>
+<tr><td><b>Now Playing OSD</b></td><td>you</td><td><i>Leave as set</i></td><td>The now-playing pop-up: <i>Leave as set</i>, <i>Always On</i> or <i>Auto Off</i>.</td></tr>
+<tr><td><b>ECO Meter OSD</b></td><td>you</td><td><i>Leave as set</i></td><td>The ECO meter pop-up: <i>Leave as set</i>, <i>Always On</i>, <i>Auto</i> or <i>Off</i>.</td></tr>
+<tr><td><b>Notification Alerts</b></td><td>you</td><td><i>Leave as set</i></td><td>Denon's own messages on the display: <i>Leave as set</i>, <i>On</i> or <i>Off</i>.</td></tr>
+<tr><td><b>On-Screen Display</b></td><td>read-only</td><td><code>Not read yet</code></td><td>What the receiver last reported for the five settings above, for example <code>Volume Top, Info On, ...</code>, or why they could not be read or written (chapters 8 and 14).</td></tr>
+<tr><td><b>Speaker Layout</b></td><td>read-only</td><td><code>Not read yet</code></td><td>The speakers the receiver says it has, read from its setup page (chapter 7), for example <code>5.1.2: front, center, surround, front height, subwoofer</code> (bed, subwoofer, height speakers), or <code>Not read: &lt;reason&gt;</code> while no layout has been read. It gates the modes that need particular speakers.</td></tr>
+<tr><td><b>Connection</b></td><td>read-only</td><td><code>Not connected</code></td><td>The link to the receiver: <code>Not connected</code>, <code>Connecting</code>, <code>Connected</code>, <code>Lost</code> or <code>Refused: another client may hold the receiver</code> (chapter 14).</td></tr>
+<tr><td><b>Last Refused</b></td><td>read-only</td><td>empty</td><td>The last command the receiver did not confirm within 5 seconds, with the time, for example <code>Dynamic EQ at 2026-12-09 21:02:11</code> (chapter 14).</td></tr>
+<tr><td><b>Command Spacing (ms)</b></td><td>you</td><td>250</td><td>The pause between commands sent to the receiver, 50 to 2500. A change applies at once.</td></tr>
+<tr><td><b>Input Change Pause (ms)</b></td><td>you</td><td>1250</td><td>The pause after an input change before the next command, while the receiver reports the change, 0 to 5000. A change applies at once.</td></tr>
+<tr><td><b>Power On Pause (ms)</b></td><td>you</td><td>4000</td><td>The pause after a zone power-on before the next command, while the receiver wakes, 0 to 25000. Too short, and the room's input is lost when the room starts from standby. A change applies at once.</td></tr>
+<tr><td><b>Max Volume (dB)</b></td><td>you</td><td>0</td><td>The volume ceiling, &minus;40 to 18 (chapter 6). The receiver's own limit still applies if lower.</td></tr>
+<tr><td><b>Enforce Max Volume</b></td><td>you</td><td><i>On</i></td><td>Brings back, once, a volume the receiver itself set above the ceiling: <i>On</i> or <i>Off</i>.</td></tr>
+<tr><td><b>Volume Step Main (dB)</b></td><td>you</td><td>0.5</td><td>The size of one up or down step of the main zone: 0.5, 1 or 2.</td></tr>
+<tr><td><b>Volume Ramp Rate (ms)</b></td><td>you</td><td>250</td><td>How often a held volume button repeats its step, 50 to 500.</td></tr>
+<tr><td><b>Volume Step Zone 2 (dB)</b></td><td>you</td><td>1</td><td>The size of one step of Zone 2: 1 or 2.</td></tr>
+<tr><td><b>Standby When All Zones Are Off</b></td><td>you</td><td><i>Off</i></td><td>Puts the receiver in standby when the last zone goes off: <i>On</i> or <i>Off</i> (chapter 6).</td></tr>
+<tr><td><b>Debug Mode</b></td><td>developer</td><td><i>Off</i></td><td><i>On</i> logs every exchange with the receiver in the driver's log, in addition to the always-on information lines. Only for troubleshooting; it turns itself back to <i>Off</i> after 90 minutes.</td></tr>
+</table>
+
+<h2 id="actions">12. Actions</h2>
+<p>On the device's <b>Actions</b> tab.</p>
+<table>
+<tr><th>Action</th><th>What it does</th></tr>
+<tr><td><b>Reconnect</b></td><td>Drops the connection to the receiver and makes it again.</td></tr>
+<tr><td><b>Receiver Standby</b></td><td>Puts the whole receiver in standby at once. Does nothing while the identity check refuses commands.</td></tr>
+<tr><td><b>Refresh State</b></td><td>Reads the whole receiver again, silently, behind any command waiting, and reads the speaker layout again.</td></tr>
+<tr><td><b>Confirm New Receiver</b></td><td>Accepts the receiver that now answers as the one this device controls, after a replacement (chapter 3).</td></tr>
+</table>
+
+<h2 id="programming">13. Programming</h2>
 <p>The device's own commands, events, variables and conditionals are in Composer's <b>Programming</b> view under the device. Their names are fixed from the first release: programming written for one release keeps working in the releases after it. Variables show what the receiver reports; they are read-only and fill in after the first read of the receiver. Commands act on the receiver, and while <b>Receiver Identity</b> reads <code>Receiver changed: run Confirm New Receiver</code> they do nothing (chapter 3).</p>
 
 <h3>Commands</h3>
-<p>In the order Composer lists them. A command ends as applied when the receiver echoes it; otherwise it is named in <b>Last Refused</b> (chapter 13). Lists are fixed in the driver, so a choice the receiver cannot take just now is refused by the receiver, not hidden.</p>
+<p>In the order Composer lists them. A command ends as applied when the receiver echoes it; otherwise it is named in <b>Last Refused</b> (chapter 14). Lists are fixed in the driver, so a choice the receiver cannot take just now is refused by the receiver, not hidden.</p>
 <table>
 <tr><th>Command</th><th>Parameters</th><th>What it does</th></tr>
 <tr><td colspan="3"><b>Power</b></td></tr>
@@ -391,8 +446,67 @@ Nothing else is held back. Dolby Atmos and DTS:X are never held back by the driv
 </table>
 <p>The rooms' own actions (power, input, volume, mute, bass, treble, surround, tuner) go through the device's proxies and are listed by Composer under the proxies, with Control4's own programming for receivers and tuners.</p>
 
-<h3>Variables, events and conditionals</h3>
-<p>Every variable has an event, <i>&lt;name&gt; Changed</i>, which fires when the receiver reports a change, including a change made at the receiver. Each on/off variable and each variable with a list of values also has a conditional. The first read after a connect fires no events. Notes on what the variables hold:</p>
+<h3>Events</h3>
+<p>Every variable has an event, <i>&lt;name&gt; Changed</i>, which fires when the receiver reports a change of that variable, including a change made at the receiver. The first read after a connect fires no events.</p>
+<table>
+<tr><th>Event</th><th>Variable</th></tr>
+<tr><td><b>Main Zone Power Changed</b></td><td><code>MAIN_ZONE_POWER</code></td></tr>
+<tr><td><b>Zone 2 Power Changed</b></td><td><code>ZONE2_POWER</code></td></tr>
+<tr><td><b>Main Sleep Timer Changed</b></td><td><code>MAIN_SLEEP_TIMER</code></td></tr>
+<tr><td><b>Zone 2 Sleep Timer Changed</b></td><td><code>ZONE2_SLEEP_TIMER</code></td></tr>
+<tr><td><b>Main Auto Standby Changed</b></td><td><code>MAIN_AUTO_STANDBY</code></td></tr>
+<tr><td><b>Zone 2 Auto Standby Changed</b></td><td><code>ZONE2_AUTO_STANDBY</code></td></tr>
+<tr><td><b>ECO Mode Changed</b></td><td><code>ECO_MODE</code></td></tr>
+<tr><td><b>Dimmer Changed</b></td><td><code>DIMMER</code></td></tr>
+<tr><td><b>Main Volume dB Changed</b></td><td><code>MAIN_VOLUME_DB</code></td></tr>
+<tr><td><b>Zone 2 Volume dB Changed</b></td><td><code>ZONE2_VOLUME_DB</code></td></tr>
+<tr><td><b>Main Mute Changed</b></td><td><code>MAIN_MUTE</code></td></tr>
+<tr><td><b>Zone 2 Mute Changed</b></td><td><code>ZONE2_MUTE</code></td></tr>
+<tr><td><b>Main Quick Select Changed</b></td><td><code>MAIN_QUICK_SELECT</code></td></tr>
+<tr><td><b>Zone 2 Quick Select Changed</b></td><td><code>ZONE2_QUICK_SELECT</code></td></tr>
+<tr><td><b>Surround Mode Changed</b></td><td><code>SURROUND_MODE</code></td></tr>
+<tr><td><b>Tone Control Changed</b></td><td><code>TONE_CONTROL</code></td></tr>
+<tr><td><b>Bass dB Changed</b></td><td><code>BASS_DB</code></td></tr>
+<tr><td><b>Treble dB Changed</b></td><td><code>TREBLE_DB</code></td></tr>
+<tr><td><b>Subwoofer Level dB Changed</b></td><td><code>SUBWOOFER_LEVEL_DB</code></td></tr>
+<tr><td><b>Center Level dB Changed</b></td><td><code>CENTER_LEVEL_DB</code></td></tr>
+<tr><td><b>Dialog Control Changed</b></td><td><code>DIALOG_CONTROL</code></td></tr>
+<tr><td><b>LFE Level dB Changed</b></td><td><code>LFE_LEVEL_DB</code></td></tr>
+<tr><td><b>MultEQ Changed</b></td><td><code>MULTEQ</code></td></tr>
+<tr><td><b>Dynamic EQ Changed</b></td><td><code>DYNAMIC_EQ</code></td></tr>
+<tr><td><b>Reference Level Offset Changed</b></td><td><code>REFERENCE_LEVEL_OFFSET</code></td></tr>
+<tr><td><b>Dynamic Volume Changed</b></td><td><code>DYNAMIC_VOLUME</code></td></tr>
+<tr><td><b>Loudness Management Changed</b></td><td><code>LOUDNESS_MANAGEMENT</code></td></tr>
+<tr><td><b>Cinema EQ Changed</b></td><td><code>CINEMA_EQ</code></td></tr>
+<tr><td><b>Neural:X Changed</b></td><td><code>NEURAL_X</code></td></tr>
+<tr><td><b>Graphic EQ Changed</b></td><td><code>GRAPHIC_EQ</code></td></tr>
+<tr><td><b>Headphone EQ Changed</b></td><td><code>HEADPHONE_EQ</code></td></tr>
+<tr><td><b>Speaker Virtualizer Changed</b></td><td><code>SPEAKER_VIRTUALIZER</code></td></tr>
+<tr><td><b>Center Spread Changed</b></td><td><code>CENTER_SPREAD</code></td></tr>
+<tr><td><b>Dynamic Compression Changed</b></td><td><code>DYNAMIC_COMPRESSION</code></td></tr>
+<tr><td><b>Restorer Changed</b></td><td><code>RESTORER</code></td></tr>
+<tr><td><b>Audio Delay ms Changed</b></td><td><code>AUDIO_DELAY_MS</code></td></tr>
+<tr><td><b>Room Size Changed</b></td><td><code>ROOM_SIZE</code></td></tr>
+<tr><td><b>Front Speakers Changed</b></td><td><code>FRONT_SPEAKERS</code></td></tr>
+<tr><td><b>Bluetooth Transmitter Changed</b></td><td><code>BLUETOOTH_TRANSMITTER</code></td></tr>
+<tr><td><b>HDMI Output Changed</b></td><td><code>HDMI_OUTPUT</code></td></tr>
+<tr><td><b>HDMI Audio Out Changed</b></td><td><code>HDMI_AUDIO_OUT</code></td></tr>
+<tr><td><b>Video Processing Changed</b></td><td><code>VIDEO_PROCESSING</code></td></tr>
+<tr><td><b>Picture Mode Changed</b></td><td><code>PICTURE_MODE</code></td></tr>
+<tr><td><b>Video Select Changed</b></td><td><code>VIDEO_SELECT</code></td></tr>
+<tr><td><b>Audio Input Mode Changed</b></td><td><code>AUDIO_INPUT_MODE</code></td></tr>
+<tr><td><b>All Zone Stereo Changed</b></td><td><code>ALL_ZONE_STEREO</code></td></tr>
+<tr><td><b>Tuner Band Changed</b></td><td><code>TUNER_BAND</code></td></tr>
+<tr><td><b>Tuner Preset Changed</b></td><td><code>TUNER_PRESET</code></td></tr>
+<tr><td><b>Volume Limit dB Changed</b></td><td><code>VOLUME_LIMIT_DB</code></td></tr>
+<tr><td><b>Zone 2 Available Changed</b></td><td><code>ZONE2_AVAILABLE</code></td></tr>
+<tr><td><b>Tuner Frequency Changed</b></td><td><code>TUNER_FREQUENCY</code></td></tr>
+<tr><td><b>Info OSD Changed</b></td><td><code>INFO_OSD</code></td></tr>
+<tr><td><b>Volume OSD Changed</b></td><td><code>VOLUME_OSD</code></td></tr>
+</table>
+
+<h3>Variables</h3>
+<p>Read-only, for Programming and other drivers; they fill in after the first read of the receiver. Notes on what they hold:</p>
 <ul>
 <li>Volumes (<code>MAIN_VOLUME_DB</code>, <code>ZONE2_VOLUME_DB</code>) are in dB, 0 being the receiver's volume number 80. <code>VOLUME_LIMIT_DB</code> is the receiver's own limit.</li>
 <li>Sleep timers are in minutes, 0 meaning Off. Quick Select holds the number of the one the receiver last reported (1 to 4).</li>
@@ -404,105 +518,106 @@ Nothing else is held back. Dolby Atmos and DTS:X are never held back by the driv
 <li>Panel Lock, Remote Lock, Quick Select Store, Reset Channel Levels, Next and Previous Surround Mode, Zone 2 Follows Main, Tuner Preset Store and the Receiver Standby command have no variable of their own: the receiver does not report them, or what they change shows in another variable.</li>
 </ul>
 <table>
-<tr><th>Variable</th><th>Type and values</th><th>Event</th><th>Conditional</th></tr>
-<tr><td><code>MAIN_ZONE_POWER</code></td><td>On or Off (true or false)</td><td>Main Zone Power Changed</td><td>is On or Off</td></tr>
-<tr><td><code>ZONE2_POWER</code></td><td>On or Off (true or false)</td><td>Zone 2 Power Changed</td><td>is On or Off</td></tr>
-<tr><td><code>MAIN_SLEEP_TIMER</code></td><td>number</td><td>Main Sleep Timer Changed</td><td>none</td></tr>
-<tr><td><code>ZONE2_SLEEP_TIMER</code></td><td>number</td><td>Zone 2 Sleep Timer Changed</td><td>none</td></tr>
-<tr><td><code>MAIN_AUTO_STANDBY</code></td><td>string: Off, 15 min, 30 min, 60 min</td><td>Main Auto Standby Changed</td><td>list of the values</td></tr>
-<tr><td><code>ZONE2_AUTO_STANDBY</code></td><td>string: Off, 2 h, 4 h, 8 h</td><td>Zone 2 Auto Standby Changed</td><td>list of the values</td></tr>
-<tr><td><code>ECO_MODE</code></td><td>string: On, Auto, Off</td><td>ECO Mode Changed</td><td>list of the values</td></tr>
-<tr><td><code>DIMMER</code></td><td>string: Bright, Dim, Dark, Off</td><td>Dimmer Changed</td><td>list of the values</td></tr>
-<tr><td><code>MAIN_VOLUME_DB</code></td><td>float</td><td>Main Volume dB Changed</td><td>none</td></tr>
-<tr><td><code>ZONE2_VOLUME_DB</code></td><td>float</td><td>Zone 2 Volume dB Changed</td><td>none</td></tr>
-<tr><td><code>MAIN_MUTE</code></td><td>On or Off (true or false)</td><td>Main Mute Changed</td><td>is On or Off</td></tr>
-<tr><td><code>ZONE2_MUTE</code></td><td>On or Off (true or false)</td><td>Zone 2 Mute Changed</td><td>is On or Off</td></tr>
-<tr><td><code>MAIN_QUICK_SELECT</code></td><td>number</td><td>Main Quick Select Changed</td><td>none</td></tr>
-<tr><td><code>ZONE2_QUICK_SELECT</code></td><td>number</td><td>Zone 2 Quick Select Changed</td><td>none</td></tr>
-<tr><td><code>SURROUND_MODE</code></td><td>string: the receiver's own text (the conditional lists the 42 mode names)</td><td>Surround Mode Changed</td><td>list of the values</td></tr>
-<tr><td><code>TONE_CONTROL</code></td><td>On or Off (true or false)</td><td>Tone Control Changed</td><td>is On or Off</td></tr>
-<tr><td><code>BASS_DB</code></td><td>number</td><td>Bass dB Changed</td><td>none</td></tr>
-<tr><td><code>TREBLE_DB</code></td><td>number</td><td>Treble dB Changed</td><td>none</td></tr>
-<tr><td><code>SUBWOOFER_LEVEL_DB</code></td><td>float</td><td>Subwoofer Level dB Changed</td><td>none</td></tr>
-<tr><td><code>CENTER_LEVEL_DB</code></td><td>float</td><td>Center Level dB Changed</td><td>none</td></tr>
-<tr><td><code>DIALOG_CONTROL</code></td><td>number</td><td>Dialog Control Changed</td><td>none</td></tr>
-<tr><td><code>LFE_LEVEL_DB</code></td><td>number</td><td>LFE Level dB Changed</td><td>none</td></tr>
-<tr><td><code>MULTEQ</code></td><td>string: Reference, L/R Bypass, Flat, Off</td><td>MultEQ Changed</td><td>list of the values</td></tr>
-<tr><td><code>DYNAMIC_EQ</code></td><td>On or Off (true or false)</td><td>Dynamic EQ Changed</td><td>is On or Off</td></tr>
-<tr><td><code>REFERENCE_LEVEL_OFFSET</code></td><td>number: 0, 5, 10, 15</td><td>Reference Level Offset Changed</td><td>list of the values</td></tr>
-<tr><td><code>DYNAMIC_VOLUME</code></td><td>string: Off, Light, Medium, Heavy</td><td>Dynamic Volume Changed</td><td>list of the values</td></tr>
-<tr><td><code>LOUDNESS_MANAGEMENT</code></td><td>On or Off (true or false)</td><td>Loudness Management Changed</td><td>is On or Off</td></tr>
-<tr><td><code>CINEMA_EQ</code></td><td>On or Off (true or false)</td><td>Cinema EQ Changed</td><td>is On or Off</td></tr>
-<tr><td><code>NEURAL_X</code></td><td>On or Off (true or false)</td><td>Neural:X Changed</td><td>is On or Off</td></tr>
-<tr><td><code>GRAPHIC_EQ</code></td><td>On or Off (true or false)</td><td>Graphic EQ Changed</td><td>is On or Off</td></tr>
-<tr><td><code>HEADPHONE_EQ</code></td><td>On or Off (true or false)</td><td>Headphone EQ Changed</td><td>is On or Off</td></tr>
-<tr><td><code>SPEAKER_VIRTUALIZER</code></td><td>On or Off (true or false)</td><td>Speaker Virtualizer Changed</td><td>is On or Off</td></tr>
-<tr><td><code>CENTER_SPREAD</code></td><td>On or Off (true or false)</td><td>Center Spread Changed</td><td>is On or Off</td></tr>
-<tr><td><code>DYNAMIC_COMPRESSION</code></td><td>string: Auto, Low, Medium, High, Off</td><td>Dynamic Compression Changed</td><td>list of the values</td></tr>
-<tr><td><code>RESTORER</code></td><td>string: Off, Low, Medium, High</td><td>Restorer Changed</td><td>list of the values</td></tr>
-<tr><td><code>AUDIO_DELAY_MS</code></td><td>number</td><td>Audio Delay ms Changed</td><td>none</td></tr>
-<tr><td><code>ROOM_SIZE</code></td><td>string: Small, Medium-Small, Medium, Medium-Large, Large</td><td>Room Size Changed</td><td>list of the values</td></tr>
-<tr><td><code>FRONT_SPEAKERS</code></td><td>string: A, B, A+B</td><td>Front Speakers Changed</td><td>list of the values</td></tr>
-<tr><td><code>BLUETOOTH_TRANSMITTER</code></td><td>string: Off, Bluetooth + Speakers, Bluetooth Only</td><td>Bluetooth Transmitter Changed</td><td>list of the values</td></tr>
-<tr><td><code>HDMI_OUTPUT</code></td><td>string: Auto, Monitor 1, Monitor 2</td><td>HDMI Output Changed</td><td>list of the values</td></tr>
-<tr><td><code>HDMI_AUDIO_OUT</code></td><td>string: AVR, TV</td><td>HDMI Audio Out Changed</td><td>list of the values</td></tr>
-<tr><td><code>VIDEO_PROCESSING</code></td><td>string: Auto, Game, Movie, Bypass</td><td>Video Processing Changed</td><td>list of the values</td></tr>
-<tr><td><code>PICTURE_MODE</code></td><td>string: Off, Standard, Movie, Vivid, Streaming, ISF Day, ISF Night, Custom</td><td>Picture Mode Changed</td><td>list of the values</td></tr>
-<tr><td><code>VIDEO_SELECT</code></td><td>string: Off, On, CBL/SAT, DVD, Blu-ray, Game, Media Player, AUX1, AUX2, TV Audio, CD</td><td>Video Select Changed</td><td>list of the values</td></tr>
-<tr><td><code>AUDIO_INPUT_MODE</code></td><td>string: Auto, HDMI, Digital, Analog</td><td>Audio Input Mode Changed</td><td>list of the values</td></tr>
-<tr><td><code>ALL_ZONE_STEREO</code></td><td>On or Off (true or false)</td><td>All Zone Stereo Changed</td><td>is On or Off</td></tr>
-<tr><td><code>TUNER_BAND</code></td><td>string: AM, FM</td><td>Tuner Band Changed</td><td>list of the values</td></tr>
-<tr><td><code>TUNER_PRESET</code></td><td>number</td><td>Tuner Preset Changed</td><td>none</td></tr>
-<tr><td><code>VOLUME_LIMIT_DB</code></td><td>float</td><td>Volume Limit dB Changed</td><td>none</td></tr>
-<tr><td><code>ZONE2_AVAILABLE</code></td><td>Yes or No (true or false)</td><td>Zone 2 Available Changed</td><td>is Yes or No</td></tr>
-<tr><td><code>TUNER_FREQUENCY</code></td><td>string</td><td>Tuner Frequency Changed</td><td>none</td></tr>
-<tr><td><code>INFO_OSD</code></td><td>string: On, Off</td><td>Info OSD Changed</td><td>list of the values</td></tr>
-<tr><td><code>VOLUME_OSD</code></td><td>string: Top, Bottom, Off</td><td>Volume OSD Changed</td><td>list of the values</td></tr>
+<tr><th>Variable</th><th>Type and values</th></tr>
+<tr><td><code>MAIN_ZONE_POWER</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>ZONE2_POWER</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>MAIN_SLEEP_TIMER</code></td><td>number</td></tr>
+<tr><td><code>ZONE2_SLEEP_TIMER</code></td><td>number</td></tr>
+<tr><td><code>MAIN_AUTO_STANDBY</code></td><td>string: Off, 15 min, 30 min, 60 min</td></tr>
+<tr><td><code>ZONE2_AUTO_STANDBY</code></td><td>string: Off, 2 h, 4 h, 8 h</td></tr>
+<tr><td><code>ECO_MODE</code></td><td>string: On, Auto, Off</td></tr>
+<tr><td><code>DIMMER</code></td><td>string: Bright, Dim, Dark, Off</td></tr>
+<tr><td><code>MAIN_VOLUME_DB</code></td><td>float</td></tr>
+<tr><td><code>ZONE2_VOLUME_DB</code></td><td>float</td></tr>
+<tr><td><code>MAIN_MUTE</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>ZONE2_MUTE</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>MAIN_QUICK_SELECT</code></td><td>number</td></tr>
+<tr><td><code>ZONE2_QUICK_SELECT</code></td><td>number</td></tr>
+<tr><td><code>SURROUND_MODE</code></td><td>string: the receiver's own text (the conditional lists the 42 mode names)</td></tr>
+<tr><td><code>TONE_CONTROL</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>BASS_DB</code></td><td>number</td></tr>
+<tr><td><code>TREBLE_DB</code></td><td>number</td></tr>
+<tr><td><code>SUBWOOFER_LEVEL_DB</code></td><td>float</td></tr>
+<tr><td><code>CENTER_LEVEL_DB</code></td><td>float</td></tr>
+<tr><td><code>DIALOG_CONTROL</code></td><td>number</td></tr>
+<tr><td><code>LFE_LEVEL_DB</code></td><td>number</td></tr>
+<tr><td><code>MULTEQ</code></td><td>string: Reference, L/R Bypass, Flat, Off</td></tr>
+<tr><td><code>DYNAMIC_EQ</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>REFERENCE_LEVEL_OFFSET</code></td><td>number: 0, 5, 10, 15</td></tr>
+<tr><td><code>DYNAMIC_VOLUME</code></td><td>string: Off, Light, Medium, Heavy</td></tr>
+<tr><td><code>LOUDNESS_MANAGEMENT</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>CINEMA_EQ</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>NEURAL_X</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>GRAPHIC_EQ</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>HEADPHONE_EQ</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>SPEAKER_VIRTUALIZER</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>CENTER_SPREAD</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>DYNAMIC_COMPRESSION</code></td><td>string: Auto, Low, Medium, High, Off</td></tr>
+<tr><td><code>RESTORER</code></td><td>string: Off, Low, Medium, High</td></tr>
+<tr><td><code>AUDIO_DELAY_MS</code></td><td>number</td></tr>
+<tr><td><code>ROOM_SIZE</code></td><td>string: Small, Medium-Small, Medium, Medium-Large, Large</td></tr>
+<tr><td><code>FRONT_SPEAKERS</code></td><td>string: A, B, A+B</td></tr>
+<tr><td><code>BLUETOOTH_TRANSMITTER</code></td><td>string: Off, Bluetooth + Speakers, Bluetooth Only</td></tr>
+<tr><td><code>HDMI_OUTPUT</code></td><td>string: Auto, Monitor 1, Monitor 2</td></tr>
+<tr><td><code>HDMI_AUDIO_OUT</code></td><td>string: AVR, TV</td></tr>
+<tr><td><code>VIDEO_PROCESSING</code></td><td>string: Auto, Game, Movie, Bypass</td></tr>
+<tr><td><code>PICTURE_MODE</code></td><td>string: Off, Standard, Movie, Vivid, Streaming, ISF Day, ISF Night, Custom</td></tr>
+<tr><td><code>VIDEO_SELECT</code></td><td>string: Off, On, CBL/SAT, DVD, Blu-ray, Game, Media Player, AUX1, AUX2, TV Audio, CD</td></tr>
+<tr><td><code>AUDIO_INPUT_MODE</code></td><td>string: Auto, HDMI, Digital, Analog</td></tr>
+<tr><td><code>ALL_ZONE_STEREO</code></td><td>On or Off (true or false)</td></tr>
+<tr><td><code>TUNER_BAND</code></td><td>string: AM, FM</td></tr>
+<tr><td><code>TUNER_PRESET</code></td><td>number</td></tr>
+<tr><td><code>VOLUME_LIMIT_DB</code></td><td>float</td></tr>
+<tr><td><code>ZONE2_AVAILABLE</code></td><td>Yes or No (true or false)</td></tr>
+<tr><td><code>TUNER_FREQUENCY</code></td><td>string</td></tr>
+<tr><td><code>INFO_OSD</code></td><td>string: On, Off</td></tr>
+<tr><td><code>VOLUME_OSD</code></td><td>string: Top, Bottom, Off</td></tr>
 </table>
-<p>The conditional column says how Composer offers the variable in an <i>if</i>: a true/false test (<i>is On or Off</i>, <i>is Yes or No</i>), a test against the list of values, or none. Composer also offers each conditional as a Loop (<i>while</i>); prefer events where a state may last a long time.</p>
 
-<h2 id="properties">12. Properties and actions</h2>
-<p>In the order Composer shows them. You set the rows with a choice list or a number; the driver writes the read-only rows.</p>
+<h3>Conditionals</h3>
+<p>Each on/off variable and each variable with a list of values also has a conditional, which Composer offers in an <i>if</i>. Composer also offers each conditional as a Loop (<i>while</i>); prefer events where a state may last a long time.</p>
 <table>
-<tr><th>Property</th><th>What it shows or does</th><th>Values and default</th></tr>
-<tr><td><b>Driver Version</b></td><td>The build number of the installed driver. A newer build has a higher number.</td><td>Read-only</td></tr>
-<tr><td><b>Receiver Identity</b></td><td>Whether this is the receiver the driver has claimed: <code>Not read yet</code>, <code>AVR-X2600H, serial confirmed</code>, <code>&lt;model&gt;: tested on the AVR-X2600H only</code>, or <code>Receiver changed: run Confirm New Receiver</code> (chapter 3).</td><td>Read-only; <code>Not read yet</code></td></tr>
-<tr><td><b>Model</b>, <b>Serial Number</b>, <b>Firmware</b></td><td>What the receiver reports about itself, read at every connect.</td><td>Read-only; empty until read</td></tr>
-<tr><td><b>Panel Follows Room Light</b></td><td>Lets the receiver's front-panel display follow a room light sensor (chapter 9).</td><td><i>Off</i> (default), <i>On</i></td></tr>
-<tr><td><b>Room Light</b></td><td>What the driver sees from the bound sensor (chapter 9).</td><td>Read-only; <code>Not bound</code></td></tr>
-<tr><td><b>Volume OSD</b></td><td>Where the receiver's volume bar shows (chapter 8).</td><td><i>Leave as set</i> (default), <i>Top</i>, <i>Bottom</i></td></tr>
-<tr><td><b>Volume OSD on CBL/SAT</b>, <b>on DVD</b>, <b>on Blu-ray</b>, <b>on Game</b>, <b>on Media Player</b>, <b>on AUX1</b>, <b>on AUX2</b>, <b>on TV Audio</b>, <b>on CD</b>, <b>on Phono</b>, <b>on Tuner</b>, <b>on HEOS Music</b>, <b>on Bluetooth</b></td><td>Per source: whether the receiver's volume bar is shown (<i>Receiver's</i>), or turned off because the source shows its own (<i>Source's own</i>). Only has an effect when <b>Volume OSD</b> is Top or Bottom. Each is a property named <code>Volume OSD on &lt;source&gt;</code>.</td><td><i>Receiver's</i> (default), <i>Source's own</i></td></tr>
-<tr><td><b>Info OSD</b></td><td>The banners at power-on and on input or surround changes.</td><td><i>Leave as set</i> (default), <i>On</i>, <i>Off</i></td></tr>
-<tr><td><b>Now Playing OSD</b></td><td>The now-playing pop-up.</td><td><i>Leave as set</i> (default), <i>Always On</i>, <i>Auto Off</i></td></tr>
-<tr><td><b>ECO Meter OSD</b></td><td>The ECO meter pop-up.</td><td><i>Leave as set</i> (default), <i>Always On</i>, <i>Auto</i>, <i>Off</i></td></tr>
-<tr><td><b>Notification Alerts</b></td><td>Denon's own messages on the display.</td><td><i>Leave as set</i> (default), <i>On</i>, <i>Off</i></td></tr>
-<tr><td><b>On-Screen Display</b></td><td>What the receiver last reported for the five settings above, for example <code>Volume Top, Info On, ...</code>, or why they could not be read or written (chapters 8 and 13).</td><td>Read-only; <code>Not read yet</code></td></tr>
-<tr><td><b>Speaker Layout</b></td><td>The speakers the receiver says it has, read from its setup page (chapter 7), for example <code>5.1.2: front, center, surround, front height, subwoofer</code> (bed, subwoofer, height speakers), or <code>Not read: &lt;reason&gt;</code> while no layout has been read. It gates the modes that need particular speakers.</td><td>Read-only; <code>Not read yet</code></td></tr>
-<tr><td><b>Connection</b></td><td>The link to the receiver: <code>Not connected</code>, <code>Connecting</code>, <code>Connected</code>, <code>Lost</code> or <code>Refused: another client may hold the receiver</code>.</td><td>Read-only; <code>Not connected</code></td></tr>
-<tr><td><b>Last Refused</b></td><td>The last command the receiver did not confirm within 5 seconds, with the time, for example <code>Dynamic EQ at 2026-12-09 21:02:11</code>.</td><td>Read-only; empty</td></tr>
-<tr><td><b>Command Spacing (ms)</b></td><td>The pause between commands sent to the receiver. A change applies at once.</td><td>50 to 2500; default 250</td></tr>
-<tr><td><b>Input Change Pause (ms)</b></td><td>The pause after an input change before the next command, while the receiver reports the change. A change applies at once.</td><td>0 to 5000; default 1250</td></tr>
-<tr><td><b>Power On Pause (ms)</b></td><td>The pause after a zone power-on before the next command, while the receiver wakes. Too short, and the room's input is lost when the room starts from standby. A change applies at once.</td><td>0 to 25000; default 4000</td></tr>
-<tr><td><b>Max Volume (dB)</b></td><td>The volume ceiling (chapter 6). The receiver's own limit still applies if lower.</td><td>&minus;40 to 18; default 0</td></tr>
-<tr><td><b>Enforce Max Volume</b></td><td>Brings back, once, a volume the receiver itself set above the ceiling.</td><td><i>On</i> (default), <i>Off</i></td></tr>
-<tr><td><b>Volume Step Main (dB)</b></td><td>The size of one up or down step of the main zone.</td><td>0.5, 1, 2; default 0.5</td></tr>
-<tr><td><b>Volume Ramp Rate (ms)</b></td><td>How often a held volume button repeats its step.</td><td>50 to 500; default 250</td></tr>
-<tr><td><b>Volume Step Zone 2 (dB)</b></td><td>The size of one step of Zone 2.</td><td>1, 2; default 1</td></tr>
-<tr><td><b>Standby When All Zones Are Off</b></td><td>Puts the receiver in standby when the last zone goes off (chapter 6).</td><td><i>Off</i> (default), <i>On</i></td></tr>
-<tr><td><b>Debug Mode</b></td><td>Logs every exchange with the receiver in the driver's log, in addition to the always-on information lines. Only for troubleshooting; it turns itself back to <i>Off</i> after 90 minutes.</td><td><i>Off</i> (default), <i>On</i></td></tr>
+<tr><th>Conditional</th><th>Variable</th><th>Test</th></tr>
+<tr><td><b>Main Zone Power is</b></td><td><code>MAIN_ZONE_POWER</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Zone 2 Power is</b></td><td><code>ZONE2_POWER</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Main Auto Standby</b></td><td><code>MAIN_AUTO_STANDBY</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Zone 2 Auto Standby</b></td><td><code>ZONE2_AUTO_STANDBY</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>ECO Mode</b></td><td><code>ECO_MODE</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Dimmer</b></td><td><code>DIMMER</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Main Mute is</b></td><td><code>MAIN_MUTE</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Zone 2 Mute is</b></td><td><code>ZONE2_MUTE</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Surround Mode</b></td><td><code>SURROUND_MODE</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Tone Control is</b></td><td><code>TONE_CONTROL</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>MultEQ</b></td><td><code>MULTEQ</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Dynamic EQ is</b></td><td><code>DYNAMIC_EQ</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Reference Level Offset</b></td><td><code>REFERENCE_LEVEL_OFFSET</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Dynamic Volume</b></td><td><code>DYNAMIC_VOLUME</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Loudness Management is</b></td><td><code>LOUDNESS_MANAGEMENT</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Cinema EQ is</b></td><td><code>CINEMA_EQ</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Neural:X is</b></td><td><code>NEURAL_X</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Graphic EQ is</b></td><td><code>GRAPHIC_EQ</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Headphone EQ is</b></td><td><code>HEADPHONE_EQ</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Speaker Virtualizer is</b></td><td><code>SPEAKER_VIRTUALIZER</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Center Spread is</b></td><td><code>CENTER_SPREAD</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Dynamic Compression</b></td><td><code>DYNAMIC_COMPRESSION</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Restorer</b></td><td><code>RESTORER</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Room Size</b></td><td><code>ROOM_SIZE</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Front Speakers</b></td><td><code>FRONT_SPEAKERS</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Bluetooth Transmitter</b></td><td><code>BLUETOOTH_TRANSMITTER</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>HDMI Output</b></td><td><code>HDMI_OUTPUT</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>HDMI Audio Out</b></td><td><code>HDMI_AUDIO_OUT</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Video Processing</b></td><td><code>VIDEO_PROCESSING</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Picture Mode</b></td><td><code>PICTURE_MODE</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Video Select</b></td><td><code>VIDEO_SELECT</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Audio Input Mode</b></td><td><code>AUDIO_INPUT_MODE</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>All Zone Stereo is</b></td><td><code>ALL_ZONE_STEREO</code></td><td>True when <i>On</i>, false when <i>Off</i>.</td></tr>
+<tr><td><b>Tuner Band</b></td><td><code>TUNER_BAND</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Zone 2 Available is</b></td><td><code>ZONE2_AVAILABLE</code></td><td>True when <i>Yes</i>, false when <i>No</i>.</td></tr>
+<tr><td><b>Info OSD</b></td><td><code>INFO_OSD</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
+<tr><td><b>Volume OSD</b></td><td><code>VOLUME_OSD</code></td><td>Tests the variable against one value of its list (see Variables).</td></tr>
 </table>
 
-<h3>Actions</h3>
-<p>On the device's <b>Actions</b> tab.</p>
-<table>
-<tr><th>Action</th><th>What it does</th></tr>
-<tr><td><b>Reconnect</b></td><td>Drops the connection to the receiver and makes it again.</td></tr>
-<tr><td><b>Receiver Standby</b></td><td>Puts the whole receiver in standby at once. Does nothing while the identity check refuses commands.</td></tr>
-<tr><td><b>Refresh State</b></td><td>Reads the whole receiver again, silently, behind any command waiting, and reads the speaker layout again.</td></tr>
-<tr><td><b>Confirm New Receiver</b></td><td>Accepts the receiver that now answers as the one this device controls, after a replacement (chapter 3).</td></tr>
-</table>
-
-<h2 id="troubleshooting">13. Troubleshooting</h2>
+<h2 id="troubleshooting">14. Troubleshooting</h2>
 
 <h3>Where to look</h3>
 <ul>
@@ -513,43 +628,81 @@ Nothing else is held back. Dolby Atmos and DTS:X are never held back by the driv
 <li><b>Debug Mode</b> set to <i>On</i> writes every exchange to the driver's log for 90 minutes, then turns itself <i>Off</i>.</li>
 </ul>
 
+<h3>Texts you may see</h3>
+<p>The properties that say what the driver sees, and what each text means.</p>
+<table>
+<tr><th>Property and text</th><th>Meaning</th><th>What to do</th></tr>
+<tr><td><b>Connection</b>: <code>Not connected</code></td><td>The driver has no connection to the receiver.</td><td>Bind the Network connection to the receiver (chapter 3).</td></tr>
+<tr><td><b>Connection</b>: <code>Connecting</code></td><td>The connection is being made.</td><td>Nothing; it reads <code>Connected</code> in a moment.</td></tr>
+<tr><td><b>Connection</b>: <code>Connected</code></td><td>All is well.</td><td>Nothing.</td></tr>
+<tr><td><b>Connection</b>: <code>Lost</code></td><td>The receiver went silent for about 30 seconds. The driver tries again every 5 seconds.</td><td>Check the receiver's power, cable and address (see the symptoms below).</td></tr>
+<tr><td><b>Connection</b>: <code>Refused: another client may hold the receiver</code></td><td>Something else holds the receiver's one telnet connection. The driver tries again every 60 seconds.</td><td>Clear the other client's binding first (chapter 5), then run the <b>Reconnect</b> action.</td></tr>
+<tr><td><b>Receiver Identity</b>: <code>Not read yet</code></td><td>The receiver has not been read since the device started.</td><td>Wait for <b>Connection</b> to read <code>Connected</code>.</td></tr>
+<tr><td><b>Receiver Identity</b>: <code>AVR-X2600H, serial confirmed</code></td><td>The receiver that answers is the one this device has claimed.</td><td>Nothing.</td></tr>
+<tr><td><b>Receiver Identity</b>: <code>&lt;model&gt;: tested on the AVR-X2600H only</code></td><td>Another Denon model answers. It keeps working, but nothing beyond the X2600H is promised.</td><td>Nothing, or use the driver written for that model.</td></tr>
+<tr><td><b>Receiver Identity</b>: <code>Receiver changed: run Confirm New Receiver</code></td><td>A different receiver answers, or the receiver was replaced. The driver sends it nothing, and no Programming runs.</td><td>Check it is the right unit, then run <b>Confirm New Receiver</b> (chapter 3).</td></tr>
+<tr><td><b>Last Refused</b>: <code>&lt;command&gt; at &lt;time&gt;</code></td><td>The receiver did not confirm that command within 5 seconds. It is not retried.</td><td>See &ldquo;A command does nothing&rdquo; below.</td></tr>
+<tr><td><b>Last Refused</b>: <code>Surround mode not on this model</code></td><td>Saved Programming names a mode the X2600H does not have.</td><td>Pick a mode from the list (chapter 7).</td></tr>
+<tr><td><b>Last Refused</b>: <code>&lt;mode&gt;: needs ...</code>, for example <code>DTS Virtual:X: needs no height speakers</code></td><td>The driver did not send the mode, because the receiver's speaker layout lacks what it needs.</td><td>Change the speakers at the receiver, or choose another mode (chapter 7).</td></tr>
+<tr><td><b>Speaker Layout</b>: <code>Not read: ...</code></td><td>The setup page could not be read (Setup Lock, an error, or a page the driver does not recognise). No mode is held back; the receiver decides.</td><td>Turn Setup Lock off at the receiver and run <b>Refresh State</b>.</td></tr>
+<tr><td><b>On-Screen Display</b>: <code>Setup Lock is on at the receiver</code></td><td>The receiver's Setup Lock refuses every write (HTTP 423).</td><td>Turn Setup Lock off at the receiver.</td></tr>
+<tr><td><b>On-Screen Display</b>: <code>Not read: HTTP 500</code>, <code>Not written: ...</code></td><td>The setup page answered with an error. An occasional HTTP 500 is transient (#39).</td><td>Nothing: the driver tries once more after 30 seconds and the status clears at the next pass. If it persists, check the receiver's address and that nothing blocks HTTPS port 10443.</td></tr>
+<tr><td><b>Room Light</b>: <code>Not bound</code></td><td>No ambient light sensor is bound to the driver's follower connection.</td><td>Bind it (chapter 9), or leave the feature off.</td></tr>
+<tr><td><b>Room Light</b>: <code>Waiting for a reading</code></td><td>The wall device has not sent a reading yet.</td><td>Nothing; it sends one when the light changes.</td></tr>
+<tr><td><b>Room Light</b>: <code>&lt;reading&gt; (learning)</code></td><td>The driver is still learning the room's range of readings, which takes about a day. The display is left alone.</td><td>Nothing.</td></tr>
+<tr><td><b>Room Light</b> ends with <code>, paused (manual change)</code></td><td>Someone changed the display brightness by hand. Following pauses until the receiver is next turned on.</td><td>Nothing, or turn the receiver off and on.</td></tr>
+<tr><td><b>Room Light</b> ends with <code>connect the sensor again once in Connections</code></td><td>The driver could not make the sensor connection again after an update.</td><td>Disconnect and connect the sensor once in Connections.</td></tr>
+</table>
+
 <h3>Symptoms</h3>
 <table>
-<tr><th>Symptom</th><th>Cause and what to do</th></tr>
-<tr><td>The room starts on the wrong input when it is turned on from standby, though switching works once the room is on. <b>Last Refused</b> shows <i>Input</i>.</td><td>The input was sent before the receiver finished waking. Raise <b>Power On Pause (ms)</b> (default 4000) by 1000 at a time.</td></tr>
-<tr><td>After an update, rooms cannot switch inputs.</td><td>The update changed the driver's capabilities (build 45 added discrete input selection). <b>Reboot the controller from System Manager.</b> Answering <i>Restart Director?</i> in Composer does not load the change. See chapter 3, "Updating the driver".</td></tr>
-<tr><td><b>Connection</b> reads <code>Refused: another client may hold the receiver</code>.</td><td>Something else holds the receiver's one telnet connection: another Denon driver still bound, an app, a second controller. Clear its binding first (chapter 5), then run the <b>Reconnect</b> action. The driver tries again every 60 seconds by itself.</td></tr>
-<tr><td><b>Connection</b> reads <code>Lost</code>, or keeps going back to <code>Connecting</code>.</td><td>The receiver is off the network or its address changed. Check the cable, and that <i>Network Control</i> is <i>Always On</i> (a receiver in standby with <i>Off In Standby</i> drops off the network). With the Network connection bound to the receiver's SDDP entry the driver finds a moved receiver by itself; with a typed address, correct it.</td></tr>
-<tr><td>The receiver does not appear in the Network connection's list.</td><td>Run <b>Identify</b> in Composer and hold the receiver's front-panel <b>DIMMER</b> and <b>ZONE2 ON/OFF</b> buttons together for 3 seconds; or type the address.</td></tr>
-<tr><td><b>Receiver Identity</b> reads <code>Receiver changed: run Confirm New Receiver</code>.</td><td>A different receiver answers, or the receiver was replaced. Check it is the right unit, then run <b>Confirm New Receiver</b>. Until then the driver sends nothing.</td></tr>
-<tr><td>Tuner, HEOS Music or Bluetooth cannot be selected in a room.</td><td>The three internal links are not bound (#35). Bind <b>Tuner Out</b>, <b>HEOS Music Out</b> and <b>Bluetooth Out</b> to the receiver's inputs of the same name (chapter 4).</td></tr>
-<tr><td>The room turns on but shows no picture, or no sound.</td><td>A source is bound on the audio input but not on the HDMI one, or the other way round. A source on HDMI is bound on its HDMI video input only; a source on coax, optical or stereo is bound on the audio input. Check the room's end points (chapter 4).</td></tr>
-<tr><td>Volume stops short of where it should go.</td><td>The ceiling: <b>Max Volume (dB)</b> (default 0 dB, level 80) or the receiver's own volume limit, whichever is lower. Raise the property, or the limit at the receiver.</td></tr>
-<tr><td>A command does nothing, and <b>Last Refused</b> names it.</td><td>The receiver did not accept it: a setting greyed out in the current mode (Dynamic EQ without MultEQ, tone in Direct, a surround mode the signal does not allow), a speaker the receiver does not have, or a receiver still starting. There is no retry. Fix the cause at the receiver, then send it again.</td></tr>
-<tr><td><b>Last Refused</b> reads <code>&lt;mode&gt;: needs ...</code>, for example <code>DTS Virtual:X: needs no height speakers</code>.</td><td>The driver did not send the mode, because the receiver's speaker layout (<b>Speaker Layout</b>) lacks what it needs (chapter 7). Change the speakers at the receiver, or choose another mode; the layout is read again within 6 hours, at power-on, or on <b>Refresh State</b>.</td></tr>
-<tr><td><b>Last Refused</b> reads <code>Surround mode not on this model</code>.</td><td>Saved Programming names a mode the X2600H does not have (Pro Logic, Neo:6, Wide Screen and so on). Pick one from the list (chapter 7).</td></tr>
-<tr><td><b>Speaker Layout</b> reads <code>Not read: ...</code>.</td><td>The setup page could not be read (the receiver's Setup Lock, an error, or a page the driver does not recognise). While it reads <code>Not read</code>, no mode is held back: the receiver decides. Turn Setup Lock off and run <b>Refresh State</b>.</td></tr>
-<tr><td><b>On-Screen Display</b> reads <code>Setup Lock is on at the receiver</code>.</td><td>The receiver's Setup Lock refuses every write (HTTP 423). Turn Setup Lock off at the receiver.</td></tr>
-<tr><td><b>On-Screen Display</b> reads <code>Not read: HTTP 500</code>, or <code>Not written: ...</code>.</td><td>The setup page answered with an error. An occasional HTTP 500 is transient; the driver tries once more after 30 seconds and the status clears at the next pass (#39). If it persists, check the receiver's address and that nothing blocks HTTPS port 10443.</td></tr>
-<tr><td>A new setting reads as the old value for a few seconds.</td><td>The receiver's setup page can take up to about 10 seconds to show a written value. The driver reads it back 15 seconds after writing.</td></tr>
-<tr><td>State looks stale after the receiver was silent for a while.</td><td>Run the <b>Refresh State</b> action (#14).</td></tr>
-<tr><td>The front-panel display does not follow the room (chapter 9).</td><td>Check <b>Room Light</b>: <code>Not bound</code> means the sensor is not bound; <code>Waiting for a reading</code> means the wall device has not sent one; <code>(learning)</code> is normal for the first day; a pause after a manual change lasts until the receiver is next turned on.</td></tr>
-<tr><td>Control4 sends an input change and the receiver gets it twice.</td><td>Normal (#39). It is harmless.</td></tr>
+<tr><th>Symptom</th><th>Cause</th><th>What to do</th></tr>
+<tr><td>The room starts on the wrong input when it is turned on from standby, though switching works once the room is on. <b>Last Refused</b> shows <i>Input</i>.</td><td>The input was sent before the receiver finished waking.</td><td>Raise <b>Power On Pause (ms)</b> (default 4000) by 1000 at a time.</td></tr>
+<tr><td>After an update, rooms cannot switch inputs.</td><td>The update changed the driver's capabilities (build 45 added discrete input selection). Answering <i>Restart Director?</i> in Composer does not load the change.</td><td><b>Reboot the controller from System Manager.</b> See chapter 16.</td></tr>
+<tr><td><b>Connection</b> keeps going back to <code>Connecting</code>, or reads <code>Lost</code>.</td><td>The receiver is off the network or its address changed. A receiver in standby with <i>Network Control</i> set to <i>Off In Standby</i> drops off the network.</td><td>Check the cable, and that <i>Network Control</i> is <i>Always On</i>. With the Network connection bound to the receiver's SDDP entry the driver finds a moved receiver by itself; with a typed address, correct it.</td></tr>
+<tr><td>The receiver does not appear in the Network connection's list.</td><td>The receiver has not answered Composer's search.</td><td>Run <b>Identify</b> in Composer and hold the receiver's front-panel <b>DIMMER</b> and <b>ZONE2 ON/OFF</b> buttons together for 3 seconds; or type the address.</td></tr>
+<tr><td>Tuner, HEOS Music or Bluetooth cannot be selected in a room.</td><td>The three internal links are not bound (#35).</td><td>Bind <b>Tuner Out</b>, <b>HEOS Music Out</b> and <b>Bluetooth Out</b> to the receiver's inputs of the same name (chapter 4).</td></tr>
+<tr><td>The room turns on but shows no picture, or no sound.</td><td>A source is bound on the audio input but not on the HDMI one, or the other way round.</td><td>A source on HDMI is bound on its HDMI video input only; a source on coax, optical or stereo is bound on the audio input. Check the room's end points (chapter 4).</td></tr>
+<tr><td>Volume stops short of where it should go.</td><td>The ceiling: <b>Max Volume (dB)</b> (default 0 dB, level 80) or the receiver's own volume limit, whichever is lower.</td><td>Raise the property, or the limit at the receiver.</td></tr>
+<tr><td>A command does nothing, and <b>Last Refused</b> names it.</td><td>The receiver did not accept it: a setting greyed out in the current mode (Dynamic EQ without MultEQ, tone in Direct, a surround mode the signal does not allow), a speaker the receiver does not have, or a receiver still starting. There is no retry.</td><td>Fix the cause at the receiver, then send the command again.</td></tr>
+<tr><td>A new setting reads as the old value for a few seconds.</td><td>The receiver's setup page can take up to about 10 seconds to show a written value.</td><td>Nothing: the driver reads it back 15 seconds after writing.</td></tr>
+<tr><td>State looks stale after the receiver was silent for a while.</td><td>A read that overlapped a connect can leave a few values stale (#14).</td><td>Run the <b>Refresh State</b> action.</td></tr>
+<tr><td>The front-panel display does not follow the room (chapter 9).</td><td>See the <b>Room Light</b> texts above.</td><td>Check <b>Room Light</b>: <code>Not bound</code> means the sensor is not bound; <code>Waiting for a reading</code> means the wall device has not sent one; <code>(learning)</code> is normal for the first day; a pause after a manual change lasts until the receiver is next turned on.</td></tr>
+<tr><td>Control4 sends an input change and the receiver gets it twice.</td><td>Control4 sends the change once for the video path and once for the room (#39).</td><td>Nothing: it is harmless.</td></tr>
 </table>
 
 <h3>Reporting a problem</h3>
-<p>Open an issue on the project's GitHub page. Say what you did, what you expected and what happened, the <b>Driver Version</b>, the receiver's <b>Firmware</b> and your controller's OS version. With <b>Debug Mode</b> set to <i>On</i>, repeat the problem once and attach the driver's log. Before you post it, replace every address, serial number and room name with placeholders (for example receiver <code>10.0.2.170</code>, controller <code>10.0.2.10</code>, serial <code>DNTEST0000001</code>, rooms "Room A" and "Room B").</p>
+<p>Open an issue on the project's GitHub page, <a href="https://github.com/corytron/c4-denon-driver/issues">github.com/corytron/c4-denon-driver</a>. Say what you did, what you expected and what happened, the <b>Driver Version</b>, the receiver's <b>Firmware</b> and your controller's OS version. With <b>Debug Mode</b> set to <i>On</i>, repeat the problem once and attach the driver's log. Before you post it, replace every address, serial number and room name with placeholders (for example receiver <code>10.0.2.170</code>, controller <code>10.0.2.10</code>, serial <code>DNTEST0000001</code>, rooms "Room A" and "Room B").</p>
 
-<h2 id="limits">14. Limits and known issues</h2>
+<h2 id="privacy">15. Privacy and the network</h2>
+<ul>
+<li><b>Local network only.</b> The driver talks to the receiver over your own network: one telnet connection (TCP 23) and the receiver's setup page (HTTPS port 10443). The receiver is found through the discovery announcement (SDDP) that Control4's Network connection binds to. Nothing goes to the internet, and there is no cloud account.</li>
+<li><b>What it reads</b> from the receiver: its model, serial number and firmware, its power, input, volume, mute, surround mode and other settings, its speaker layout and the on-screen display settings. <b>Serial Number</b> shows in Composer: replace it with a placeholder in anything you post (chapter 14, "Reporting a problem").</li>
+<li><b>What it sends</b> to the receiver: the commands a room or a Programming line asks for, and the on-screen display settings you choose. It writes no receiver setting until you or a Programming line asks for one, and it never sends a factory reset, a firmware update or account commands, and never changes the receiver's <i>Network Control</i> setting (chapter 1).</li>
+<li><b>The setup page</b> uses a self-signed certificate, which the driver does not verify. It sends no passwords or other secrets, only the settings of chapter 8.</li>
+<li><b>The log.</b> With <b>Debug Mode</b> <i>On</i> the driver writes every exchange with the receiver to its log for up to 90 minutes. Replace addresses and serial numbers before you share it.</li>
+</ul>
+
+<h2 id="updating">16. Updating the driver</h2>
+<h3>Update in place</h3>
+<p>Install the new <code>realavr_x2600h.c4z</code> through <b>Driver</b> &#9656; <b>Add or Update Driver or Agent&hellip;</b>. Every existing device is updated and keeps its bindings and programming. <b>Never delete the device and add it again</b> to fix something: it loses its connections and its programming lines.</p>
+<p>Check <b>Driver Version</b> afterwards. A newer build has a higher number.</p>
+<h3>When an update needs a controller reboot</h3>
+<div class="warn"><b>A change to the driver's capabilities needs a controller reboot.</b> Some builds change what the driver declares to Control4 (for example build 45, which added discrete input selection). Composer asks <i>Restart Director?</i> after such an update, but answering Yes does <b>not</b> load the change. <b>Reboot the controller from System Manager</b> (it runs elevated; nothing in Composer can do it). Until then rooms cannot switch inputs. A change to Lua code or to connections takes effect at once. The changelog says when a release needs the reboot.</div>
+<h3>Icons</h3>
+<p>The receiver, Tuner, HEOS Music and Bluetooth tiles carry RealAVR's own receiver art (build 52, #38). After an update that changes them, reboot the controller as above, then choose <b>File &gt; Refresh Navigators</b> in Composer so touch screens, the app and Halo remotes load the new tiles. A device added before the icons may keep the generic picture in Composer's project tree.</p>
+<h3>Going back</h3>
+<p>To go back to the old Denon driver, chapter 5 has the way: "Going back to the old driver".</p>
+
+<h2 id="limits">17. Limits and known issues</h2>
 <ul>
 <li><b>One telnet client.</b> The receiver serves one network control connection. Nothing else may hold it (chapters 2 and 5).</li>
 <li><b>Network Control is yours to set.</b> The driver cannot read or change <i>Network Control</i>; with <i>Off In Standby</i>, Control4 cannot wake the receiver.</li>
 <li><b>No state without the receiver saying so.</b> Locks and a few other settings have no query, so they have a command and no variable.</li>
 <li><b>A command that is not echoed is refused, not retried.</b> It shows in <b>Last Refused</b>.</li>
 <li><b>No HEOS now-playing.</b> HEOS Music and Bluetooth take transport keys but show no track (chapter 10).</li>
-<li><b>A capability change needs a controller reboot.</b> The counts of connections and the capabilities are fixed from the first release, and any later change needs the reboot (chapter 3).</li>
-<li><b>Hardware status.</b> The install, the binding to the SDDP entry, input switching and the Web Setup read and write have been run on a real receiver. Zone 2, OS 4.x and the front panel following a room's light are <b>not yet confirmed on hardware</b>.</li>
-<li><b>Surround status.</b> The speaker-layout read (the setup page's Speaker Config) and the commands for the decoders and combinations of <b>Set Surround Mode</b> have not been confirmed on hardware. If the setup page's layout is not recognised, <b>Speaker Layout</b> reads <code>Not read</code> and nothing is held back. Which of Denon's two spellings of the Dolby names the receiver reports is not confirmed, so the driver accepts both in reports and commands the newer one.</li>
+<li><b>A capability change needs a controller reboot.</b> The counts of connections and the capabilities are fixed from the first release, and any later change needs the reboot (chapter 16).</li>
+<li><b>A personal project, offered as is</b>: there is no support obligation, and your Control4 dealer may not support third-party drivers.</li>
 </ul>
 
 <h3>Open issues</h3>
@@ -561,11 +714,15 @@ Nothing else is held back. Dolby Atmos and DTS:X are never held back by the driv
 <tr><td>#17</td><td>The receiver's second HDMI output is not offered: one HDMI monitor output is bound in this release. The <b>HDMI Output</b> command lists Monitor 2 for programming only.</td></tr>
 <tr><td>#14</td><td>After a long silence that overlaps a connect, a few values can stay stale until the next read. Run <b>Refresh State</b>.</td></tr>
 <tr><td>#11</td><td>Session housekeeping: a backward clock step at boot can stall commands for the length of the step; changing <b>Command Spacing (ms)</b> or <b>Input Change Pause (ms)</b> can cost one extra reconnect wait; the 30-second check is not spaced with other commands.</td></tr>
-<tr><td>#23</td><td>Minor: Picture Mode and Audio Input Mode can briefly show a value that is not a mode; <code>TUNER_FREQUENCY</code> can briefly show a wrong value between a band report and a frequency report; a receiver in standby at connect that then powers on makes a burst of <i>Changed</i> events; a half-dB bass level can go out; AM 520 is accepted though 530 is the lowest; list conditionals treat every comparison other than <i>not equal</i> as <i>equal</i>.</td></tr>
+<tr><td>#23</td><td>Minor: Picture Mode and Audio Input Mode can briefly show a value that is not a mode; <code>TUNER_FREQUENCY</code> can briefly show a wrong value between a band report and a frequency report; a receiver in standby at connect that then powers on makes a burst of <i>Changed</i> events; a half-dB bass level can go out; list conditionals treat every comparison other than <i>not equal</i> as <i>equal</i>.</td></tr>
 <tr><td>#3</td><td>A read-only probe of the receiver's other interfaces (its HTTP and HEOS ports) is not complete. The driver uses telnet and the setup page only.</td></tr>
 </table>
 
-<h2 id="glossary">15. Glossary</h2>
+<h3 id="notyet">Seen on real hardware, and not yet</h3>
+<p>The install, the binding to the SDDP entry, input switching and the Web Setup read and write have been run on a real receiver. Zone 2, OS 4.x and the front panel following a room's light are <b>not yet confirmed on hardware</b>.</p>
+<p>The speaker-layout read (the setup page's Speaker Config) and the commands for the decoders and combinations of <b>Set Surround Mode</b> have not been confirmed on hardware. If the setup page's layout is not recognised, <b>Speaker Layout</b> reads <code>Not read</code> and nothing is held back. Which of Denon's two spellings of the Dolby names the receiver reports is not confirmed, so the driver accepts both in reports and commands the newer one.</p>
+
+<h2 id="glossary">18. Glossary</h2>
 <table>
 <tr><th>Word</th><th>Meaning</th></tr>
 <tr><td><b>Audyssey / MultEQ</b></td><td>The receiver's room-correction system. <i>MultEQ</i> is its setting; <i>Dynamic EQ</i>, <i>Dynamic Volume</i> and the reference level offset work with it.</td></tr>
@@ -589,7 +746,10 @@ Nothing else is held back. Dolby Atmos and DTS:X are never held back by the driv
 <tr><td><b>Zone 2</b></td><td>The receiver's second, audio-only zone.</td></tr>
 </table>
 
-<p class="caption">RealAVR for Denon AVR-X2600H, a driver for Control4. Copyright 2026 Cory Fair; licensed under the Apache License, Version 2.0. Not affiliated with, endorsed by or supported by Denon, Sound United, D&amp;M Holdings or Snap One. Denon is a trademark of Sound United, LLC; Control4 is a trademark of Snap One, LLC.</p>
+<h2 id="changelog">Changelog</h2>
+<p>What each release of the driver changes is in <code>CHANGELOG.md</code> on the project's GitHub page, <a href="https://github.com/corytron/c4-denon-driver/blob/main/CHANGELOG.md">github.com/corytron/c4-denon-driver</a>, written for owners and dealers with the issue numbers. The driver has no release yet; its <code>Unreleased</code> entry lists what the first one holds.</p>
+
+<p class="caption">RealAVR for Denon AVR-X2600H, a driver for Control4. Copyright 2026 Cory Fair; licensed under the Apache License, Version 2.0 (the LICENSE and NOTICE files that come with the driver). Denon is a trademark of Sound United, LLC; Control4, Composer and DriverWorks are trademarks of Snap One, LLC. RealAVR is this project's own name; &ldquo;Denon&rdquo; only names the receiver it controls. This project is not affiliated with, endorsed by or supported by Denon, Sound United, D&amp;M Holdings or Snap One.</p>
 
 </body>
 </html>

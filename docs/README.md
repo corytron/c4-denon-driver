@@ -1,20 +1,26 @@
 # The docs folder
 
-What each file here is for. Every Markdown and JSON file of `docs/`,
+What each file here is for, and whether it describes the driver as it is now
+or is a dated record. Every Markdown and JSON file of `docs/`,
 `docs/research/` and `docs/reviews/` is listed once.
 
-[`status.md`](status.md) is the single page of the present. Every other note
-keeps its history as written; where a note and `status.md` disagree about the
-present, `status.md` and the code win. The dealer manual is not here but in
-the driver, as its Documentation tab in Composer:
+One rule runs through all of them: [`status.md`](status.md) is the single
+page of the present. Every other note keeps its history as written; where a
+note and `status.md` disagree about the present, `status.md` and the code
+win.
+
+The dealer manual is not here but in the driver, as its Documentation tab in
+Composer:
 [`src/realavr_x2600h/www/documentation.html`](../src/realavr_x2600h/www/documentation.html).
 What each release changes is in [`CHANGELOG.md`](../CHANGELOG.md); the working
 rules of the AI sessions that build the driver are in
-[`CLAUDE.md`](../CLAUDE.md).
+[`CLAUDE.md`](../CLAUDE.md). Contracts, research and reviews are listed here
+and not on the front page of [`README.md`](../README.md).
 
-Labels: **current** = kept true; **contract** = the specification a piece was
-built against; **review** = a dated read of a change, with its findings;
-**research** = a dated note that stays as written.
+Labels used below: **current** = kept true for the driver as it is;
+**contract** = the specification a piece was built against; **review** = a
+dated read of a change, with its findings; **research** = a dated note that
+stays as written.
 
 ## Start here
 
@@ -25,6 +31,9 @@ built against; **review** = a dated read of a change, with its findings;
 - [`repo-standard-design.md`](repo-standard-design.md) (contract, #43): what
   the repository, its documents and the dealer manual must be, and who writes
   which file.
+- [`release-checklist.md`](release-checklist.md) (current): how a release or
+  prerelease is cut: tags, the changelog, the codename blurb, the build and
+  the notes.
 
 ## Contracts
 
@@ -36,6 +45,11 @@ built against; **review** = a dated read of a change, with its findings;
   the Programming surface.
 - [`stage3b-design.md`](stage3b-design.md): stage 3b, SDDP binding and receiver
   identity.
+- [`surround-design.md`](surround-design.md): the surround modes: what the
+  Navigator list holds, what is programmable, Movie, Music and Game as
+  category recalls, and the speaker layout that holds modes back (#57).
+- [`parity-fixes-design.md`](parity-fixes-design.md): the stock-parity
+  settings: where RealAVR is made to match Denon's own driver (#49-#56).
 - [`ambient-panel-design.md`](ambient-panel-design.md): the front panel
   follows the room's light (#25).
 - [`osd-design.md`](osd-design.md): on-screen displays through the Web Setup
@@ -67,6 +81,9 @@ built against; **review** = a dated read of a change, with its findings;
   probe of the author's receiver.
 - [`research/websetup-inventory-2026-12-09.md`](research/websetup-inventory-2026-12-09.md):
   every setting the receiver's Web Setup reads and writes.
+- [`research/surround-modes-2026-12-13.md`](research/surround-modes-2026-12-13.md):
+  which surround modes the X2600H can select, from the receiver's manual and
+  protocol sheets and a read-only probe (#57).
 - [`research/behaviour-spec.md`](research/behaviour-spec.md): what the stock
   driver does, in our own words (clean-room input to the contract).
 
@@ -78,3 +95,7 @@ built against; **review** = a dated read of a change, with its findings;
   ambient panel (#26).
 - [`reviews/osd-review.md`](reviews/osd-review.md): on-screen displays, with
   the TLS mitigations (#28).
+- [`reviews/surround-review.md`](reviews/surround-review.md): the surround
+  modes (#57).
+- [`reviews/parity-review.md`](reviews/parity-review.md): the stock-parity
+  fixes (#49-#56).
