@@ -53,17 +53,14 @@ local function is_main(params)
 	return out == nil or out == M.MAIN_OUTPUT or out == 2000
 end
 
--- 50 -> "50", 50.5 -> "505": the receiver's half-dB text
+-- 50 -> "50". Bass and treble take whole dB only (inventory section 8): "PSBAS 505" is ignored by the receiver.
 local function level_text(n)
-	local whole = math.floor(n)
-	if n == whole then
-		return string.format("%02d", whole)
-	end
-	return string.format("%02d5", whole)
+	return string.format("%02d", n)
 end
 
+-- FU10 (#23 m7): rounded to the receiver's step (1 dB) before it is sent, then held to 44..56.
 local function clamp_level(n)
-	n = math.floor(n * 2 + 0.5) / 2
+	n = math.floor(n + 0.5)
 	if n < M.MIN then
 		return M.MIN
 	elseif n > M.MAX then

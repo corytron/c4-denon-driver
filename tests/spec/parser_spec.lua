@@ -89,7 +89,8 @@ describe("dn.parser.parse", function()
 		{ "PSSWR ON", { kind = "setting", key = "SWR", value = "ON" } },
 		{ "SVGAME", { kind = "setting", key = "SV", value = "GAME" } },
 		{ "SDHDMI", { kind = "setting", key = "SD", value = "HDMI" } },
-		{ "SDARC", { kind = "setting", key = "SD", value = "ARC" } },
+		{ "SDDIGITAL", { kind = "setting", key = "SD", value = "DIGITAL" } },
+		{ "SD7.1IN", { kind = "setting", key = "SD", value = "7.1IN" } },
 		{ "DCAUTO", { kind = "setting", key = "DC", value = "AUTO" } },
 		{ "VSMONI1", { kind = "setting", key = "VSMONI", value = "1" } },
 		{ "VSAUDIO AMP", { kind = "setting", key = "VSAUDIO", value = "AMP" } },
@@ -138,6 +139,15 @@ describe("dn.parser.parse", function()
 	end
 
 	local others = {
+		-- FU10: PV and SD lines that are not a mode never become Picture Mode or Audio Input Mode
+		{ "PVCN 050", "PV" },
+		{ "PVBR 050", "PV" },
+		{ "PVENH 06", "PV" },
+		{ "PVDNR OFF", "PV" },
+		{ "PV", "PV" },
+		{ "SDARC", "SD" },
+		{ "SDEARC", "SD" },
+		{ "SD", "SD" },
 		{ "SSINFO 1 2 3", "SS" },
 		{ "SSVCTZMALIM 98", "SS" },
 		{ "VIHDMI1", "VI" },

@@ -127,11 +127,73 @@ describe("dn.websetup", function()
 			assert.are.equal("answer too large", results[4].body)
 		end)
 
+		it("retries a 5xx or a timeout once after two seconds, quietly (FU9)", function()
+			answers = { { 500, "" }, { 200, VIDEO7 }, { nil, nil, "Timeout was reached" }, { 200, VIDEO7 } }
+			web:get("general", 12, cb("a"))
+			web:get("video", 7, cb("b"))
+			clock:advance(5)
+			assert.are.equal(1, #urls)
+			assert.are.equal(0, #results) -- the 500 is not reported
+			clock:advance(websetup.RETRY_MS - 1)
+			assert.are.equal(1, #urls)
+			clock:advance(1)
+			assert.are.equal(2, #urls)
+			assert.are.equal(urls[1], urls[2])
+			clock:advance(5)
+			assert.are.same({ "a", true, VIDEO7 }, { results[1].tag, results[1].ok, results[1].body })
+			clock:advance(websetup.RETRY_MS + 20)
+			assert.are.equal(4, #urls)
+			assert.are.same({ "b", true }, { results[2].tag, results[2].ok })
+		end)
+
+		it("reports a second failure, and never retries again (FU9)", function()
+			answers = { { 503, "" }, { 502, "" }, { 200, VIDEO7 } }
+			web:get("video", 7, cb("a"))
+			web:get("video", 7, cb("b"))
+			clock:advance(websetup.RETRY_MS + 50)
+			assert.are.same({ "a", false, "HTTP 502", 502 },
+				{ results[1].tag, results[1].ok, results[1].body, results[1].code })
+			clock:advance(10)
+			assert.are.equal(3, #urls)
+			assert.is_true(results[2].ok)
+		end)
+
+		it("does not retry what will not pass by itself (FU9)", function()
+			answers = { { 423, "" }, { 404, "" }, { nil, nil, "connection refused" }, { 200, string.rep("x", 20000) } }
+			for i = 1, 4 do
+				web:get("video", 7, cb(i))
+			end
+			clock:advance(100)
+			assert.are.equal(4, #urls)
+			assert.are.equal(4, #results)
+		end)
+
+		it("retries a transfer that hung, and ignores the first one's late answer (FU9)", function()
+			answers = { "hang", { 200, "second" } }
+			web:get("video", 7, cb("a"))
+			clock:advance(websetup.TIMEOUT_MS + websetup.RETRY_MS + 10)
+			assert.are.equal(2, #urls)
+			assert.are.equal("second", results[1].body)
+			pending[1](200, "late")
+			clock:advance(10)
+			assert.are.equal(1, #results)
+		end)
+
+		it("stops retrying after stop (FU9)", function()
+			answers = { { 500, "" }, { 200, "x" } }
+			web:get("video", 7, cb("a"))
+			clock:advance(5)
+			web:stop()
+			clock:advance(websetup.RETRY_MS * 2)
+			assert.are.equal(1, #urls)
+			assert.are.equal(0, #results)
+		end)
+
 		it("gives up on a transfer that never ends, and ignores its late answer", function()
-			answers = { "hang", { 200, "next" } }
+			answers = { "hang", "hang", { 200, "next" } }
 			web:get("video", 7, cb("hung"))
 			web:get("video", 7, cb("next"))
-			clock:advance(websetup.TIMEOUT_MS)
+			clock:advance(websetup.TIMEOUT_MS * 2 + websetup.RETRY_MS)
 			assert.are.same({ false, "timed out" }, { results[1].ok, results[1].body })
 			pending[1](200, "late")
 			clock:advance(10)
@@ -202,6 +264,39 @@ describe("dn.websetup", function()
 			assert.is_false(o.ssl_verify_host)
 			assert.is_false(o.fail_on_error)
 			assert.are.equal(10, o.timeout)
+		end)
+
+		it("stops at the size cap while the chunks arrive, not after buffering (FU9)", function()
+			local runtime = require("dn.runtime")
+			fake = fake_c4.install({
+				web = function()
+					return 200, string.rep("x", 1000000)
+				end,
+			})
+			fake.chunk_size = 4096
+			local got
+			runtime.web().get("https://h/big", function(code, body, err)
+				got = { code, body, err }
+			end, websetup.MAX_BODY)
+			fake.clock:advance(10)
+			assert.are.same({ nil, nil, "answer too large" }, got)
+			assert.is_true(fake.chunk_bytes <= websetup.MAX_BODY + 4096)
+		end)
+
+		it("assembles the chunks of an answer under the cap", function()
+			local runtime = require("dn.runtime")
+			fake = fake_c4.install({
+				web = function()
+					return 200, string.rep("abc", 1000)
+				end,
+			})
+			fake.chunk_size = 700
+			local got
+			runtime.web().get("https://h/ok", function(code, body, err)
+				got = { code, body, err }
+			end, websetup.MAX_BODY)
+			fake.clock:advance(10)
+			assert.are.same({ 200, string.rep("abc", 1000) }, got)
 		end)
 	end)
 end)

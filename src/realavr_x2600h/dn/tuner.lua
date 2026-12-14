@@ -296,7 +296,9 @@ end
 -- #51 (PF6): the tuner proxy is ON while the main zone is on with the tuner as its input, from the
 -- receiver's reports only. ON then the channel (from state) when it becomes so; OFF when it stops.
 function Tuner:_follow_input()
+	-- FU7 (#61 m2): a unit in standby is OFF, whatever a stale main.power says
 	local want = self:_get("main.input") == "TUNER" and self:_get("main.power") == "on"
+		and self:_get("unit.power") ~= "standby"
 	if want == self.active then
 		return false
 	end
@@ -316,7 +318,7 @@ function Tuner:on_change(path)
 	end
 	if path == "tuner.freq" or path == "tuner.band" then
 		self:_notify_channel()
-	elseif path == "main.input" or path == "main.power" then
+	elseif path == "main.input" or path == "main.power" or path == "unit.power" then
 		self:_follow_input()
 	end
 end

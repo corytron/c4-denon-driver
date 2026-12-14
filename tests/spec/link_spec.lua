@@ -640,4 +640,85 @@ describe("dn.link", function()
 			assert.are.equal(1, count("connect"))
 		end)
 	end)
+
+	describe("heartbeat through the queue (FU2, #11, #61 m4)", function()
+		local pushed, written
+
+		-- A queue stand-in that holds each heartbeat until the test says it is written.
+		before_each(function()
+			new_link()
+			pushed, written = 0, {}
+			l.handlers.heartbeat = function(cmd, done)
+				assert.are.equal("PW?", cmd)
+				pushed = pushed + 1
+				written[#written + 1] = done
+			end
+			connect_up()
+		end)
+
+		local function write_all()
+			for _, done in ipairs(written) do
+				done()
+			end
+			written = {}
+		end
+
+		it("does not send PW? itself", function()
+			clock.advance(5000)
+			assert.are.equal(1, pushed)
+			assert.are.same({}, sent_data())
+		end)
+
+		it("counts a heartbeat only once it is written: a held heartbeat cannot drop the link", function()
+			-- the queue sits in a long power pause: ten ticks, nothing written
+			for _ = 1, 10 do
+				clock.advance(5000)
+			end
+			assert.are.equal(10, pushed)
+			assert.are.equal("connected", l:state())
+			assert.are.equal(0, count("disconnect"))
+		end)
+
+		it("is lost at the sixth tick after five written heartbeats", function()
+			for _ = 1, 5 do
+				clock.advance(5000)
+				write_all()
+				assert.are.equal("connected", l:state())
+			end
+			clock.advance(4999)
+			assert.are.equal("connected", l:state())
+			clock.advance(1)
+			assert.are.equal("lost", l:state())
+			assert.are.equal(1, count("disconnect"))
+		end)
+
+		it("a line clears the count of written heartbeats", function()
+			for _ = 1, 4 do
+				clock.advance(5000)
+				write_all()
+			end
+			l:data("PWON\r")
+			for _ = 1, 5 do
+				clock.advance(5000)
+				write_all()
+			end
+			assert.are.equal("connected", l:state())
+		end)
+
+		it("ignores a heartbeat written after the link went down", function()
+			clock.advance(5000)
+			local done = written[1]
+			l:status("OFFLINE")
+			assert.are.equal("lost", l:state())
+			done()
+			written = {} -- the real queue is cleared with the link
+			clock.advance(5000)
+			go_online()
+			for _ = 1, 5 do
+				clock.advance(5000)
+				write_all()
+			end
+			assert.are.equal("connected", l:state())
+		end)
+	end)
 end)

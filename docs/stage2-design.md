@@ -31,7 +31,7 @@ Sources are the receiver's **source functions** (what `SI` selects), not back-pa
 | 13 | Bluetooth | `BT` | | 3013 (internal: bound from 4013) |
 
 The other connections:
-- **Outputs:** 4000 "Main Zone Out" (SPEAKER), 4001 "Zone 2 Out" (STEREO, SPEAKER), 2000 "HDMI Monitor Out" (HDMI). The receiver's second HDMI output mirrors the first, so it is not modelled; adding it later is allowed.
+- **Outputs:** 4000 "Main Zone Out" (SPEAKER), 4001 "Zone 2 Out" (STEREO, SPEAKER), 2000 "HDMI Monitor Out" (HDMI). The receiver's second HDMI output mirrors the first, so it is never modelled (decided in #17: a mirror has nothing of its own to route).
 - **Rooms:** 7000 "Main Zone" (AUDIO_SELECTION, AUDIO_VOLUME, VIDEO_SELECTION) and 7001 "Zone 2" (AUDIO_SELECTION, AUDIO_VOLUME). The id 7000 keeps Composer's auto-binding (best practice `_2`).
 - **Tuner (5002):** 3020 "AM Antenna" (RF_AM), 3021 "FM Antenna" (RF_FM), 4011 "Tuner Out" (STEREO).
 - **Media players:** 4012 "HEOS Music Out" (STEREO, proxy 5003) and 4013 "Bluetooth Out" (STEREO, proxy 5004).

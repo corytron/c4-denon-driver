@@ -108,11 +108,17 @@ function Link:_arm_silence()
 			self:_fail("lost", "no answer to heartbeat")
 			return
 		end
-		self.unanswered = self.unanswered + 1
-		-- Through the queue when the session gives one (D5 spacing and pauses, #11).
+		-- Through the queue when the session gives one (D5 spacing and pauses, #11). Then a heartbeat counts
+		-- as unanswered once it is written, not when it is pushed, so a long Power On Pause cannot drop the
+		-- link (FU2, #61 m4); written() is called by the queue at that moment.
 		if self.handlers.heartbeat then
-			self.handlers.heartbeat("PW?")
+			self.handlers.heartbeat("PW?", function()
+				if self.cur == "connected" then
+					self.unanswered = self.unanswered + 1
+				end
+			end)
 		else
+			self.unanswered = self.unanswered + 1
 			self.net.send("PW?\r")
 		end
 		self:_arm_silence()

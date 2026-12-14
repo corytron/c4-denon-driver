@@ -190,6 +190,24 @@ function Osd:stop()
 	self.timer, self.retry = nil, nil
 end
 
+-- m6 (#31): "Source's own" only chooses which input shows its own volume bar once the receiver's bar is set; while
+-- Volume OSD is "Leave as set" (and no Programming VOLUME override), it does nothing. Says so.
+function M.own_note(cfg, overrides)
+	if cfg.volume or (overrides and overrides.volume) then
+		return ""
+	end
+	local names = {}
+	for _, s in ipairs(inputs.SOURCES) do
+		if cfg.own[s.code] then
+			names[#names + 1] = s.name
+		end
+	end
+	if #names == 0 then
+		return ""
+	end
+	return "; Volume OSD on " .. table.concat(names, ", ") .. " has no effect while Volume OSD is " .. M.LEAVE
+end
+
 local function status_of(values)
 	local parts = {}
 	for _, key in ipairs(M.ORDER) do
@@ -237,7 +255,11 @@ function Osd:_pass(is_retry, verify)
 		end
 		self.running = false
 		if err then
-			self.ctx.show((what or "Not read") .. ": " .. err)
+			-- FU9: a good status stays when a later pass fails; the error shows only while none was ever read, or when
+			-- Setup Lock is on (that one does not pass by itself, and the owner must act on it)
+			if not self.shown_good or code == websetup.LOCKED then
+				self.ctx.show((what or "Not read") .. ": " .. err)
+			end
 			self.deps.log.info("osd: " .. err)
 			if not is_retry and code ~= 423 and not self.stopped then
 				self.retry = self.deps.after(M.RETRY_MS, function()
@@ -249,7 +271,8 @@ function Osd:_pass(is_retry, verify)
 			self.verify_next = true -- read back before showing anything (OS3)
 			self.dirty = true
 		else
-			self.ctx.show(status_of(values))
+			self.shown_good = true
+			self.ctx.show(status_of(values) .. M.own_note(self.ctx.config(), self.overrides))
 			for _, key in ipairs({ "info", "volume" }) do
 				local v = values[key]
 				if v and M.ITEMS[key].labels[v.value] then

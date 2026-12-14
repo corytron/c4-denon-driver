@@ -179,7 +179,9 @@ function Programming:on_change(path)
 	end
 	local st = session:state()
 	for _, v in ipairs(list) do
-		self:_refresh(v, st, false)
+		-- FU10 (#23 m4): the first value a variable ever gets is silent, here too. A receiver in standby at connect
+		-- leaves most of them unanswered; its power-on read then fills them, and that is not a change.
+		self:_refresh(v, st, true)
 	end
 end
 
@@ -209,6 +211,11 @@ function Programming:on_probe_done()
 	if not session then
 		return
 	end
+	-- FU10 (#23 m3): a session stopped during the connect read ends that read from stop(); what it holds is half
+	-- read, so nothing is filled or fired from it.
+	if session.is_stopped and session:is_stopped() then
+		return
+	end
 	local st = session:state()
 	for _, v in ipairs(surface.VARIABLES) do
 		self:_refresh(v, st, true)
@@ -223,7 +230,8 @@ end
 -- conditionals
 
 -- TestCondition(name, tParams) -> boolean for one of ours, nil for a name that is not.
--- BOOL: VALUE is the true or false text. LIST: VALUE is an item, LOGIC EQUAL or NOT_EQUAL.
+-- BOOL: VALUE is the true or false text. LIST: VALUE is an item, LOGIC EQUAL (also when absent) or NOT_EQUAL; any
+-- other LOGIC is false.
 -- A variable the receiver has not answered yet is neither one thing nor the other: false.
 function Programming:test(name, params)
 	local c = CONDITIONALS[name]
@@ -252,10 +260,14 @@ function Programming:test(name, params)
 		return false
 	end
 	local equal = current == tostring(value)
-	if pget(params, "LOGIC") == "NOT_EQUAL" then
+	-- FU10 (#23 m6): a LIST has EQUAL and NOT_EQUAL here; any other operator is not understood, so it is false
+	local logic = pget(params, "LOGIC")
+	if logic == "NOT_EQUAL" then
 		return not equal
+	elseif logic == nil or logic == "EQUAL" then
+		return equal
 	end
-	return equal
+	return false
 end
 
 -- ---------------------------------------------------------------------
