@@ -113,9 +113,30 @@ function M.new(deps, net, hooks, opts)
 		return value == expected
 	end
 
+	-- PF3 review M1: a zone's input state is current only once the receiver reported it after the zone's or the
+	-- unit's last power change; until then a "repeat" of it may be a real switch and keeps the input pause.
+	local input_fresh = {}
+
+	local function track_fresh(changed, path)
+		if not path then
+			return
+		end
+		local zone, leaf = path:match("^(%w+)%.(%w+)$")
+		if leaf == "input" then
+			input_fresh[zone] = true
+		elseif changed and leaf == "power" then
+			if zone == "unit" then
+				input_fresh = {}
+			else
+				input_fresh[zone] = nil
+			end
+		end
+	end
+
 	local function on_line(line)
 		local ev = parser.parse(line)
 		local changed, path = state:apply(ev)
+		track_fresh(changed, path)
 		if path and pending[path] then
 			local p = pending[path]
 			if echoes(p.expected, state:get(path)) then
@@ -233,8 +254,32 @@ function M.new(deps, net, hooks, opts)
 		if old and old.timer then
 			old.timer:cancel()
 		end
+		-- PF3 (#39): an input that repeats the zone's pending or current input goes without the input pause.
+		if meta.kind == "input" then
+			local repeated
+			if old then
+				repeated = old.cmd == cmd and old.timer ~= nil -- already written, echo awaited
+			else
+				local zone = path:match("^(%w+)%.input$")
+				repeated = zone ~= nil and input_fresh[zone] == true and echoes(expected, state:get(path))
+			end
+			if repeated then
+				local copy = {}
+				for k, v in pairs(meta) do
+					copy[k] = v
+				end
+				copy.repeat_input = true
+				meta = copy
+			end
+		end
 		pending[path] = { expected = expected, name = meta.name or cmd, cmd = cmd }
 		queue:push(cmd, meta)
+	end
+
+	-- PF2 (#50): new queue timing at once, with no reconnect and no re-read. Any of spacing_ms,
+	-- power_pause_ms, input_pause_ms; a field left out keeps its value.
+	function self.set_timing(_, t)
+		queue:set_timing(t)
 	end
 
 	function self.start()

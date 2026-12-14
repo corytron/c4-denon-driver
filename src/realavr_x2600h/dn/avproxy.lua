@@ -31,10 +31,14 @@ local M = {}
 
 M.BINDING = 5001
 M.OWN_ON_MS = 15000 -- D13 retry and I4 reselect window
-M.RAMP_MS = 250 -- matches throttled_vol_ms_rate
+M.RAMP_MS = 250 -- the default of the Volume Ramp Rate (ms) property; matches throttled_vol_ms_rate
+M.RAMP_MIN_MS = 50
+M.RAMP_MAX_RATE_MS = 500
 M.ENFORCE_MS = 2000 -- D14: at most one enforcement per 2 s
 M.HOLD_MS = 15000 -- the boot wait: how long a held set waits for its zone
-M.RAMP_MAX_MS = 10000 -- a ramp whose STOP never comes ends here (#15 review)
+-- A ramp whose STOP never comes ends here (#15 review). A written departure from Denon's driver, which ramps
+-- until STOP: a lost STOP must not run the volume to the cap. 30 s covers a long hold (PF8, #52).
+M.RAMP_MAX_MS = 30000
 M.TARGET_MS = 5000 -- a volume target counts while its echo may still come (D17)
 
 local ZONES = {
@@ -94,7 +98,7 @@ local Proxy = {}
 Proxy.__index = Proxy
 
 -- avproxy.new(deps, session, notify, props): notify(binding, command, params) is C4:SendToProxy;
--- props() returns {max_db, enforce_max, step_main, step_z2, standby_all_off}, read on every use.
+-- props() returns {max_db, enforce_max, step_main, step_z2, ramp_ms, standby_all_off}, read on every use.
 function M.new(deps, session, notify, props)
 	local self = setmetatable({
 		deps = deps,
@@ -134,8 +138,9 @@ function Proxy:_props()
 	return {
 		max_db = tonumber(p.max_db) or 0,
 		enforce_max = p.enforce_max ~= false,
-		step_main = tonumber(p.step_main) or 1,
+		step_main = tonumber(p.step_main) or 0.5,
 		step_z2 = tonumber(p.step_z2) or 1,
+		ramp_ms = math.max(M.RAMP_MIN_MS, math.min(M.RAMP_MAX_RATE_MS, tonumber(p.ramp_ms) or M.RAMP_MS)),
 		standby_all_off = p.standby_all_off == true,
 	}
 end
@@ -211,6 +216,22 @@ function Proxy:_set_mute(z, on)
 	local Z = ZONES[z]
 	self.session:set(on and Z.mute_on or Z.mute_off, { kind = "set", key = "M" .. z, name = "Mute" },
 		Z.name .. ".mute", on)
+end
+
+-- PF9 (#53): after our own ON for a zone is echoed, read what the zone holds. Background reads, one key
+-- per zone and command, so a repeated ON queues each only once.
+local AFTER_ON = {
+	[0] = { "ZM?", "SI?", "MV?", "MU?" },
+	[1] = { "Z2?", "Z2MU?" },
+}
+
+function Proxy:_read_after_on(z)
+	if not self:_connected() then
+		return
+	end
+	for _, q in ipairs(AFTER_ON[z]) do
+		self.session:send(q, { kind = "query", key = "afteron:" .. z .. ":" .. q, low = true })
+	end
 end
 
 -- ---------------------------------------------------------------------
@@ -303,8 +324,9 @@ function Proxy:_base(z)
 	return volume.to_half(v)
 end
 
--- One step in direction dir: the new half-step, or nil and the reason nothing was sent.
-function Proxy:_step(z, dir)
+-- One step in direction dir: the new half-step, or nil and the reason nothing was sent. A ramp tick
+-- (`ramp` true) takes a bigger step at low volume (volume.ramp_factor, #52); a tap never does.
+function Proxy:_step(z, dir, ramp)
 	if not self:_zone_on(z) then
 		return nil, "zone not on"
 	end
@@ -315,6 +337,9 @@ function Proxy:_step(z, dir)
 	local p = self:_props()
 	local step_db = z == 0 and p.step_main or p.step_z2
 	local cap = self:_cap(z)
+	if ramp then
+		step_db = step_db * volume.ramp_factor(base, step_db)
+	end
 	local new = volume.step(base, step_db, dir, cap)
 	if (new - base) * dir <= 0 then
 		return nil, "at the limit"
@@ -347,12 +372,12 @@ function Proxy:_start_ramp(z, dir)
 			self:_stop_ramp(z)
 			return
 		end
-		local new = self:_step(z, dir)
+		local new = self:_step(z, dir, true)
 		if new == nil or (dir > 0 and new >= self:_cap(z)) or (dir < 0 and new <= 0) then
 			self:_stop_ramp(z)
 			return
 		end
-		r.timer = self.deps.after(M.RAMP_MS, tick)
+		r.timer = self.deps.after(self:_props().ramp_ms, tick)
 	end
 	tick()
 	return self.ramps[z] and "ramping" or "ramp ended"
@@ -396,6 +421,9 @@ HANDLERS.DISCONNECT_OUTPUT = function(self, _, params)
 	self.session:drop("SI" .. z)
 	self.session:drop("V" .. z)
 	self.session:drop("M" .. z)
+	for _, q in ipairs(AFTER_ON[z]) do
+		self.session:drop("afteron:" .. z .. ":" .. q)
+	end
 	self.session:set(Z.off, { kind = "power", key = "P" .. z, name = Z.power_name }, Z.name .. ".power", "off")
 	self.own_off[z] = true
 	if self:_props().standby_all_off then
@@ -536,6 +564,63 @@ HANDLERS.MUTE_TOGGLE = function(self, _, params)
 	return "sent"
 end
 
+-- PF10 (#55): the receiver proxy's navigation keys drive the receiver's on-screen menu, main zone only. They
+-- go out as they are, with no echo wait (the menu state arrives as MNMEN). Digits, STAR and POUND have no
+-- discrete command and stay out (the no-IR rule, D8).
+local MENU_KEYS = {
+	MENU = "MNMEN ON", RECALL = "MNRTN", CANCEL = "MNRTN", GUIDE = "MNOPT", INFO = "MNINF", ENTER = "MNENT",
+	UP = "MNCUP", DOWN = "MNCDN", LEFT = "MNCLT", RIGHT = "MNCRT",
+}
+
+for key, wire in pairs(MENU_KEYS) do
+	HANDLERS[key] = function(self)
+		self.session:send(wire, { kind = "menu" })
+		return "sent"
+	end
+end
+
+-- PF11 (#54): transport keys of HEOS Music (5003) and Bluetooth (5004), sent only while that source is the
+-- main zone's input. The receiver reports Bluetooth as NET at times (R37), so a NET report counts for it
+-- when the driver itself selected Bluetooth.
+local TRANSPORT = {
+	PLAY = "NS9A", PAUSE = "NS9B", STOP = "NS9C", SKIP_FWD = "NS9D", SKIP_REV = "NS9E",
+}
+local TRANSPORT_SOURCE = { [5003] = "NET", [5004] = "BT" }
+
+function Proxy:_source_current(code)
+	if not self:_zone_on(0) then
+		return false
+	end
+	local reported = self:_get(0, "input")
+	if reported == nil then
+		return false
+	end
+	local source = inputs.resolve(reported, self.last[0])
+	if source then
+		return source.code == code
+	end
+	return reported == code -- a NET nobody selected is HEOS Music
+end
+
+function Proxy:_transport(binding, cmd)
+	local wire = TRANSPORT[cmd]
+	if not wire then
+		self:_debug("binding " .. binding .. " " .. tostring(cmd) .. " ignored")
+		return "ignored"
+	end
+	local code = TRANSPORT_SOURCE[binding]
+	if not self:_source_current(code) then
+		self:_info(cmd .. " on binding " .. binding .. " dropped: " .. code .. " is not the main zone's input")
+		return "dropped"
+	end
+	if not self:_connected() then
+		self:_info(cmd .. " not sent: the receiver is not connected")
+		return "offline"
+	end
+	self.session:send(wire, { kind = "menu" })
+	return "sent"
+end
+
 -- Commands that change nothing on the receiver run whatever the link does.
 local LOCAL_ONLY = { STOP_VOL_UP = true, STOP_VOL_DOWN = true }
 
@@ -544,6 +629,9 @@ function Proxy:command(binding, cmd, params)
 	binding = tonumber(binding)
 	if self.stopped then
 		return "stopped"
+	end
+	if TRANSPORT_SOURCE[binding] then
+		return self:_transport(binding, cmd)
 	end
 	if binding ~= M.BINDING then
 		self:_debug("binding " .. tostring(binding) .. " " .. tostring(cmd) .. " ignored (stage 2)")
@@ -607,12 +695,38 @@ function Proxy:_notify_input(z)
 	end
 end
 
+-- The main zone's report decides; a unit in standby does not answer ZM?, so then the whole unit's PW does (PF9).
 function Proxy:_notify_power()
+	self.last_power = nil -- a full notification (the end of the connect read) always goes out
 	local power = self:_state():get("main.power")
+	if power == nil and self:_state():get("unit.power") == "standby" then
+		power = "off"
+	end
 	if power == "on" then
+		self.last_power = "on"
 		self:_notify("ON", {})
 	elseif power == "off" then
+		self.last_power = "off"
 		self:_notify("OFF", {})
+	end
+end
+
+-- PF9 (#53): the whole unit's PW goes to the receiver proxy as well, as Denon's driver does: standby is OFF,
+-- on is ON, with or without a ZM report of the main zone.
+-- The same word twice in a row is sent once (PW on and ZM on arrive together on a power-on).
+function Proxy:_proxy_power(word)
+	if self.last_power == word then
+		return
+	end
+	self.last_power = word
+	self:_notify(word == "on" and "ON" or "OFF", {})
+end
+
+function Proxy:_unit_power_changed(value)
+	if value == "standby" then
+		self:_proxy_power("off")
+	elseif value == "on" then
+		self:_proxy_power("on")
 	end
 end
 
@@ -623,10 +737,14 @@ function Proxy:_power_changed(z, value)
 	end
 	local rec = self.own_on[z]
 	if value == "on" then
+		local first = rec ~= nil and not rec.seen_on
 		if rec then
 			rec.seen_on = true
 		end
 		self:_release_hold(z)
+		if first then
+			self:_read_after_on(z) -- PF9
+		end
 	elseif value == "off" then
 		self:_stop_ramp(z)
 		-- D13: one retry of our own ON when the receiver reports the zone off within 15 s.
@@ -638,7 +756,10 @@ function Proxy:_power_changed(z, value)
 		end
 	end
 	if z == 0 then
-		self:_notify_power()
+		local power = self:_get(0, "power")
+		if power == "on" or power == "off" then
+			self:_proxy_power(power)
+		end
 	end
 end
 
@@ -719,6 +840,10 @@ function Proxy:on_change(path, value)
 	if self.stopped or type(path) ~= "string" then
 		return
 	end
+	if path == "unit.power" then
+		self:_unit_power_changed(value)
+		return
+	end
 	local zname, field = path:match("^(%w+)%.([%w_]+)$")
 	local z = ZONE_BY_NAME[zname]
 	if z == nil then
@@ -771,6 +896,7 @@ function Proxy:_forget()
 		self.tgt[z], self.asked[z] = nil, nil
 		self.last[z] = nil
 	end
+	self.last_power = nil
 end
 
 -- Session hook: the link state ("connected", "lost", ...).

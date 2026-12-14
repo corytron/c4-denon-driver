@@ -72,7 +72,8 @@ local function proxy_props()
 	return {
 		max_db = tonumber(Properties["Max Volume (dB)"]) or 0,
 		enforce_max = on_off("Enforce Max Volume", true),
-		step_main = tonumber(Properties["Volume Step Main (dB)"]) or 1,
+		step_main = tonumber(Properties["Volume Step Main (dB)"]) or 0.5, -- #52, PF8: Denon's default
+		ramp_ms = tonumber(Properties["Volume Ramp Rate (ms)"]) or 250, -- #52, PF8
 		step_z2 = tonumber(Properties["Volume Step Zone 2 (dB)"]) or 1,
 		standby_all_off = on_off("Standby When All Zones Are Off", false),
 	}
@@ -107,7 +108,7 @@ local function start_session()
 	local deps = runtime.deps()
 	local hooks = {}
 	session = session_mod.new(deps, runtime.net(), hooks, {
-		spacing_ms = num_property("Command Spacing (ms)", 100),
+		spacing_ms = num_property("Command Spacing (ms)", 250),
 		input_pause_ms = num_property("Input Change Pause (ms)", 1250),
 		power_pause_ms = num_property("Power On Pause (ms)", 4000),
 	})
@@ -182,8 +183,29 @@ local function start_session()
 	session:start()
 end
 
+-- #45, PF13: Debug Mode turns itself Off after 90 minutes, as Denon's driver does. UpdateProperty does not
+-- call OnPropertyChanged, so the log is switched here too.
+local DEBUG_OFF_MS = 90 * 60 * 1000
+local debug_timer
+
+local function apply_debug()
+	local on = Properties["Debug Mode"] == "On"
+	log.set_debug(on)
+	if debug_timer then
+		debug_timer.cancel()
+		debug_timer = nil
+	end
+	if on then
+		debug_timer = runtime.deps().after(DEBUG_OFF_MS, function()
+			debug_timer = nil
+			C4:UpdateProperty("Debug Mode", "Off")
+			log.set_debug(false)
+		end)
+	end
+end
+
 function OnDriverInit()
-	log.set_debug(Properties["Debug Mode"] == "On")
+	apply_debug()
 	programming = programming_mod.new(runtime.deps(), function()
 		return session
 	end, targets, runtime.variables())
@@ -307,9 +329,16 @@ end
 
 function OnPropertyChanged(name)
 	if name == "Debug Mode" then
-		log.set_debug(Properties["Debug Mode"] == "On")
+		apply_debug()
 	elseif name == "Command Spacing (ms)" or name == "Input Change Pause (ms)" or name == "Power On Pause (ms)" then
-		start_session()
+		-- #50, PF2: applied live, as Denon's driver: no reconnect, no re-read
+		if session then
+			session:set_timing({
+				spacing_ms = num_property("Command Spacing (ms)", 250),
+				input_pause_ms = num_property("Input Change Pause (ms)", 1250),
+				power_pause_ms = num_property("Power On Pause (ms)", 4000),
+			})
+		end
 	elseif osd_mod.PROPERTIES[name] and osd then
 		osd:config_changed()
 	elseif name == "Panel Follows Room Light" and ambient then

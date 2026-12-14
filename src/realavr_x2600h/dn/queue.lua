@@ -8,21 +8,30 @@ local Queue = {}
 Queue.__index = Queue
 
 local MIN_SPACING_MS = 50
+local MAX_SPACING_MS = 2500
 
 -- Entries wait in `entries`; at most one timer is pending (`timer`) and it
 -- covers either the spacing/pause wait or a retry while can_send() is false.
--- `ready_at` is the earliest time the next command may go out.
+-- The earliest time the next command may go out is the later of `pause_until` (queue:pause) and the gap
+-- the last send owes (`last_at` plus the gap of its kind), so a live change of timing (PF2) is felt at once.
 
 local function ends_in_on(cmd)
 	return cmd:sub(-2) == "ON"
 end
 
+local function clamp_spacing(ms)
+	if ms < MIN_SPACING_MS then
+		return MIN_SPACING_MS
+	end
+	if ms > MAX_SPACING_MS then
+		return MAX_SPACING_MS
+	end
+	return ms
+end
+
 function M.new(deps, opts)
 	opts = opts or {}
-	local spacing = opts.spacing_ms or 100
-	if spacing < MIN_SPACING_MS then
-		spacing = MIN_SPACING_MS
-	end
+	local spacing = clamp_spacing(opts.spacing_ms or 250) -- PF1 (#50): Denon's driver's default
 	local self = setmetatable({
 		deps = deps,
 		send_fn = opts.send,
@@ -32,7 +41,10 @@ function M.new(deps, opts)
 		input_pause = opts.input_pause_ms or 1250, -- #47: Denon's driver's input delay
 		entries = {},
 		timer = nil,
-		ready_at = nil,
+		last_at = nil, -- when the last command went out (or the idle wait began)
+		last_kind = nil, -- "power", "input" or "spacing": which gap that command owes
+		last_pause = nil, -- meta.pause_ms of that command: a gap of its own (PF5, the tuner's band select)
+		pause_until = nil,
 	}, Queue)
 	return self
 end
@@ -42,6 +54,31 @@ function Queue:_cancel_timer()
 		self.timer:cancel()
 		self.timer = nil
 	end
+end
+
+-- The gap a command of this kind owes the one after it.
+function Queue:_gap(kind)
+	local gap = self.spacing
+	if kind == "power" then
+		gap = math.max(gap, self.power_pause)
+	elseif kind == "input" then
+		gap = math.max(gap, self.input_pause)
+	end
+	if self.last_pause then
+		gap = math.max(gap, self.last_pause)
+	end
+	return gap
+end
+
+function Queue:_ready_at()
+	local at = self.pause_until
+	if self.last_at then
+		local owed = self.last_at + self:_gap(self.last_kind)
+		if not at or owed > at then
+			at = owed
+		end
+	end
+	return at
 end
 
 function Queue:_pump()
@@ -57,22 +94,25 @@ function Queue:_pump()
 		return
 	end
 	local now = self.deps.now()
-	if self.ready_at and self.ready_at > now then
-		self.timer = self.deps.after(self.ready_at - now, function()
+	local ready_at = self:_ready_at()
+	if ready_at and ready_at > now then
+		self.timer = self.deps.after(ready_at - now, function()
 			self.timer = nil
 			self:_pump()
 		end)
 		return
 	end
 	local entry = table.remove(self.entries, 1)
-	local gap = self.spacing
 	local kind = entry.meta.kind
+	local owes = "spacing"
 	if kind == "power" and ends_in_on(entry.cmd) then
-		gap = math.max(gap, self.power_pause)
-	elseif kind == "input" then
-		gap = math.max(gap, self.input_pause)
+		owes = "power"
+	elseif kind == "input" and not entry.meta.repeat_input then
+		owes = "input" -- PF3: a repeat of the zone's input waits only the spacing
 	end
-	self.ready_at = now + gap
+	self.last_at = now
+	self.last_kind = owes
+	self.last_pause = entry.meta.pause_ms
 	self.send_fn(entry.cmd .. "\r")
 	self:_pump()
 end
@@ -92,6 +132,14 @@ function Queue:push(cmd, meta)
 		end
 	end
 	local entry = { cmd = cmd, meta = meta }
+	-- PF1: the first command after idle waits the spacing too.
+	local now = self.deps.now()
+	local ready_at = self:_ready_at()
+	if #self.entries == 0 and not self.timer and (not ready_at or ready_at <= now) then
+		self.last_at = now
+		self.last_kind = "spacing"
+		self.last_pause = nil
+	end
 	if meta.low then
 		self.entries[#self.entries + 1] = entry
 	else
@@ -128,9 +176,25 @@ end
 -- Hold the next send for at least ms from now.
 function Queue:pause(ms)
 	local until_ms = self.deps.now() + ms
-	if not self.ready_at or until_ms > self.ready_at then
-		self.ready_at = until_ms
+	if not self.pause_until or until_ms > self.pause_until then
+		self.pause_until = until_ms
 	end
+end
+
+-- PF2: take new timing at once (no reconnect). Any of spacing_ms, power_pause_ms, input_pause_ms; a field
+-- left out stays. A wait already running is worked out again with the new values.
+function Queue:set_timing(t)
+	t = t or {}
+	if t.spacing_ms then
+		self.spacing = clamp_spacing(t.spacing_ms)
+	end
+	if t.power_pause_ms then
+		self.power_pause = math.max(0, t.power_pause_ms)
+	end
+	if t.input_pause_ms then
+		self.input_pause = math.max(0, t.input_pause_ms)
+	end
+	self:kick()
 end
 
 -- Look at the queue again now (call when can_send() turns true).

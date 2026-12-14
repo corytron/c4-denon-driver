@@ -1036,8 +1036,8 @@
 				<name>Command Spacing (ms)</name>
 				<type>RANGED_INTEGER</type>
 				<minimum>50</minimum>
-				<maximum>500</maximum>
-				<default>100</default>
+				<maximum>2500</maximum>
+				<default>250</default>
 			</property>
 			<property>
 				<name>Input Change Pause (ms)</name>
@@ -1077,7 +1077,14 @@
 					<item>1</item>
 					<item>2</item>
 				</items>
-				<default>1</default>
+				<default>0.5</default>
+			</property>
+			<property>
+				<name>Volume Ramp Rate (ms)</name>
+				<type>RANGED_INTEGER</type>
+				<minimum>50</minimum>
+				<maximum>500</maximum>
+				<default>250</default>
 			</property>
 			<property>
 				<name>Volume Step Zone 2 (dB)</name>
@@ -1125,6 +1132,16 @@
 				<command>Confirm New Receiver</command>
 			</action>
 		</actions>
+		<!-- #49, PF12 (audit D1, D2): Denon's driver declares these; the DriverWorks pages describe none of them,
+		     so the values are the stock driver's, unchanged. -->
+		<power_management_method controlrating="1">AlwaysOn</power_management_method>
+		<power_command_delay>0</power_command_delay>
+		<power_delay>7</power_delay>
+		<power_command_needed>True</power_command_needed>
+		<rfs>
+			<rf>rf_fm</rf>
+			<rf>rf_am</rf>
+		</rfs>
 		<!-- surface:commands -->
 		<commands>
 			<command>

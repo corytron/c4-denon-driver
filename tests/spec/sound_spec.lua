@@ -13,7 +13,7 @@ local MODULES = {
 	"dn.surround", "dn.speakers", "dn.sound",
 }
 
-local CONNECT_MS = 15000
+local CONNECT_MS = 25000
 local MOVIE, MUSIC, GAME, DIRECT, STEREO, ROCK = 21630, 21631, 21632, 21618, 21606, 21605
 
 describe("dn.sound", function()

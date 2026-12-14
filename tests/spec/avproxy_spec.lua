@@ -11,7 +11,7 @@ local MODULES = {
 	"dn.volume", "dn.inputs", "dn.avproxy",
 }
 
-local CONNECT_MS = 15000 -- the connect read (and the reread a receiver that is on causes) is over
+local CONNECT_MS = 25000 -- the connect read (and the reread a receiver that is on causes) is over
 
 describe("dn.avproxy", function()
 	local fake, rcv, session, proxy, props, notes, refused, mark, timers
@@ -39,7 +39,7 @@ describe("dn.avproxy", function()
 			now = deps.now,
 			log = deps.log,
 			after = function(ms, fn)
-				local rec = {}
+				local rec = { ms = ms }
 				rec.handle = deps.after(ms, function()
 					rec.fired = true
 					fn()
@@ -222,7 +222,7 @@ describe("dn.avproxy", function()
 			assert.are.equal("held", cmd("MUTE_OFF", { OUTPUT = 4000 }))
 			advance(1400)
 			assert.are.same({ "ZMON" }, writes()) -- nothing more while the receiver boots
-			advance(4000)
+			advance(9000)
 			local w = write_entries()
 			assert.are.same({ "ZMON", "SIBD", "MV25", "MUOFF" }, writes())
 			for i = 2, #w do
@@ -468,13 +468,12 @@ describe("dn.avproxy", function()
 		end)
 
 		it("ramps every 250 ms and stops at the cap", function()
-			connect({ volume = 37 }, { max_db = -40 })
+			connect({ volume = 76 }, { max_db = -2 }) -- above MV 70 a tick is the plain step
 			cmd("START_VOL_UP", { OUTPUT = 4000 })
 			advance(3000)
 			local w = write_entries()
-			assert.are.same({ "MV38", "MV39", "MV40" }, writes())
+			assert.are.same({ "MV77", "MV78" }, writes())
 			assert.are.equal(250, w[2].at - w[1].at)
-			assert.are.equal(250, w[3].at - w[2].at)
 			assert.is_nil(proxy.ramps[0])
 		end)
 
@@ -482,8 +481,79 @@ describe("dn.avproxy", function()
 			connect({ volume = 1 }, { step_main = 0.5 })
 			cmd("START_VOL_DOWN", { OUTPUT = 4000 })
 			advance(3000)
-			assert.are.same({ "MV005", "MV00" }, writes())
+			assert.are.same({ "MV00" }, writes()) -- x4 at low volume: 2 dB from MV 1 is 0
 			assert.is_nil(proxy.ramps[0])
+		end)
+
+		-- PF8 (#52): low-volume ramp acceleration; our own constants, the stock driver's behaviour.
+		local accel_rows = {
+			-- start MV, step dB, expected first tick
+			{ from = 30, step = 0.5, want = "MV32" }, -- up to MV 40: x4 for a 0.5 dB step
+			{ from = 30, step = 1, want = "MV33" }, -- x3 for 1 dB
+			{ from = 30, step = 2, want = "MV36" }, -- and for 2 dB
+			{ from = 40, step = 1, want = "MV43" }, -- 40 is still in the first band
+			{ from = 50, step = 1, want = "MV52" }, -- up to MV 70: x2
+			{ from = 50, step = 0.5, want = "MV51" },
+			{ from = 70, step = 1, want = "MV72" },
+			{ from = 71, step = 1, want = "MV72" }, -- above 70: the plain step
+			{ from = 75, step = 0.5, want = "MV755" },
+			{ from = 75, step = 2, want = "MV77" },
+		}
+		for _, row in ipairs(accel_rows) do
+			it(("accelerates a ramp from MV %d with a %s dB step: %s"):format(row.from, row.step, row.want), function()
+				connect({ volume = row.from }, { step_main = row.step })
+				cmd("START_VOL_UP", { OUTPUT = 4000 })
+				advance(300)
+				cmd("STOP_VOL_UP", { OUTPUT = 4000 })
+				assert.are.equal(row.want, writes()[1])
+			end)
+		end
+
+		it("accelerates a ramp down the same way", function()
+			connect({ volume = 30 }, { step_main = 0.5 })
+			cmd("START_VOL_DOWN", { OUTPUT = 4000 })
+			advance(300)
+			cmd("STOP_VOL_DOWN", { OUTPUT = 4000 })
+			assert.are.equal("MV28", writes()[1])
+		end)
+
+		it("keeps taps at the plain step at low volume", function()
+			connect({ volume = 30 }, { step_main = 0.5 })
+			cmd("PULSE_VOL_UP", { OUTPUT = 4000 })
+			advance(600)
+			assert.are.same({ "MV305" }, writes())
+		end)
+
+		it("takes the ramp rate from the property, read at every tick", function()
+			connect({ volume = 30 }, { ramp_ms = 400 })
+			cmd("START_VOL_UP", { OUTPUT = 4000 })
+			local rec = timers[#timers]
+			assert.are.equal(400, rec.ms)
+			props.ramp_ms = 120
+			advance(400)
+			assert.are.equal(120, timers[#timers].ms)
+			cmd("STOP_VOL_UP", { OUTPUT = 4000 })
+		end)
+
+		it("keeps the ramp rate in 50-500 ms and defaults it to 250", function()
+			connect({ volume = 30 }, { ramp_ms = 10 })
+			cmd("START_VOL_UP", { OUTPUT = 4000 })
+			assert.are.equal(50, timers[#timers].ms)
+			props.ramp_ms = 9000
+			advance(100)
+			assert.are.equal(500, timers[#timers].ms)
+			props.ramp_ms = nil
+			advance(600)
+			assert.are.equal(250, timers[#timers].ms)
+			cmd("STOP_VOL_UP", { OUTPUT = 4000 })
+		end)
+
+		it("takes 0.5 dB for the main step when the property gives none", function()
+			connect({ volume = 76 }, { step_main = false })
+			props.step_main = nil
+			cmd("PULSE_VOL_UP", { OUTPUT = 4000 })
+			advance(600)
+			assert.are.same({ "MV765" }, writes())
 		end)
 
 		it("stops a ramp at STOP_VOL_*", function()
@@ -492,7 +562,7 @@ describe("dn.avproxy", function()
 			advance(600)
 			cmd("STOP_VOL_UP", { OUTPUT = 4000 })
 			advance(3000)
-			assert.are.same({ "MV41", "MV42", "MV43" }, writes())
+			assert.are.same({ "MV43", "MV45", "MV47" }, writes()) -- x3 at 40, then x2 up to MV 70
 		end)
 
 		it("stops a Zone 2 ramp at DISCONNECT_OUTPUT of that zone only", function()
@@ -504,9 +574,28 @@ describe("dn.avproxy", function()
 			cmd("DISCONNECT_OUTPUT", { OUTPUT = 4001 })
 			advance(400)
 			local w = writes()
-			assert.are.equal(2, count(w, "Z241") + count(w, "Z242"))
-			assert.are.equal(0, count(w, "Z243"))
-			assert.is_true(count(w, "MV37") == 1, "the main ramp went on")
+			local z2 = 0
+			for _, line in ipairs(w) do
+				if line:match("^Z2%d") then
+					z2 = z2 + 1
+				end
+			end
+			assert.is_true(z2 >= 1 and z2 <= 2, "Zone 2 ramp writes " .. z2)
+			advance(2000)
+			local later = 0
+			for _, line in ipairs(writes()) do
+				if line:match("^Z2%d") then
+					later = later + 1
+				end
+			end
+			assert.are.equal(z2, later, "the Zone 2 ramp stopped")
+			local main = 0
+			for _, line in ipairs(writes()) do
+				if line:match("^MV%d") then
+					main = main + 1
+				end
+			end
+			assert.is_true(main >= 2, "the main ramp went on")
 			cmd("STOP_VOL_DOWN", { OUTPUT = 4000 })
 		end)
 
@@ -518,7 +607,18 @@ describe("dn.avproxy", function()
 			advance(400)
 			cmd("STOP_VOL_DOWN", { OUTPUT = 4000 })
 			advance(2000)
-			assert.are.same({ "MV41", "MV42", "MV41", "MV40" }, writes())
+			local w = writes()
+			local peak = 1
+			for i, line in ipairs(w) do
+				if line > w[peak] then
+					peak = i
+				end
+			end
+			assert.is_true(peak < #w, "the ramp turned around")
+			for i = peak + 1, #w do
+				assert.is_true(w[i] <= w[i - 1], "a falling ramp after the second START: " .. table.concat(w, ","))
+			end
+			assert.is_nil(proxy.ramps[0])
 		end)
 
 		it("stops a ramp on link loss and sends nothing of it after the reconnect", function()
@@ -526,9 +626,11 @@ describe("dn.avproxy", function()
 			cmd("START_VOL_UP", { OUTPUT = 4000 })
 			advance(300)
 			rcv:drop()
-			advance(20000)
+			local before = #writes()
+			assert.is_true(before >= 1)
+			advance(35000)
 			assert.are.equal("connected", session:link_state())
-			assert.are.same({ "MV41", "MV42" }, writes())
+			assert.are.equal(before, #writes())
 			assert.is_nil(proxy.ramps[0])
 		end)
 
@@ -615,7 +717,7 @@ describe("dn.avproxy", function()
 			-- this receiver does not know BT: it ignores SIBT, and the spec answers NET for it
 			connect({ inputs = { "CD", "BD", "SAT/CBL", "NET", "TUNER" } })
 			cmd("SET_INPUT", { INPUT = 3013, OUTPUT = 4000 })
-			advance(200)
+			advance(400) -- the first command after idle waits the spacing (PF1)
 			assert.are.same({ "SIBT" }, writes())
 			rcv:emit("SINET")
 			advance(7000)
@@ -811,7 +913,7 @@ describe("dn.avproxy", function()
 		it("sends the set again after every reconnect", function()
 			connect()
 			rcv:drop()
-			advance(20000)
+			advance(35000)
 			assert.are.same({ {} }, named("ON"))
 			assert.are.same({ { LEVEL = 40, OUTPUT = 4000 }, { LEVEL = 40, OUTPUT = 4001 } },
 				named("VOLUME_LEVEL_CHANGED"))
@@ -893,8 +995,9 @@ describe("dn.avproxy", function()
 
 		it("ignores the other proxies' commands in stage 2", function()
 			connect()
-			for _, b in ipairs({ 5002, 5003, 5004 }) do
-				assert.are.equal("ignored", proxy:command(b, "PLAY", {}))
+			assert.are.equal("ignored", proxy:command(5002, "PLAY", {}))
+			for _, b in ipairs({ 5003, 5004 }) do -- their transport keys are PF11; the rest stays ignored
+				assert.are.equal("ignored", proxy:command(b, "PULSE_VOL_UP", {}))
 			end
 			assert.are.equal("unknown", cmd("PULSE_BASS_UP"))
 			advance(1000)
@@ -937,15 +1040,20 @@ describe("dn.avproxy", function()
 			assert.are.equal(0, count(writes(), "ZMOFF"))
 		end)
 
-		it("ends a ramp whose STOP never comes after 10 s", function()
-			connect({ power = "on" }, { max_db = 18 })
-			cmd("SET_VOLUME_LEVEL", { LEVEL = 0, OUTPUT = 4000 })
+		-- PF8 (#52): a written departure from the stock driver, which ramps until STOP.
+		it("ends a ramp whose STOP never comes after 30 s", function()
+			connect({ power = "on" }, { max_db = 18, step_main = 0.5, ramp_ms = 500 })
+			cmd("SET_VOLUME_LEVEL", { LEVEL = 64, OUTPUT = 4000 })
 			advance(2000)
 			reset()
 			cmd("START_VOL_UP", { OUTPUT = 4000 })
 			advance(20000)
+			assert.is_not_nil(proxy.ramps[0], "still ramping after 20 s")
+			advance(15000)
 			local n = #writes()
-			assert.is_true(n > 0 and n <= 41, "ramp writes " .. n)
+			assert.is_true(n > 40 and n <= 61, "ramp writes " .. n)
+			assert.is_nil(proxy.ramps[0])
+			assert.is_true(session:state():get("main.volume") < 98, "the guard ended it, not the cap")
 			advance(5000)
 			assert.are.equal(n, #writes())
 		end)
@@ -957,6 +1065,17 @@ describe("dn.avproxy", function()
 		-- A session stand-in whose state the spec sets without telling the proxy, as the silent
 		-- connect read does. It records every ask and keeps the waiting ones by key.
 		local st, asks, waiting
+
+		-- the commands asked for, background reads left out
+		local function sets()
+			local out = {}
+			for _, c in ipairs(asks) do
+				if not c:match("%?$") then
+					out[#out + 1] = c
+				end
+			end
+			return out
+		end
 
 		local function stub_session()
 			for _, m in ipairs(MODULES) do
@@ -1033,7 +1152,8 @@ describe("dn.avproxy", function()
 
 		it("R2: DISCONNECT_OUTPUT withdraws the zone's waiting volume, input and mute", function()
 			connect({ power = "on" })
-			cmd("MUTE_ON", { OUTPUT = 4000 }) -- goes out at once; the next ones wait their spacing
+			cmd("MUTE_ON", { OUTPUT = 4000 })
+			advance(300) -- it goes out after the spacing; the next ones wait theirs
 			cmd("SET_VOLUME_LEVEL", { LEVEL = 30, OUTPUT = 4000 })
 			cmd("SET_INPUT", { INPUT = 3003, OUTPUT = 4000 })
 			cmd("DISCONNECT_OUTPUT", { OUTPUT = 4000 })
@@ -1050,7 +1170,7 @@ describe("dn.avproxy", function()
 			advance(6000) -- 16 s after the ask
 			st["main.power"] = "on"
 			proxy:on_change("main.power", "on")
-			assert.are.same({ "ZMON" }, asks)
+			assert.are.same({ "ZMON" }, sets())
 			assert.is_true(logged("info", "dropped held"))
 		end)
 
@@ -1064,7 +1184,7 @@ describe("dn.avproxy", function()
 			advance(6000)
 			st["main.power"] = "on"
 			proxy:on_change("main.power", "on")
-			assert.are.same({ "ZMON", "ZMON" }, asks)
+			assert.are.same({ "ZMON", "ZMON" }, sets())
 		end)
 
 		it("R7: a zone reported on during a long connect read gets its hold at the deadline", function()
@@ -1126,6 +1246,314 @@ describe("dn.avproxy", function()
 			proxy:on_change("main.power", "on") -- the answer to an ON sent before the OFF
 			assert.are.equal("sent", cmd("CONNECT_OUTPUT", { OUTPUT = 4000 }))
 			assert.are.same({ "ZMOFF", "ZMON" }, asks)
+		end)
+	end)
+
+	-- -----------------------------------------------------------------
+	-- stock parity (docs/parity-fixes-design.md PF8-PF11)
+
+	-- Every line the receiver received since the mark, queries included.
+	local function lines_since_mark()
+		local out = {}
+		for i = mark + 1, #rcv:log() do
+			local e = rcv:log()[i]
+			if e.dir == "rx" then
+				out[#out + 1] = e.line
+			end
+		end
+		return out
+	end
+
+	local function index_of(list, value)
+		for i, v in ipairs(list) do
+			if v == value then
+				return i
+			end
+		end
+		return nil
+	end
+
+	describe("PF8 volume (#52)", function()
+		it("reports an MV 99 as level 0", function()
+			connect({}, { max_db = 18, enforce_max = false })
+			rcv:emit("MV99")
+			advance(500)
+			assert.are.same({ LEVEL = 0, OUTPUT = 4000 }, last_note("VOLUME_LEVEL_CHANGED"))
+		end)
+
+		it("still reports MV 98 as 100", function()
+			connect({}, { max_db = 18, enforce_max = false })
+			rcv:emit("MV98")
+			advance(500)
+			assert.are.same({ LEVEL = 100, OUTPUT = 4000 }, last_note("VOLUME_LEVEL_CHANGED"))
+		end)
+	end)
+
+	describe("PF9 power (#53)", function()
+		local MAIN_READS = { "ZM?", "SI?", "MV?", "MU?" }
+
+		local function reads_of(list)
+			local out = {}
+			for _, l in ipairs(list) do
+				if l:match("%?$") then
+					out[#out + 1] = l
+				end
+			end
+			return out
+		end
+
+		it("reads the main zone after our own ON is echoed", function()
+			connect()
+			rcv:front_panel("ZMOFF")
+			advance(500)
+			reset()
+			assert.are.equal("sent", cmd("CONNECT_OUTPUT", { OUTPUT = 4000 }))
+			advance(5000)
+			local lines = lines_since_mark()
+			assert.are.equal("ZMON", lines[1])
+			assert.are.same(MAIN_READS, reads_of(lines))
+			for _, q in ipairs(MAIN_READS) do
+				assert.is_true(index_of(lines, q) > 1, q .. " after the ON")
+			end
+		end)
+
+		it("reads Zone 2's power and mute after its ON is echoed", function()
+			connect()
+			reset()
+			assert.are.equal("sent", cmd("CONNECT_OUTPUT", { OUTPUT = 4001 }))
+			advance(5000)
+			local lines = lines_since_mark()
+			assert.are.equal("Z2ON", lines[1])
+			assert.are.same({ "Z2?", "Z2MU?" }, reads_of(lines))
+		end)
+
+		it("reads nothing for a zone that was switched on elsewhere", function()
+			connect()
+			rcv:front_panel("ZMOFF")
+			advance(500)
+			reset()
+			rcv:front_panel("ZMON")
+			advance(5000)
+			assert.are.same({}, reads_of(lines_since_mark()))
+		end)
+
+		it("reads at low priority: a volume tap goes ahead of the waiting reads", function()
+			connect()
+			rcv:front_panel("ZMOFF")
+			advance(500)
+			reset()
+			cmd("CONNECT_OUTPUT", { OUTPUT = 4000 })
+			local waited = 0
+			while session:state():get("main.power") ~= "on" and waited < 3000 do
+				advance(50)
+				waited = waited + 50
+			end
+			assert.are.equal("on", session:state():get("main.power"))
+			cmd("PULSE_VOL_UP", { OUTPUT = 4000 })
+			advance(5000)
+			local lines = lines_since_mark()
+			local tap
+			for i, l in ipairs(lines) do
+				if l:match("^MV%d") then
+					tap = i
+				end
+			end
+			assert.is_not_nil(tap, "the tap was sent")
+			assert.is_true(tap < index_of(lines, "ZM?"), "the tap is ahead of the reads")
+		end)
+
+		it("queues the reads once per zone and withdraws them with the zone's OFF", function()
+			connect()
+			rcv:front_panel("ZMOFF")
+			advance(500)
+			reset()
+			cmd("CONNECT_OUTPUT", { OUTPUT = 4000 })
+			local waited = 0
+			while session:state():get("main.power") ~= "on" and waited < 3000 do
+				advance(50)
+				waited = waited + 50
+			end
+			cmd("DISCONNECT_OUTPUT", { OUTPUT = 4000 })
+			advance(5000)
+			assert.are.same({}, reads_of(lines_since_mark()))
+		end)
+
+		it("tells the receiver proxy OFF when the unit goes to standby and ON when it wakes", function()
+			connect()
+			rcv:emit("PWSTANDBY")
+			advance(500)
+			assert.are.same({ {} }, named("OFF"))
+			assert.are.same({}, named("ON"))
+			reset()
+			rcv:emit("PWON")
+			advance(500)
+			assert.are.same({ {} }, named("ON"))
+		end)
+
+		it("says OFF for a unit in standby even when no ZMOFF ever arrives", function()
+			connect()
+			assert.are.equal("on", session:state():get("main.power"))
+			rcv:emit("PWSTANDBY")
+			advance(500)
+			assert.are.equal(1, #named("OFF"))
+		end)
+
+		it("keeps the main zone's feedback: ZMOFF is OFF while the unit stays on", function()
+			connect()
+			rcv:front_panel("ZMOFF")
+			advance(500)
+			assert.are.same({ {} }, named("OFF"))
+			rcv:front_panel("ZMON")
+			advance(500)
+			assert.are.same({ {} }, named("ON"))
+		end)
+
+		it("sends one ON when PW and ZM arrive together", function()
+			connect({ power = "standby" })
+			reset()
+			rcv:emit("PWON")
+			rcv:emit("ZMON")
+			advance(500)
+			assert.are.equal(1, #named("ON"))
+		end)
+	end)
+
+	describe("PF10 menu keys (#55)", function()
+		local rows = {
+			{ "MENU", "MNMEN ON" }, { "RECALL", "MNRTN" }, { "CANCEL", "MNRTN" }, { "GUIDE", "MNOPT" },
+			{ "INFO", "MNINF" }, { "ENTER", "MNENT" }, { "UP", "MNCUP" }, { "DOWN", "MNCDN" },
+			{ "LEFT", "MNCLT" }, { "RIGHT", "MNCRT" },
+		}
+		for _, row in ipairs(rows) do
+			it(row[1] .. " on 5001 sends " .. row[2] .. " with no echo wait", function()
+				connect()
+				assert.are.equal("sent", cmd(row[1], {}))
+				advance(10000)
+				assert.are.same({ row[2] }, writes())
+				assert.are.same({}, refused)
+			end)
+		end
+
+		it("sends the main zone's menu key whatever output the key names", function()
+			connect()
+			assert.are.equal("sent", cmd("UP", { OUTPUT = 4001 }))
+			advance(1000)
+			assert.are.same({ "MNCUP" }, writes())
+		end)
+
+		it("keeps each press: five cursor presses are five commands", function()
+			connect()
+			for _ = 1, 5 do
+				cmd("DOWN", {})
+			end
+			advance(5000)
+			assert.are.equal(5, count(writes(), "MNCDN"))
+		end)
+
+		it("leaves digits, STAR and POUND out", function()
+			connect()
+			for _, k in ipairs({ "NUMBER_1", "STAR", "POUND" }) do
+				assert.are.equal("unknown", cmd(k, {}))
+			end
+			advance(2000)
+			assert.are.same({}, writes())
+		end)
+
+		it("sends nothing while the receiver is not connected", function()
+			connect()
+			rcv:drop()
+			assert.are.equal("offline", cmd("UP", {}))
+		end)
+	end)
+
+	describe("PF11 transport keys (#54)", function()
+		local keys = {
+			{ "PLAY", "NS9A" }, { "PAUSE", "NS9B" }, { "STOP", "NS9C" }, { "SKIP_FWD", "NS9D" },
+			{ "SKIP_REV", "NS9E" },
+		}
+
+		local function key(binding, name)
+			return proxy:command(binding, name, {})
+		end
+
+		for _, row in ipairs(keys) do
+			it(row[1] .. " on 5003 sends " .. row[2] .. " while HEOS Music is the input", function()
+				connect()
+				rcv:front_panel("SINET")
+				advance(500)
+				reset()
+				assert.are.equal("sent", key(5003, row[1]))
+				advance(2000)
+				assert.are.same({ row[2] }, writes())
+			end)
+
+			it(row[1] .. " on 5004 sends " .. row[2] .. " while Bluetooth is the input", function()
+				connect()
+				rcv:front_panel("SIBT")
+				advance(500)
+				reset()
+				assert.are.equal("sent", key(5004, row[1]))
+				advance(2000)
+				assert.are.same({ row[2] }, writes())
+			end)
+		end
+
+		it("sends the Bluetooth keys when the receiver reports our Bluetooth as NET (R37)", function()
+			connect({ inputs = { "CD", "BD", "SAT/CBL", "NET", "TUNER" } })
+			cmd("SET_INPUT", { INPUT = 3013, OUTPUT = 4000 })
+			advance(1000)
+			rcv:emit("SINET") -- this receiver does not know BT and answers NET
+			advance(500)
+			assert.are.equal("NET", session:state():get("main.input"))
+			reset()
+			assert.are.equal("sent", key(5004, "PAUSE"))
+			assert.are.equal("dropped", key(5003, "PAUSE"))
+			advance(2000)
+			assert.are.same({ "NS9B" }, writes())
+		end)
+
+		it("drops a key whose source is not the main zone's input, and logs it", function()
+			connect()
+			rcv:front_panel("SICD")
+			advance(500)
+			reset()
+			assert.are.equal("dropped", key(5003, "PLAY"))
+			assert.are.equal("dropped", key(5004, "PLAY"))
+			advance(2000)
+			assert.are.same({}, writes())
+			assert.is_true(logged("info", "PLAY on binding 5004 dropped"))
+		end)
+
+		it("drops the HEOS keys while Bluetooth is the input and the Bluetooth keys while HEOS is", function()
+			connect()
+			rcv:front_panel("SIBT")
+			advance(500)
+			reset()
+			assert.are.equal("dropped", key(5003, "PLAY"))
+			rcv:front_panel("SINET")
+			advance(500)
+			assert.are.equal("dropped", key(5004, "PLAY"))
+			advance(2000)
+			assert.are.same({}, writes())
+		end)
+
+		it("drops a key while the main zone is off", function()
+			connect()
+			rcv:front_panel("SINET")
+			rcv:front_panel("ZMOFF")
+			advance(500)
+			reset()
+			assert.are.equal("dropped", key(5003, "PLAY"))
+			advance(1000)
+			assert.are.same({}, writes())
+		end)
+
+		it("does not send a key while the receiver is not connected", function()
+			connect()
+			rcv:front_panel("SINET")
+			advance(500)
+			rcv:drop()
+			assert.are.equal("offline", key(5003, "PLAY"))
 		end)
 	end)
 end)

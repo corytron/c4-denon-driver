@@ -1657,6 +1657,9 @@
    "Volume OSD on Tuner": {
     "type": "LIST"
    },
+   "Volume Ramp Rate (ms)": {
+    "type": "RANGED_INTEGER"
+   },
    "Volume Step Main (dB)": {
     "type": "LIST"
    },

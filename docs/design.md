@@ -72,8 +72,8 @@ Sources:
   - After an input change, pause for property "Input Change Pause (ms)" (default 1000).
   - Repeated volume or level steps for one target coalesce to the latest.
 - **D6** The receiver pushes every change (INV §2), so liveness is a heartbeat only.
-  - `PW?` after 30 s of silence. Two unanswered heartbeats (60 s) mean the link is lost.
-  - Reconnect with backoff 5, 10, 20, 40, 60 s. A refused connection (another client holds the socket, R10) backs off straight to 60 s.
+  - `PW?` after 5 s of silence. The sixth unanswered heartbeat means the link is lost (about 30-35 s), as Denon's driver (#56, PF4; it was 30 s and two heartbeats, 90 s, before).
+  - Reconnect every 5 s while down, refused or not, as Denon's driver; an SDDP announcement retries at once.
   - Property "Connection" shows "Connected", "Connecting", "Refused: another client may hold the receiver" or "Lost".
 - **D8** Never sent:
   - `SYRST` (listed as system reset);
@@ -145,7 +145,7 @@ Trimmed after 1.0: HEOS transport (D27), scaler and aspect, repeat/random (no di
 
 ## 8. Properties (D9, D15)
 
-- Connection (read-only), IP Address (override), Command Spacing (ms), Input Change Pause (ms), Max Volume (dB), Enforce Max Volume, Volume Step (dB) main/Zone 2, Standby When All Zones Are Off, Debug Mode (Off/On, back to Off after 2 h), Last Refused.
+- Connection (read-only), IP Address (override), Command Spacing (ms), Input Change Pause (ms), Max Volume (dB), Enforce Max Volume, Volume Step (dB) main/Zone 2, Standby When All Zones Are Off, Debug Mode (Off/On, back to Off after 90 min as Denon's driver, #45), Last Refused.
 - Read-only rows: Model, Serial, Firmware rows, Zone 2 Available, Driver Version.
 - **D9** No telnet command reads or sets "Network Control", so v1 has neither a property nor an action for it; the Documentation tab asks for Always On ([stage3b-design.md](stage3b-design.md) §4). (The owner's receiver has it on, read 2026-12-08.)
 - **D15** The serial is read at connect. If it differs from the one stored, the driver shows "Receiver changed" and asks the dealer to confirm with an action. Until then it controls nothing (R38, R42). A model other than the AVR-X2600H gets a warning and keeps working (R39). Built in stage 3b: properties Receiver Identity, Model, Serial Number, Firmware; actions Confirm New Receiver, Refresh State ([stage3b-design.md](stage3b-design.md) §2).
