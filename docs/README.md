@@ -86,6 +86,9 @@ stays as written.
   protocol sheets and a read-only probe (#57).
 - [`research/behaviour-spec.md`](research/behaviour-spec.md): what the stock
   driver does, in our own words (clean-room input to the contract).
+- [`research/stock-parity-audit.md`](research/stock-parity-audit.md): every place
+  RealAVR differs from the stock driver, classed, with the issues and the
+  missing "Compared with the stock Denon driver" sentences (2026-12-13).
 
 ## Reviews
 

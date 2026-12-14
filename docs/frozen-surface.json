@@ -67,15 +67,7 @@
     "21697": "Multi Ch Stereo",
     "30009": "Dolby Surround",
     "30051": "DTS Neural:X",
-    "30052": "DTS Virtual:X",
-    "31001": "Quick Select 1",
-    "31002": "Quick Select 2",
-    "31003": "Quick Select 3",
-    "31004": "Quick Select 4",
-    "31005": "Zone 2 Quick Select 1",
-    "31006": "Zone 2 Quick Select 2",
-    "31007": "Zone 2 Quick Select 3",
-    "31008": "Zone 2 Quick Select 4"
+    "30052": "DTS Virtual:X"
    },
    "throttled_vol_ms_rate": "250",
    "video_consumer_count": "9",

@@ -258,6 +258,8 @@ describe("dn.sound", function()
 	end)
 
 	describe("SET_SURROUND_MODE: Quick Selects (SM1)", function()
+		-- Not in the Navigator list since #64, but an id a Navigator still holds from before Refresh Navigators
+		-- keeps recalling.
 		it("recalls Main Quick Select n with MSQUICKn and Zone 2 Quick Select n with Z2QUICKn", function()
 			connect()
 			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = 31002 }))
