@@ -55,7 +55,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <ul>
 <li><b>Rooms.</b> A Control4 room turns the receiver's main zone, or Zone 2, on and off, picks its inputs and sets volume and mute, as it would with any Control4 receiver. The receiver shows up in Composer as a <i>receiver</i> device with a <i>tuner</i> and two <i>media player</i> sources (HEOS Music and Bluetooth) beside it.</li>
 <li><b>Feedback.</b> Power, input, volume, mute, surround mode, bass and treble, and the tuner come back from the receiver and show on Navigators, in the Control4 app and on remotes. Nothing is guessed: if the receiver does not say it, Control4 does not show it.</li>
-<li><b>Sound.</b> Every surround mode the AVR-X2600H can select or report, bass and treble, channel levels, Audyssey MultEQ, Dynamic EQ and the receiver's other sound settings, as Programming commands (chapters 7 and 11).</li>
+<li><b>Sound.</b> The surround modes the AVR-X2600H really has (nothing it cannot select), bass and treble, channel levels, Audyssey MultEQ, Dynamic EQ and the receiver's other sound settings, as Programming commands (chapters 7 and 11).</li>
 <li><b>Programming.</b> 54 commands, 53 variables, 53 events and 37 conditionals (chapter 11).</li>
 <li><b>Optional extras.</b> Control of the receiver's on-screen pop-ups (chapter 8), and a front-panel display that follows the room's light (chapter 9).</li>
 <li><b>Finding the receiver.</b> The Network connection binds to the receiver's discovered (SDDP) entry, so it follows the receiver when its address changes (chapter 3). The driver reads the receiver's model, serial number and firmware, and notices when a different receiver answers.</li>
@@ -243,7 +243,24 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <h2 id="sound">7. Surround modes, tone and settings</h2>
 <p>All of this is reached from Programming (chapter 11); the surround mode, bass and treble are also on Navigators. Variables show what the receiver reports, so a change made at the receiver shows too.</p>
 <ul>
-<li><b>Surround.</b> <b>Set Surround Mode</b> lists 113 modes: the receiver's own groups (Movie, Music, Game, Direct, Pure Direct, Stereo, Auto, MCH Stereo, Rock Arena, Jazz Club, Mono Movie, Matrix, Video Game, Virtual) and every decoder and upmixer name the X2600H can report for Dolby, DTS, Neural:X, Virtual:X and multi-channel input. <b>Next Surround Mode</b> and <b>Previous Surround Mode</b> step through the list. The list is fixed, whatever the receiver is playing. A mode the current signal does not allow is refused by the receiver and named in <b>Last Refused</b>. The <code>SURROUND_MODE</code> variable shows the receiver's own text.</li>
+<li><b>Surround.</b> Three lists, all fixed in the driver (Control4 cannot change a receiver's surround list while the driver runs):
+<ul>
+<li><b>The Navigator list</b> (24 entries) holds what a person can choose on this receiver: <i>Direct</i>, <i>Pure Direct</i>, <i>Stereo</i>, <i>Auto</i>, <i>Dolby Digital</i>, <i>DTS Surround</i>, <i>Multi Ch Stereo</i>, <i>Rock Arena</i>, <i>Jazz Club</i>, <i>Mono Movie</i>, <i>Matrix</i>, <i>Video Game</i>, <i>Virtual</i>, <i>Dolby Surround</i>, <i>DTS Neural:X</i> and <i>DTS Virtual:X</i>, then <i>Quick Select 1</i> to <i>4</i> and <i>Zone 2 Quick Select 1</i> to <i>4</i>. Choosing a Quick Select recalls that Quick Select (the same as the <b>Quick Select Recall</b> command) and changes no surround mode by itself; a Quick Select is never shown as the current mode. <i>Dolby Digital</i> and <i>DTS Surround</i> ask the receiver for its own decoding of the signal. Standard, Movie, Music and Game are not in this list (see below).</li>
+<li><b>Set Surround Mode</b> (42 modes, chapter 11) holds the Navigator modes plus the decoders and decoder-plus-upmixer combinations the manual lists for the X2600H: Dolby Atmos, Dolby Digital + Dolby Surround, Dolby Digital Plus (alone and + Dolby Surround), Dolby TrueHD (alone and + Dolby Surround), DTS 96/24, DTS-ES Discrete 6.1 and Matrix 6.1, DTS-HD High Resolution and Master Audio, DTS Express, DTS:X and DTS:X Master Audio, each DTS family with Dolby Surround, Neural:X or Virtual:X, Multi Ch In, Multi Ch In 7.1 and Multi Ch In with Dolby Surround, Neural:X or Virtual:X. A decoder only works while a matching signal plays: the receiver refuses one that does not fit, and it is named in <b>Last Refused</b>.</li>
+<li><b>Next Surround Mode</b> and <b>Previous Surround Mode</b> step through what the receiver itself allows for the signal now playing, so they stay the way to step &ldquo;what works now&rdquo;. They are never held back by the speaker layout.</li>
+</ul>
+The <code>SURROUND_MODE</code> variable shows the receiver's own text, whatever it is. The Navigator and its conditional show the nearest listed entry: a combination in no list (for example <code>DTS HD+PL2X C</code>) shows as the decoder it starts with.</li>
+<li><b>Movie, Music and Game.</b> On this receiver they are not surround modes: each button recalls the last mode you chose while in that category. They are the <b>Recall Sound Category</b> command (chapter 11), not entries of Navigator. The receiver then reports the mode it picked, and that is what the driver shows; nothing says the recall worked until it does. Programming saved with the old <b>Set Surround Mode</b> entries Movie, Music or Game keeps working: it does the recall.</li>
+<li><b>Modes this receiver does not have</b> (Pro Logic, Pro Logic II, IIx and IIz, Neo:6, Neo:X, Dolby EX, the Dolby + Neural:X and multichannel + Pro Logic or Neo combinations, Wide Screen, Super Stadium, Classic Concert and Auro-3D) are in no list any more. Saved Programming that still names one is refused, with <b>Last Refused</b> reading <code>Surround mode not on this model</code>. Each mode keeps the number it always had, so existing Programming is not renumbered.</li>
+<li><b>The speaker layout holds back modes the receiver would refuse.</b> The driver reads the receiver's Speaker Config from its setup page (the same page as chapter 8, HTTPS port 10443; nothing is written) and shows it in <b>Speaker Layout</b>, for example <code>5.1.2: front, center, surround, front height, subwoofer</code>. With a layout known, a mode that needs speakers the layout lacks is not sent: <b>Last Refused</b> names it, for example <code>DTS Virtual:X: needs no height speakers</code>, and the driver logs one information line. The rules, from the receiver's manual (&ldquo;Types of input signals, and corresponding sound modes&rdquo; and &ldquo;Sound modes and channel output&rdquo;):
+<ul>
+<li><i>DTS Virtual:X</i> and every <i>+ Virtual:X</i> combination (DTS, DTS-HD, DTS:X, Multi Ch In) need <b>no height speakers</b>: they are held back while a front height speaker is set.</li>
+<li><i>DTS-ES Discrete 6.1</i>, <i>DTS-ES Matrix 6.1</i> and <i>Multi Ch In 7.1</i> need <b>surround back speakers</b>.</li>
+<li><i>Dolby Surround</i> needs <b>more than front speakers</b>: it is held back only when the layout has no center, surround, surround back or height speaker.</li>
+</ul>
+Nothing else is held back. Dolby Atmos and DTS:X are never held back by the driver, because the layout read does not include top or Dolby Enabled speakers, and nothing is held back for headphones. <b>When the layout is unknown</b> (the setup page is locked, gave an error, or has not been read yet) nothing is held back and the receiver decides: <b>Speaker Layout</b> reads <code>Not read: ...</code> and why. A failed later read keeps the last good layout.</li>
+<li><b>When the layout is read.</b> At every connect, after the connect read; 15 seconds after the main zone powers on (so it stays out of the power-on and input selection); every 6 hours while connected; and when the <b>Refresh State</b> action runs. A change updates <b>Speaker Layout</b> and the rules at once and logs one information line.</li>
+<li><b>Updating from an earlier build</b> changes the driver's capabilities (the Navigator list). After the update, <b>reboot the controller from System Manager</b>, then refresh Navigators in Composer (File &gt; Refresh Navigators).</li>
 <li><b>Tone.</b> <b>Bass</b> and <b>Treble</b> take &minus;6 to +6 dB (the receiver's numbers 44 to 56, with 50 as 0 dB). Setting one turns <b>Tone Control</b> on first if it is off. The receiver ignores tone while <i>Dynamic EQ</i> is on, and in the Direct mode.</li>
 <li><b>Levels.</b> <b>Channel Level</b> (any of 19 channels, &minus;12 to +12 dB in half-dB steps; channels the receiver does not have are refused), <b>Reset Channel Levels</b>, <b>Subwoofer Level</b>, <b>Center Level</b>, <b>Dialog Control</b> (0 to 6) and <b>LFE Level</b> (&minus;10 to 0 dB).</li>
 <li><b>Audyssey.</b> <b>MultEQ</b> (<i>Reference</i>, <i>L/R Bypass</i>, <i>Flat</i>, <i>Off</i>), <b>Dynamic EQ</b>, <b>Reference Level Offset</b> (0, 5, 10, 15) and <b>Dynamic Volume</b>. Dynamic EQ needs MultEQ to be on at the receiver.</li>
@@ -324,9 +341,9 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <tr><td><b>Quick Select Recall</b></td><td><b>Zone</b>: Main, Zone 2<br><b>Number</b>: 1 to 4</td><td>Recalls one of the zone&#x27;s four Quick Selects.</td></tr>
 <tr><td><b>Quick Select Store</b></td><td><b>Zone</b>: Main, Zone 2<br><b>Number</b>: 1 to 4<br><b>Confirm</b>: Overwrite</td><td>Stores the receiver&#x27;s current state in a Quick Select. Replaces what was there, so it only runs with Confirm set to Overwrite.</td></tr>
 <tr><td colspan="3"><b>Sound</b></td></tr>
-<tr><td><b>Set Surround Mode</b></td><td><b>Mode (list of 113)</b></td><td>Selects a surround mode from the full list (chapter 7).</td></tr>
-<tr><td><b>Next Surround Mode</b></td><td>none</td><td>Steps to the next mode in the list.</td></tr>
-<tr><td><b>Previous Surround Mode</b></td><td>none</td><td>Steps to the previous mode.</td></tr>
+<tr><td><b>Set Surround Mode</b></td><td><b>Mode (list of 42)</b></td><td>Selects a surround mode: the Navigator modes and the decoders and combinations the receiver has (chapter 7). A mode that needs speakers the layout lacks is refused, and <b>Last Refused</b> says why (chapter 7). Names saved by an earlier build still work: a mode the receiver does not have is refused, Movie, Music and Game recall that category.</td></tr>
+<tr><td><b>Next Surround Mode</b></td><td>none</td><td>Steps to the next mode the receiver allows for the signal now playing.</td></tr>
+<tr><td><b>Previous Surround Mode</b></td><td>none</td><td>Steps to the previous mode the receiver allows.</td></tr>
 <tr><td><b>Tone Control</b></td><td><b>State</b>: On, Off</td><td>Turns tone control on or off.</td></tr>
 <tr><td><b>Bass</b></td><td><b>dB</b>: -6 to 6</td><td>Sets bass. Turns Tone Control on first if it is off.</td></tr>
 <tr><td><b>Treble</b></td><td><b>dB</b>: -6 to 6</td><td>Sets treble. Turns Tone Control on first if it is off.</td></tr>
@@ -369,6 +386,8 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <tr><td colspan="3"><b>On-screen display</b></td></tr>
 <tr><td><b>Set Info OSD</b></td><td><b>State</b>: On, Off, Follow Property</td><td>Overrides Info OSD until the receiver next goes to standby, or until Follow Property.</td></tr>
 <tr><td><b>Set Volume OSD</b></td><td><b>Mode</b>: Top, Bottom, Off, Follow Property</td><td>Overrides Volume OSD until the receiver next goes to standby, or until Follow Property.</td></tr>
+<tr><td colspan="3"><b>Sound category</b></td></tr>
+<tr><td><b>Recall Sound Category</b></td><td><b>Category</b>: Movie, Music, Game</td><td>Recalls the last surround mode you chose on that category button of the receiver. The receiver then reports the mode it picked; the driver waits for no echo of the category itself (chapter 7).</td></tr>
 </table>
 <p>The rooms' own actions (power, input, volume, mute, bass, treble, surround, tuner) go through the device's proxies and are listed by Composer under the proxies, with Control4's own programming for receivers and tuners.</p>
 
@@ -378,7 +397,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <li>Volumes (<code>MAIN_VOLUME_DB</code>, <code>ZONE2_VOLUME_DB</code>) are in dB, 0 being the receiver's volume number 80. <code>VOLUME_LIMIT_DB</code> is the receiver's own limit.</li>
 <li>Sleep timers are in minutes, 0 meaning Off. Quick Select holds the number of the one the receiver last reported (1 to 4).</li>
 <li>Bass, treble, subwoofer, center, LFE and delay variables are in dB (delay in ms); <code>REFERENCE_LEVEL_OFFSET</code> is 0, 5, 10 or 15.</li>
-<li><code>SURROUND_MODE</code> holds the receiver's own text, so a name that is not in the command's list is still shown. Its conditional asks by the list's names.</li>
+<li><code>SURROUND_MODE</code> holds the receiver's own text, so a name that is not in the command's list is still shown. Its conditional asks by the list's names; a text in no list counts as the decoder it starts with (chapter 7). The receiver does not report Movie, Music or Game, so there is no variable for the category.</li>
 <li><code>TUNER_PRESET</code> is 0 when the tuner is not on a preset. <code>TUNER_FREQUENCY</code> reads, for example, <code>FM 105.70</code> or <code>AM 1010</code>.</li>
 <li><code>ZONE2_AVAILABLE</code> reads <i>Yes</i> once the receiver has said anything about Zone 2's power.</li>
 <li><code>INFO_OSD</code> and <code>VOLUME_OSD</code> are what the setup page last read (chapter 8).</li>
@@ -400,7 +419,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <tr><td><code>ZONE2_MUTE</code></td><td>On or Off (true or false)</td><td>Zone 2 Mute Changed</td><td>is On or Off</td></tr>
 <tr><td><code>MAIN_QUICK_SELECT</code></td><td>number</td><td>Main Quick Select Changed</td><td>none</td></tr>
 <tr><td><code>ZONE2_QUICK_SELECT</code></td><td>number</td><td>Zone 2 Quick Select Changed</td><td>none</td></tr>
-<tr><td><code>SURROUND_MODE</code></td><td>string: the 113 surround mode names</td><td>Surround Mode Changed</td><td>list of the values</td></tr>
+<tr><td><code>SURROUND_MODE</code></td><td>string: the receiver's own text (the conditional lists the 42 mode names)</td><td>Surround Mode Changed</td><td>list of the values</td></tr>
 <tr><td><code>TONE_CONTROL</code></td><td>On or Off (true or false)</td><td>Tone Control Changed</td><td>is On or Off</td></tr>
 <tr><td><code>BASS_DB</code></td><td>number</td><td>Bass dB Changed</td><td>none</td></tr>
 <tr><td><code>TREBLE_DB</code></td><td>number</td><td>Treble dB Changed</td><td>none</td></tr>
@@ -458,6 +477,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <tr><td><b>ECO Meter OSD</b></td><td>The ECO meter pop-up.</td><td><i>Leave as set</i> (default), <i>Always On</i>, <i>Auto</i>, <i>Off</i></td></tr>
 <tr><td><b>Notification Alerts</b></td><td>Denon's own messages on the display.</td><td><i>Leave as set</i> (default), <i>On</i>, <i>Off</i></td></tr>
 <tr><td><b>On-Screen Display</b></td><td>What the receiver last reported for the five settings above, for example <code>Volume Top, Info On, ...</code>, or why they could not be read or written (chapters 8 and 13).</td><td>Read-only; <code>Not read yet</code></td></tr>
+<tr><td><b>Speaker Layout</b></td><td>The speakers the receiver says it has, read from its setup page (chapter 7), for example <code>5.1.2: front, center, surround, front height, subwoofer</code> (bed, subwoofer, height speakers), or <code>Not read: &lt;reason&gt;</code> while no layout has been read. It gates the modes that need particular speakers.</td><td>Read-only; <code>Not read yet</code></td></tr>
 <tr><td><b>Connection</b></td><td>The link to the receiver: <code>Not connected</code>, <code>Connecting</code>, <code>Connected</code>, <code>Lost</code> or <code>Refused: another client may hold the receiver</code>.</td><td>Read-only; <code>Not connected</code></td></tr>
 <tr><td><b>Last Refused</b></td><td>The last command the receiver did not confirm within 5 seconds, with the time, for example <code>Dynamic EQ at 2026-12-09 21:02:11</code>.</td><td>Read-only; empty</td></tr>
 <tr><td><b>Command Spacing (ms)</b></td><td>The pause between commands sent to the receiver. Changing it restarts the connection once.</td><td>50 to 500; default 100</td></tr>
@@ -477,7 +497,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <tr><th>Action</th><th>What it does</th></tr>
 <tr><td><b>Reconnect</b></td><td>Drops the connection to the receiver and makes it again.</td></tr>
 <tr><td><b>Receiver Standby</b></td><td>Puts the whole receiver in standby at once. Does nothing while the identity check refuses commands.</td></tr>
-<tr><td><b>Refresh State</b></td><td>Reads the whole receiver again, silently, behind any command waiting.</td></tr>
+<tr><td><b>Refresh State</b></td><td>Reads the whole receiver again, silently, behind any command waiting, and reads the speaker layout again.</td></tr>
 <tr><td><b>Confirm New Receiver</b></td><td>Accepts the receiver that now answers as the one this device controls, after a replacement (chapter 3).</td></tr>
 </table>
 
@@ -505,6 +525,9 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <tr><td>The room turns on but shows no picture, or no sound.</td><td>A source is bound on the audio input but not on the HDMI one, or the other way round. A source on HDMI is bound on its HDMI video input only; a source on coax, optical or stereo is bound on the audio input. Check the room's end points (chapter 4).</td></tr>
 <tr><td>Volume stops short of where it should go.</td><td>The ceiling: <b>Max Volume (dB)</b> (default 0 dB, level 80) or the receiver's own volume limit, whichever is lower. Raise the property, or the limit at the receiver.</td></tr>
 <tr><td>A command does nothing, and <b>Last Refused</b> names it.</td><td>The receiver did not accept it: a setting greyed out in the current mode (Dynamic EQ without MultEQ, tone in Direct, a surround mode the signal does not allow), a speaker the receiver does not have, or a receiver still starting. There is no retry. Fix the cause at the receiver, then send it again.</td></tr>
+<tr><td><b>Last Refused</b> reads <code>&lt;mode&gt;: needs ...</code>, for example <code>DTS Virtual:X: needs no height speakers</code>.</td><td>The driver did not send the mode, because the receiver's speaker layout (<b>Speaker Layout</b>) lacks what it needs (chapter 7). Change the speakers at the receiver, or choose another mode; the layout is read again within 6 hours, at power-on, or on <b>Refresh State</b>.</td></tr>
+<tr><td><b>Last Refused</b> reads <code>Surround mode not on this model</code>.</td><td>Saved Programming names a mode the X2600H does not have (Pro Logic, Neo:6, Wide Screen and so on). Pick one from the list (chapter 7).</td></tr>
+<tr><td><b>Speaker Layout</b> reads <code>Not read: ...</code>.</td><td>The setup page could not be read (the receiver's Setup Lock, an error, or a page the driver does not recognise). While it reads <code>Not read</code>, no mode is held back: the receiver decides. Turn Setup Lock off and run <b>Refresh State</b>.</td></tr>
 <tr><td><b>On-Screen Display</b> reads <code>Setup Lock is on at the receiver</code>.</td><td>The receiver's Setup Lock refuses every write (HTTP 423). Turn Setup Lock off at the receiver.</td></tr>
 <tr><td><b>On-Screen Display</b> reads <code>Not read: HTTP 500</code>, or <code>Not written: ...</code>.</td><td>The setup page answered with an error. An occasional HTTP 500 is transient; the driver tries once more after 30 seconds and the status clears at the next pass (#39). If it persists, check the receiver's address and that nothing blocks HTTPS port 10443.</td></tr>
 <tr><td>A new setting reads as the old value for a few seconds.</td><td>The receiver's setup page can take up to about 10 seconds to show a written value. The driver reads it back 15 seconds after writing.</td></tr>
@@ -525,6 +548,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <li><b>No HEOS transport or now-playing.</b> HEOS Music and Bluetooth are sources only (chapter 10).</li>
 <li><b>A capability change needs a controller reboot.</b> The counts of connections and the capabilities are fixed from the first release, and any later change needs the reboot (chapter 3).</li>
 <li><b>Hardware status.</b> The install, the binding to the SDDP entry, input switching and the Web Setup read and write have been run on a real receiver. Zone 2, OS 4.x and the front panel following a room's light are <b>not yet confirmed on hardware</b>.</li>
+<li><b>Surround status.</b> The speaker-layout read (the setup page's Speaker Config) and the commands for the decoders and combinations of <b>Set Surround Mode</b> have not been confirmed on hardware. If the setup page's layout is not recognised, <b>Speaker Layout</b> reads <code>Not read</code> and nothing is held back. Which of Denon's two spellings of the Dolby names the receiver reports is not confirmed, so the driver accepts both in reports and commands the newer one.</li>
 </ul>
 
 <h3>Open issues</h3>

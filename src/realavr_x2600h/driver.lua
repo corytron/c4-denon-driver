@@ -4,7 +4,8 @@
 -- Stage 1 (#9): the receiver session (docs/session-design.md). Stage 2 (#15): the
 -- receiver proxy, power, volume and inputs (docs/stage2-design.md). Stage 3 (#20): surround,
 -- tone, the tuner and the Programming surface (docs/stage3-design.md). #28: on-screen displays
--- through the receiver's Web Setup (docs/osd-design.md).
+-- through the receiver's Web Setup (docs/osd-design.md). #57: the surround lists and the speaker layout
+-- that gates them (docs/surround-design.md).
 
 local log = require("dn.log")
 local runtime = require("dn.runtime")
@@ -17,11 +18,13 @@ local identity_mod = require("dn.identity")
 local ambient_mod = require("dn.ambient")
 local websetup_mod = require("dn.websetup")
 local osd_mod = require("dn.osd")
+local speakers_mod = require("dn.speakers")
 
 local session, avproxy, sound, tuner
 local programming -- lives for the driver's whole life; it reaches the session through functions
 local identity -- also for the whole life (stage3b-design 2)
 local osd -- the on-screen displays (#28, docs/osd-design.md), whole life
+local speakers -- the speaker layout read from the Web Setup, and the surround modes it gates (#57), whole life
 local ambient -- the panel follows the room's light (#25, docs/ambient-panel-design.md), whole life too
 
 -- Stage 3b (#21): while a different receiver answers, the driver reads but controls nothing.
@@ -94,6 +97,11 @@ local function num_property(name, default)
 	return tonumber(Properties[name]) or default
 end
 
+-- Last Refused: what the receiver or the driver refused, and when.
+local function last_refused(name)
+	C4:UpdateProperty("Last Refused", name .. " at " .. os.date("%Y-%m-%d %H:%M:%S"))
+end
+
 local function start_session()
 	stop_session()
 	local deps = runtime.deps()
@@ -107,7 +115,12 @@ local function start_session()
 		C4:SendToProxy(binding, command, params)
 	end
 	avproxy = avproxy_mod.new(deps, session, notify, proxy_props)
-	sound = sound_mod.new(deps, session, notify)
+	sound = sound_mod.new(deps, session, notify, {
+		layout = function()
+			return speakers and speakers:layout() or nil
+		end,
+		refuse = last_refused,
+	})
 	tuner = tuner_mod.new(deps, session, notify)
 	local proxy, snd, tun = avproxy, sound, tuner
 	hooks.on_connection = function(label, state)
@@ -117,6 +130,9 @@ local function start_session()
 			identity:on_link(state)
 		end
 		proxy:on_connection(state)
+		if speakers then
+			speakers:on_connection(state)
+		end
 	end
 	hooks.on_identity = function(path, value)
 		if identity then
@@ -134,13 +150,14 @@ local function start_session()
 		if osd then
 			osd:on_change(path, value)
 		end
+		if speakers then
+			speakers:on_change(path, value)
+		end
 		if programming then
 			programming:on_change(path, value)
 		end
 	end
-	hooks.on_refused = function(name)
-		C4:UpdateProperty("Last Refused", name .. " at " .. os.date("%Y-%m-%d %H:%M:%S"))
-	end
+	hooks.on_refused = last_refused
 	hooks.on_probe_done = function()
 		-- identity first: the held power-on sets below must not reach a different receiver (#24 review)
 		if identity then
@@ -157,6 +174,9 @@ local function start_session()
 		end
 		if osd then
 			osd:on_probe_done()
+		end
+		if speakers then
+			speakers:on_probe_done()
 		end
 	end
 	session:start()
@@ -199,8 +219,22 @@ function OnDriverInit()
 			return Properties["Panel Follows Room Light"] == "On"
 		end,
 	})
+	-- one Web Setup client for the on-screen displays and the speaker layout: their requests go one at a time
+	local web = websetup_mod.new(runtime.deps(), runtime.web())
+	speakers = speakers_mod.new(runtime.deps(), {
+		web = web,
+		session = function()
+			return session
+		end,
+		blocked = function()
+			return identity ~= nil and identity:blocked()
+		end,
+		show = function(text)
+			C4:UpdateProperty("Speaker Layout", text)
+		end,
+	})
 	osd = osd_mod.new(runtime.deps(), {
-		web = websetup_mod.new(runtime.deps(), runtime.web()),
+		web = web,
 		config = function()
 			return osd_mod.config(Properties)
 		end,
@@ -264,6 +298,9 @@ function OnDriverDestroyed()
 	end
 	if osd then
 		osd:stop()
+	end
+	if speakers then
+		speakers:stop()
 	end
 	stop_session()
 end
@@ -381,6 +418,9 @@ function ExecuteCommand(strCommand, tParams)
 	elseif action == "Refresh State" then
 		if session then
 			session:refresh()
+		end
+		if speakers then
+			speakers:refresh()
 		end
 	elseif action == "Confirm New Receiver" then
 		identity:confirm()

@@ -1,8 +1,8 @@
 -- RealAVR: the receiver proxy's sound side (binding 5001): surround mode, bass and treble.
 -- Copyright 2026 Cory Fair. Apache-2.0.
 --
--- Contract: docs/stage3-design.md section 2.2; docs/design.md D3, D20. Same shape as dn.avproxy
--- (docs/stage2-design.md section 4): command(cmd, params), on_change, on_probe_done, stop.
+-- Contract: docs/stage3-design.md section 2.2; docs/surround-design.md (SM3-SM5, #57); docs/design.md D3, D20.
+-- Same shape as dn.avproxy (docs/stage2-design.md section 4): command(cmd, params), on_change, on_probe_done, stop.
 -- Proxy protocol: docs-driverworks-proxyprotocol 21_receiver_proxy_commands (_46 SET_SURROUND_MODE,
 -- _35 PULSE_SUR_UP, _43 SET_BASS_LEVEL, _47 SET_TREBLE_LEVEL, _32/_33 and _38/_39 pulses, _53/_54 and
 -- _61/_62 starts, _67/_68 and _75/_76 stops) and 20_receiver_protocol_notifications (_11, _3, _9).
@@ -13,6 +13,7 @@
 -- Levels are the receiver's own numbers (44..56, 50 = 0 dB), as the stock driver uses.
 
 local surround = require("dn.surround")
+local speakers = require("dn.speakers")
 
 local M = {}
 
@@ -74,12 +75,19 @@ end
 local Sound = {}
 Sound.__index = Sound
 
--- sound.new(deps, session, notify): notify(binding, command, params) is C4:SendToProxy.
-function M.new(deps, session, notify)
+-- sound.new(deps, session, notify, opts): notify(binding, command, params) is C4:SendToProxy.
+-- opts (SM5): layout() -> the speaker layout (dn.speakers) or nil when unknown; refuse(text) puts text into
+-- Last Refused.
+function M.new(deps, session, notify, opts)
+	opts = opts or {}
 	return setmetatable({
 		deps = deps,
 		session = session,
 		notify_fn = notify,
+		layout_fn = opts.layout or function()
+			return nil
+		end,
+		refuse_fn = opts.refuse or function() end,
 		stopped = false,
 		tgt = {}, -- tone key -> {level, at}: the last level asked for
 	}, Sound)
@@ -163,20 +171,46 @@ end
 
 local HANDLERS = {}
 
+-- SM3 and SM4: what an id may be. A Quick Select (SM1) is recalled, a category (Movie, Music, Game) recalls
+-- the last mode chosen on it, a retired entry is refused, a mode the speaker layout cannot have is refused
+-- (SM5), and anything else is sent and its echo awaited.
 HANDLERS.SET_SURROUND_MODE = function(self, _, params)
 	local id = param(params, "SURROUNDMODE", "SURROUNDMODEID", "MODE")
-	local mode = surround.by_id(id)
-	if not mode then
+	local rec = surround.by_id(id)
+	if not rec then
 		self:_info("SET_SURROUND_MODE refused: unknown mode id " .. tostring(id))
 		return "refused"
 	end
+	if rec.kind == "retired" then
+		self:_info("SET_SURROUND_MODE refused: " .. rec.name .. " is not on this model")
+		self.refuse_fn("Surround mode not on this model")
+		return "refused"
+	end
+	if rec.kind == "quick" then
+		local zone2 = rec.zone == 1
+		-- the same send and echo as the Quick Select Recall command
+		self.session:set(surround.command(rec.id), { kind = "set", key = zone2 and "Z2QUICK" or "MSQUICK",
+			name = rec.name }, zone2 and "zone2.quick" or "main.quick", rec.number)
+		return "sent"
+	end
 	local meta = { kind = "set", key = "MS", name = "Surround mode" }
-	if surround.PICKS_DECODER[mode.wire] then
-		-- Movie, Music, Game and Auto make the receiver report the decoder it picks, not the mode's name
-		-- (stage 3 review M1): no echo to wait for.
-		self.session:send(surround.command(mode.id), meta)
+	if rec.kind == "category" then
+		-- the receiver reports the decoder it picks, never the category (SM3, D17): no echo to wait for
+		self.session:send(surround.command(rec.id), meta)
+		return "sent"
+	end
+	local why = speakers.gate(self.layout_fn(), rec)
+	if why then
+		self:_info("SET_SURROUND_MODE refused: " .. rec.name .. " needs " .. why)
+		self.refuse_fn(rec.name .. ": needs " .. why)
+		return "refused"
+	end
+	if surround.PICKS_DECODER[rec.wire] then
+		-- Auto makes the receiver report the decoder it picks, not the mode's name (stage 3 review M1): no echo
+		-- to wait for.
+		self.session:send(surround.command(rec.id), meta)
 	else
-		self.session:set(surround.command(mode.id), meta, "main.surround", surround.reports(mode))
+		self.session:set(surround.command(rec.id), meta, "main.surround", surround.reports(rec))
 	end
 	return "sent"
 end

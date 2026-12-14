@@ -651,3 +651,67 @@ describe("driver.lua with the on-screen displays (#28)", function()
 		assert.are.equal(1, #web_writes)
 	end)
 end)
+
+describe("driver.lua with the speaker layout (#57)", function()
+	local fake, reads
+
+	local function fixture(name)
+		local f = assert(io.open("tests/fixtures/" .. name .. ".xml", "rb"))
+		local body = f:read("*a")
+		f:close()
+		return body
+	end
+
+	before_each(function()
+		fresh_modules()
+		for _, m in ipairs({ "dn.osd", "dn.websetup", "dn.speakers" }) do
+			package.loaded[m] = nil
+		end
+		reads = 0
+		fake = fake_c4.install({
+			web = function(url)
+				if url:find("/ajax/speakers/get_config?type=3", 1, true) then
+					reads = reads + 1
+					return 200, fixture("speakers_5_x_2")
+				end
+				return 200, "<ECO><OnScreenDisplay>3</OnScreenDisplay></ECO>"
+			end,
+		})
+		fake:attach_receiver(fake_receiver.new(fake.clock, { power = "on" }))
+		dofile("src/realavr_x2600h/driver.lua")
+		OnDriverInit()
+		OnDriverLateInit()
+		fake.clock:advance(10000)
+	end)
+
+	after_each(function()
+		OnDriverDestroyed()
+		fake_c4.uninstall(fake)
+	end)
+
+	it("reads the layout after connecting and shows it in the Speaker Layout property", function()
+		assert.are.equal(1, reads)
+		assert.are.equal("5.0.2: front, center, surround, front height", fake.properties["Speaker Layout"])
+	end)
+
+	it("reads again on Refresh State", function()
+		ExecuteCommand("LUA_ACTION", { ACTION = "Refresh State" })
+		fake.clock:advance(1000)
+		assert.are.equal(2, reads)
+	end)
+
+	it("refuses DTS Virtual:X for the layout it read, naming why, and sends nothing", function()
+		local before = #fake.sent
+		ReceivedFromProxy(5001, "SET_SURROUND_MODE", { SURROUND_MODE = 30052 })
+		fake.clock:advance(2000)
+		assert.are.equal(before, #fake.sent)
+		assert.is_truthy(fake.properties["Last Refused"]:find("^DTS Virtual:X: needs no height speakers at "))
+	end)
+
+	it("sends a mode without a rule", function()
+		local before = #fake.sent
+		ReceivedFromProxy(5001, "SET_SURROUND_MODE", { SURROUND_MODE = 21606 })
+		fake.clock:advance(2000)
+		assert.is_true(#fake.sent > before)
+	end)
+end)

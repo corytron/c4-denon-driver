@@ -17,7 +17,7 @@ M.MAX_BODY = 16384
 M.LOCKED = 423
 
 -- Only the menus this driver reads or writes; nothing from outside these tables reaches a URL (OS4).
-local MENUS = { video = true, general = true }
+local MENUS = { video = true, general = true, speakers = true }
 local VERBS = { get = "get_config", set = "set_config" }
 
 local function valid_name(s)

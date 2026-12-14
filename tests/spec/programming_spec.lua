@@ -20,6 +20,14 @@ SURROUND_STUB = {
 		end
 		return nil
 	end,
+	by_name = function(name)
+		for _, m in ipairs(SURROUND_STUB.MODES) do
+			if m.name == name then
+				return m
+			end
+		end
+		return nil
+	end,
 }
 
 -- A session that records what Programming hands it, with a real state behind it.
@@ -214,6 +222,9 @@ describe("dn.programming", function()
 			T("Quick Select Store", { Zone = "Main", Number = 3, Confirm = "Overwrite" }, "MSQUICK3 MEMORY"),
 			T("Quick Select Store", { Zone = "Zone 2", Number = 1, Confirm = "Overwrite" }, "Z2QUICK1 MEMORY"),
 			R("Set Surround Mode", { Mode = "Dolby Atmos" }, "sound", "SET_SURROUND_MODE", { SURROUND_MODE = 30001 }),
+			T("Recall Sound Category", { Category = "Movie" }, "MSMOVIE"),
+			T("Recall Sound Category", { Category = "Music" }, "MSMUSIC"),
+			T("Recall Sound Category", { Category = "Game" }, "MSGAME"),
 			T("Next Surround Mode", {}, "MSRIGHT"),
 			T("Previous Surround Mode", {}, "MSLEFT"),
 			S("Tone Control", { State = "On" }, "PSTONE CTRL ON", "settings.TONE CTRL", "ON"),
@@ -294,6 +305,8 @@ describe("dn.programming", function()
 			{ "Quick Select Store", { Zone = "Main", Number = 1, Confirm = "Yes" } },
 			{ "Quick Select Store", { Zone = "Main", Number = 1 } },
 			{ "Set Surround Mode", { Mode = "Quadraphonic" } },
+			{ "Recall Sound Category", { Category = "Sports" } },
+			{ "Recall Sound Category", {} },
 			{ "Tone Control", { State = "Maybe" } },
 			{ "Bass", { dB = 7 } },
 			{ "Bass", { dB = -7 } },
