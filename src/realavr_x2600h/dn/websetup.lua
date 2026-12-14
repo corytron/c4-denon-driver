@@ -4,7 +4,8 @@
 -- websetup.new(deps, transport):
 --   deps       {now, after, log}
 --   transport  {host() -> address | nil, get(url, done(code | nil, body | nil, err | nil))}
---              (dn.runtime.web(): C4:url with the receiver's self-signed certificate accepted, OS4)
+--              (dn.runtime.web(): C4:url with the receiver's self-signed certificate accepted, OS4); get is given the
+--              size cap as a third argument and fails with the error "answer too large" past it (FU9)
 -- Methods: :host(), :get(menu, type, cb, host?), :set(menu, type, parent, leaf, value, cb, host?), :stop().
 --   cb(ok, body_or_err, code): one request at a time, in order (OS3).
 -- Pure helpers: M.leaf(body, parent, leaf) -> value, writable; M.data(parent, leaf, value); M.encode(s).
@@ -15,6 +16,17 @@ M.PORT = 10443
 M.TIMEOUT_MS = 15000 -- the transfer's own limit is 10 s; this guard only covers a transfer that never ends
 M.MAX_BODY = 16384
 M.LOCKED = 423
+M.RETRY_MS = 2000 -- FU9: the wait before the one quiet retry of a transient failure
+
+-- FU9: a 5xx answer or a timeout (our guard's, or the transfer's own) may pass by itself; anything else (423, 404, a
+-- refused connection, an oversized answer) will not.
+function M.transient(code, err)
+	if err ~= nil then
+		local e = tostring(err):lower()
+		return e:find("timed out", 1, true) ~= nil or e:find("timeout", 1, true) ~= nil
+	end
+	return code ~= nil and code >= 500 and code <= 599
+end
 
 -- Only the menus this driver reads or writes; nothing from outside these tables reaches a URL (OS4).
 local MENUS = { video = true, general = true, speakers = true }
@@ -128,22 +140,12 @@ function Web:_next()
 		return self:_next()
 	end
 	self.busy = true
-	local finished = false
-	local guard
-	local function finish(code, body, err)
-		if finished then
-			return
-		end
-		finished = true
-		if guard then
-			guard.cancel()
-		end
+	local retried = false
+	local function complete(code, body, why)
 		self.busy = false
 		if self.stopped then
 			return
 		end
-		code = tonumber(code)
-		local why = err and tostring(err) or failure(code, body)
 		if why then
 			self.deps.log.debug("web setup " .. req.verb .. " " .. req.menu .. "/" .. req.ctype .. ": " .. why)
 			req.cb(false, why, code)
@@ -152,13 +154,47 @@ function Web:_next()
 		end
 		self:_next()
 	end
-	guard = self.deps.after(M.TIMEOUT_MS, function()
-		finish(nil, nil, "timed out")
-	end)
-	local ok, err = pcall(self.transport.get, url_of(host, req), finish)
-	if not ok then
-		finish(nil, nil, tostring(err))
+	local attempt
+	-- FU9: an HTTP 5xx or a timeout is transient: one more try after RETRY_MS, quietly (#39.3). The request keeps its
+	-- place: nothing else goes out meanwhile, and the caller hears only the second answer.
+	local function finish_attempt(code, body, err)
+		code = tonumber(code)
+		local why = err and tostring(err) or failure(code, body)
+		if why and not retried and M.transient(code, err) and not self.stopped then
+			retried = true
+			self.deps.log.debug("web setup " .. req.verb .. " " .. req.menu .. "/" .. req.ctype .. ": " .. why
+				.. ", trying again")
+			self.deps.after(M.RETRY_MS, function()
+				if not self.stopped then
+					attempt()
+				end
+			end)
+			return
+		end
+		complete(code, body, why)
 	end
+	attempt = function()
+		local finished = false
+		local guard
+		local function finish(code, body, err)
+			if finished then
+				return
+			end
+			finished = true
+			if guard then
+				guard.cancel()
+			end
+			finish_attempt(code, body, err)
+		end
+		guard = self.deps.after(M.TIMEOUT_MS, function()
+			finish(nil, nil, "timed out")
+		end)
+		local ok, err = pcall(self.transport.get, url_of(host, req), finish, M.MAX_BODY)
+		if not ok then
+			finish(nil, nil, tostring(err))
+		end
+	end
+	attempt()
 end
 
 return M

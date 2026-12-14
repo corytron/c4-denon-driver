@@ -230,6 +230,19 @@ local function keyed(line, key)
 	return ev(line, "setting", nil, key, v)
 end
 
+-- FU10 (#23 m1): PV and SD also report things that are not a mode (PVCN 050, PVBR, PVENH...; SDARC, SDEARC). Only a
+-- mode word becomes the setting, so Picture Mode and Audio Input Mode keep their last mode (inventory sections 8, 9).
+local PV_MODES = { OFF = true, STD = true, MOV = true, VVD = true, STM = true, CTM = true, DAY = true, NGT = true }
+local SD_MODES = { AUTO = true, HDMI = true, DIGITAL = true, ANALOG = true, ["7.1IN"] = true, NO = true }
+
+local function keyed_mode(line, key, modes)
+	local v = strip_sep(line:sub(#key + 1))
+	if modes[v] then
+		return ev(line, "setting", nil, key, v)
+	end
+	return other(line)
+end
+
 local function parse_slp(line)
 	local rest = line:sub(4)
 	if rest == "OFF" then
@@ -338,13 +351,13 @@ local HANDLERS = {
 		return keyed(line, "SV")
 	end,
 	SD = function(line)
-		return keyed(line, "SD")
+		return keyed_mode(line, "SD", SD_MODES)
 	end,
 	DC = function(line)
 		return keyed(line, "DC")
 	end,
 	PV = function(line)
-		return keyed(line, "PV")
+		return keyed_mode(line, "PV", PV_MODES)
 	end,
 	CV = function(line)
 		return parse_cv(line, line:sub(3), nil)

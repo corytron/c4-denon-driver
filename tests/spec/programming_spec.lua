@@ -706,6 +706,55 @@ describe("dn.programming", function()
 			assert.are.equal(1, fires_of("TUNER_FREQUENCY"))
 		end)
 
+		it("does not show a band with the other band's frequency between the two lines (FU10, #23)", function()
+			put("tuner.freq", 10570, false)
+			put("tuner.band", "FM", false)
+			prog:on_probe_done()
+			put("tuner.band", "AM", true) -- the band line first: the frequency is still FM's
+			assert.are.equal("FM 105.70", value_of("TUNER_FREQUENCY"))
+			assert.are.equal(0, fires_of("TUNER_FREQUENCY"))
+			put("tuner.freq", 1010, true)
+			assert.are.equal("AM 1010", value_of("TUNER_FREQUENCY"))
+			assert.are.equal(1, fires_of("TUNER_FREQUENCY"))
+		end)
+
+		it("keeps a PV or SD line that is not a mode out of Picture Mode and Audio Input Mode (FU10)", function()
+			feed("PVMOV", false)
+			feed("SDHDMI", false)
+			prog:on_probe_done()
+			for _, line in ipairs({ "PVCN 050", "PVBR 050", "PVENH 06", "SDARC", "SDEARC" }) do
+				feed(line, true)
+			end
+			assert.are.equal("Movie", value_of("PICTURE_MODE"))
+			assert.are.equal("HDMI", value_of("AUDIO_INPUT_MODE"))
+			assert.are.equal(0, fires_of("PICTURE_MODE") + fires_of("AUDIO_INPUT_MODE"))
+		end)
+
+		it("does nothing for a session that was stopped during the connect read (FU10)", function()
+			feed("MUON", false)
+			function session.is_stopped()
+				return true
+			end
+			prog:on_probe_done()
+			assert.are.equal(0, #vars.sets)
+			assert.are.equal(0, #vars.fires)
+			session.is_stopped = nil
+			prog:on_probe_done()
+			assert.are.equal("1", value_of("MAIN_MUTE"))
+		end)
+
+		it("fills a variable the connect read never answered without an event when it first appears (FU10)", function()
+			-- a receiver in standby at connect: no answers; it powers on and the re-read answers all at once
+			prog:on_probe_done()
+			for _, line in ipairs({ "MUOFF", "PSDYNEQ ON", "PSLOM ON", "ECOAUTO" }) do
+				feed(line, true)
+			end
+			assert.are.equal(0, #vars.fires)
+			assert.are.equal("1", value_of("DYNAMIC_EQ"))
+			feed("PSDYNEQ OFF", true) -- the next change is a change
+			assert.are.same({ event_id("DYNAMIC_EQ") }, vars.fires)
+		end)
+
 		it("follows a band change that only a TFAN line reports (review M3)", function()
 			feed("TMANFM", false)
 			feed("TFAN010570", false)
@@ -771,6 +820,15 @@ describe("dn.programming", function()
 			seed({ "Z2ON" })
 			assert.is_true(prog:test("ZONE2_AVAILABLE", { VALUE = "Yes" }))
 			assert.is_false(prog:test("ZONE2_AVAILABLE", { VALUE = "No" }))
+		end)
+
+		it("is false for a LIST logic it does not handle, and EQUAL when none is given (FU10)", function()
+			seed({ "ECOAUTO" })
+			for _, logic in ipairs({ "LESS_THAN", "GREATER_THAN", "LESS_THAN_OR_EQUAL", "bogus" }) do
+				assert.is_false(prog:test("ECO_MODE", { VALUE = "Auto", LOGIC = logic }), logic)
+				assert.is_false(prog:test("ECO_MODE", { VALUE = "Off", LOGIC = logic }), logic)
+			end
+			assert.is_true(prog:test("ECO_MODE", { VALUE = "Auto" }))
 		end)
 
 		it("answers a LIST conditional by EQUAL and NOT_EQUAL", function()

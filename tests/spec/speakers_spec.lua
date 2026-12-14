@@ -279,9 +279,30 @@ describe("dn.speakers", function()
 			answers.code = 500
 			sp:refresh()
 			advance(100)
+			advance(require("dn.websetup").RETRY_MS + 100) -- the quiet retry (FU9) fails as well
 			assert.is_truthy(sp:layout())
 			assert.are.same({}, shown)
 			assert.is_truthy(infos()[#infos()]:find("layout not read: HTTP 500", 1, true))
+		end)
+
+		it("reads the layout through one transient HTTP 500 without saying anything (FU9)", function()
+			local good = fake.web
+			local first = true
+			fake.web = function(url)
+				if first then
+					first = false
+					return 500, "", nil
+				end
+				return good(url)
+			end
+			sp:refresh()
+			advance(100)
+			assert.is_nil(sp:layout())
+			assert.are.same({}, shown)
+			assert.are.same({}, infos())
+			advance(require("dn.websetup").RETRY_MS + 100)
+			assert.are.equal("large", sp:layout().front)
+			assert.are.same({ "5.0.2: front, center, surround, front height" }, shown)
 		end)
 
 		it("says why when the answer is not the Speaker Config on any page", function()

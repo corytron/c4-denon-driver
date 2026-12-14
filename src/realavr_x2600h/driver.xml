@@ -636,6 +636,7 @@
 			<audiosource>False</audiosource>
 			<videosource>False</videosource>
 			<linelevel>True</linelevel>
+			<idautobind>4011</idautobind> <!-- #35: Director binds 4011 to 3011 by itself, as Denon's driver pairs its internal links -->
 			<classes>
 				<class>
 					<classname>STEREO</classname>
@@ -651,6 +652,7 @@
 			<audiosource>False</audiosource>
 			<videosource>False</videosource>
 			<linelevel>True</linelevel>
+			<idautobind>4012</idautobind> <!-- #35: Director binds 4012 to 3012 by itself, as Denon's driver pairs its internal links -->
 			<classes>
 				<class>
 					<classname>STEREO</classname>
@@ -666,6 +668,7 @@
 			<audiosource>False</audiosource>
 			<videosource>False</videosource>
 			<linelevel>True</linelevel>
+			<idautobind>4013</idautobind> <!-- #35: Director binds 4013 to 3013 by itself, as Denon's driver pairs its internal links -->
 			<classes>
 				<class>
 					<classname>STEREO</classname>
@@ -711,6 +714,7 @@
 			<audiosource>True</audiosource>
 			<videosource>False</videosource>
 			<linelevel>True</linelevel>
+			<idautobind>4011</idautobind> <!-- #35: Director binds 4011 to 3011 by itself, as Denon's driver pairs its internal links -->
 			<classes>
 				<class>
 					<classname>STEREO</classname>
@@ -726,6 +730,7 @@
 			<audiosource>True</audiosource>
 			<videosource>False</videosource>
 			<linelevel>True</linelevel>
+			<idautobind>4012</idautobind> <!-- #35: Director binds 4012 to 3012 by itself, as Denon's driver pairs its internal links -->
 			<classes>
 				<class>
 					<classname>STEREO</classname>
@@ -741,6 +746,7 @@
 			<audiosource>True</audiosource>
 			<videosource>False</videosource>
 			<linelevel>True</linelevel>
+			<idautobind>4013</idautobind> <!-- #35: Director binds 4013 to 3013 by itself, as Denon's driver pairs its internal links -->
 			<classes>
 				<class>
 					<classname>STEREO</classname>

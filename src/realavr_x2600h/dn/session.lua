@@ -51,6 +51,12 @@ function M.new(deps, net, hooks, opts)
 	local probe_timer
 	local saw_cvend = false
 	local reread_after_timeout = false
+	-- FU3 (#14): a silence that swallowed answers of the connect read. read_open: a read is in flight (the
+	-- connect read, or a re-read, until a main-zone CVEND ends it); silence_hit: a heartbeat went out
+	-- unanswered meanwhile, so the next line says the receiver is back and the read is read once more.
+	local read_open = false
+	local silence_hit = false
+	local stopped = false -- FU10: set first thing in stop(), so a hook that runs during it can tell
 	local pending = {} -- path -> {expected, name, timer}
 
 	local function end_probe()
@@ -91,6 +97,7 @@ function M.new(deps, net, hooks, opts)
 
 	-- Queue the whole read again as background reads (a waiting one coalesces).
 	local function reread()
+		read_open = true
 		for _, q in ipairs(M.PROBE) do
 			queue:push(q, { key = "probe:" .. q, kind = "query", low = true })
 		end
@@ -160,11 +167,26 @@ function M.new(deps, net, hooks, opts)
 		if changed and path == "unit.power" and state:get(path) == "on" then
 			reread()
 		end
-		if ev.kind == "channel_end" and ev.zone ~= "zone2" then
+		local cvend = ev.kind == "channel_end" and ev.zone ~= "zone2"
+		if cvend then
 			saw_cvend = true
 		end
 		if silent and saw_cvend and queue:size() == 0 then
 			end_probe()
+		end
+		if state:get("unit.power") == "standby" then
+			-- A receiver in standby never ends a read (no CVEND): the read is over, nothing re-reads (#66 review B1)
+			read_open = false
+			silence_hit = false
+		end
+		if silence_hit then
+			-- The first line after a silence that swallowed read answers: read again, once per silence
+			-- (the silence is over, so the heartbeat count is zero and this cannot loop).
+			silence_hit = false
+			deps.log.debug("receiver back after a silence in the read: reading again")
+			reread()
+		elseif cvend and not queue:has("probe:" .. M.PROBE[#M.PROBE]) then
+			read_open = false
 		end
 	end
 
@@ -172,6 +194,8 @@ function M.new(deps, net, hooks, opts)
 		if st ~= "connected" then
 			queue:clear()
 			clear_pending()
+			read_open = false
+			silence_hit = false
 			silent = false
 			if probe_timer then
 				probe_timer:cancel()
@@ -188,6 +212,8 @@ function M.new(deps, net, hooks, opts)
 		silent = true
 		saw_cvend = false
 		reread_after_timeout = false
+		read_open = true
+		silence_hit = false
 		-- The 5 s guard starts when the last query goes out (see the send path), so a
 		-- slow Command Spacing never ends the silent read early.
 		for _, q in ipairs(M.PROBE) do
@@ -199,8 +225,17 @@ function M.new(deps, net, hooks, opts)
 		on_state = on_state,
 		on_line = on_line,
 		on_connected = on_connected,
-		heartbeat = function(cmd)
-			queue:push(cmd, { key = "heartbeat", kind = "query" })
+		heartbeat = function(cmd, written)
+			queue:push(cmd, {
+				key = "heartbeat",
+				kind = "query",
+				on_sent = function()
+					written() -- FU2: unanswered counts heartbeats written, not pushed
+					if read_open and state:get("unit.power") ~= "standby" then
+						silence_hit = true -- FU3
+					end
+				end,
+			})
 		end,
 	})
 	queue = queue_mod.new(deps, {
@@ -218,6 +253,8 @@ function M.new(deps, net, hooks, opts)
 					if not reread_after_timeout and state:get("unit.power") == "on" then
 						reread_after_timeout = true
 						reread()
+					else
+						read_open = false
 					end
 				end)
 			end
@@ -283,6 +320,7 @@ function M.new(deps, net, hooks, opts)
 	end
 
 	function self.start()
+		stopped = false
 		link:start()
 	end
 
@@ -300,7 +338,17 @@ function M.new(deps, net, hooks, opts)
 		return true
 	end
 
+	-- True from the first moment of stop() (before the read ends and its hooks run) until start().
+	function self.queued(_, key)
+		return queue:has(key)
+	end
+
+	function self.is_stopped()
+		return stopped
+	end
+
 	function self.stop()
+		stopped = true
 		end_probe()
 		clear_pending()
 		queue:clear()

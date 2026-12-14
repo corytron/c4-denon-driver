@@ -871,7 +871,7 @@ local function on_lost(W)
 	for _, w in ipairs(W.sw) do
 		if w.qual and not w.lost_seen and W.now > w.s and W.now <= w.s + w.len then
 			w.lost_seen = true
-			if W.now - W.last_rx_t < 60000 then
+			if W.now - W.last_rx_t < 24000 then -- PF2: lost at the 6th unanswered 5 s heartbeat, never sooner than ~25 s
 				w.early = true
 			end
 		end
@@ -996,6 +996,9 @@ local function start_session(W)
 		drop = function(_, key)
 			return rec.obj:drop(key)
 		end,
+		queued = function(_, key)
+			return rec.obj:queued(key)
+		end,
 		state = function()
 			return rec.obj:state()
 		end,
@@ -1055,8 +1058,8 @@ local function room(W, cmd, params)
 		W.stop_mark[z] = m
 	elseif cmd == "SET_INPUT" then
 		W.room_t[z].input = W.now
-	elseif cmd == "SET_VOLUME_LEVEL" then
-		W.room_t[z].volume = W.now
+	elseif cmd == "SET_VOLUME_LEVEL" or cmd == "PULSE_VOL_UP" or cmd == "PULSE_VOL_DOWN" then
+		W.room_t[z].volume = W.now -- a tap asks for a level too (FU5: a re-sent tap level is measured from it)
 	elseif cmd == "MUTE_ON" or cmd == "MUTE_OFF" then
 		W.room_t[z].mute = W.now
 	end

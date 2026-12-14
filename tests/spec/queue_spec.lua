@@ -651,3 +651,95 @@ describe("dn.queue background reads (#12)", function()
 		assert.are.same({ "SI?\r", "MV40\r", "MV?\r", "MU?\r" }, sent)
 	end)
 end)
+
+-- FU1 (#11): the wall clock stepping backwards (NTP at boot) must not stretch a wait.
+describe("dn.queue after a clock step back (FU1)", function()
+	local clock, sent, q
+
+	-- The wall clock jumps back by `ms`; the timers already armed are durations and keep their time left.
+	local function step_back(ms)
+		clock.t = clock.t - ms
+		for _, h in ipairs(clock.timers) do
+			h.at = h.at - ms
+		end
+	end
+
+	before_each(function()
+		clock = make_clock()
+		sent = {}
+		local noop = function() end
+		q = queue.new({ now = clock.now, after = clock.after, log = { info = noop, debug = noop } }, {
+			spacing_ms = 100,
+			power_pause_ms = 1000,
+			input_pause_ms = 500,
+			send = function(line)
+				sent[#sent + 1] = line
+			end,
+		})
+	end)
+
+	it("sends the next command within the spacing owed, whatever the step", function()
+		q:push("A", { key = "a", kind = "set" })
+		clock.advance(100)
+		assert.are.same({ "A\r" }, sent)
+		q:push("B", { key = "b", kind = "set" })
+		step_back(60000)
+		clock.advance(99)
+		assert.are.equal(1, #sent)
+		clock.advance(1)
+		assert.are.same({ "A\r", "B\r" }, sent)
+	end)
+
+	it("keeps the power pause but no more, after a step back", function()
+		q:push("ZMON", { key = "z", kind = "power" })
+		clock.advance(100)
+		q:push("MV40", { key = "v", kind = "volume" })
+		step_back(600000)
+		clock.advance(999)
+		assert.are.equal(1, #sent)
+		clock.advance(1)
+		assert.are.same({ "ZMON\r", "MV40\r" }, sent)
+	end)
+
+	it("keeps a pause_ms of its own but no more, after a step back", function()
+		q:push("TMAN", { key = "t", kind = "input", pause_ms = 2000 })
+		clock.advance(100)
+		q:push("TFAN", { key = "f", kind = "set" })
+		step_back(30000)
+		clock.advance(1999)
+		assert.are.equal(1, #sent)
+		clock.advance(1)
+		assert.are.equal(2, #sent)
+	end)
+
+	it("keeps an explicit pause but no more, after a step back", function()
+		q:pause(2000)
+		q:push("A", { key = "a", kind = "set" })
+		step_back(45000)
+		clock.advance(1999)
+		assert.are.equal(0, #sent)
+		clock.advance(1)
+		assert.are.same({ "A\r" }, sent)
+	end)
+
+	it("still waits the full gap when the clock does not step", function()
+		q:push("A", { key = "a", kind = "set" })
+		clock.advance(100)
+		q:push("B", { key = "b", kind = "set" })
+		clock.advance(99)
+		assert.are.equal(1, #sent)
+		clock.advance(1)
+		assert.are.equal(2, #sent)
+	end)
+
+	it("calls meta.on_sent once the command is written, not when it is pushed", function()
+		local calls = 0
+		q:push("PW?", { key = "hb", kind = "query", on_sent = function()
+			calls = calls + 1
+		end })
+		assert.are.equal(0, calls)
+		clock.advance(100)
+		assert.are.same({ "PW?\r" }, sent)
+		assert.are.equal(1, calls)
+	end)
+end)

@@ -16,6 +16,16 @@ dealers, with the issue number.
   - the tuner pauses after a band change, the Tuner proxy shows on and off, channel and skip keys tune, and the AM minimum is 520 kHz;
   - Debug Mode turns itself off after 90 minutes;
   - the power-management and FM/AM declarations of Denon's driver are added.
+- Follow-ups to the Denon parity work (#61, #11, #14, #17, #23, #31, #35, #39):
+  - the heartbeat waits its turn behind other commands, and a long Power On Pause no longer drops the connection;
+  - after a short silence that swallowed answers, the receiver is read once more;
+  - if a zone that was turned on switches itself off and the driver turns it back on, the last volume the user asked for is sent again;
+  - held menu and transport keys never build a backlog;
+  - the receiver proxy and the tuner treat a receiver in standby as off;
+  - the setup page is retried once after a brief error, and the On-Screen Display status keeps the last good reading;
+  - Picture Mode, Audio Input Mode, the tuner frequency and the Programming variables no longer flicker on unrelated lines; bass and treble go out in whole dB;
+  - the Tuner, HEOS Music and Bluetooth links bind themselves when the driver is added;
+  - after power-on the receiver is no longer asked the same questions twice.
 - Project start: design and research (#1).
 - The driver talks to the receiver: one telnet connection on port 23 with spaced, coalesced commands, a heartbeat, reconnect with backoff, a silent read of the receiver at every connect, and the properties Connection, Last Refused, Command Spacing (ms) and Input Change Pause (ms) (#9).
 - Found by the new session simulation and fixed: Control4 commands no longer wait behind the connect-time read, the receiver is read again after it powers on, the heartbeat keeps the command spacing, a driver restart no longer drops its fresh connection, and a Zone 2 answer no longer ends the connect read early (#12).

@@ -307,6 +307,13 @@ function M.install(opts)
 				self.on_headers = fn
 				return self
 			end
+			-- API 35_url/_7-OnBodyChunk.md: func(transfer, response, chunk); true aborts; the body is then not in the
+			-- response table. The fake hands the body over in pieces of fake.chunk_size bytes (default 1024) and counts
+			-- the bytes delivered in fake.chunk_bytes.
+			function t:OnBodyChunk(fn)
+				self.on_body_chunk = fn
+				return self
+			end
 			function t:OnDone(fn)
 				self.on_done = fn
 				return self
@@ -320,6 +327,18 @@ function M.install(opts)
 					end
 					if self.on_headers and self.on_headers(self, { code = code, headers = {} }) then
 						return self.on_done(self, {}, -1, "aborted")
+					end
+					if self.on_body_chunk then
+						local size = fake.chunk_size or 1024
+						local response = { code = code, headers = {} }
+						for at = 1, #(body or ""), size do
+							local chunk = body:sub(at, at + size - 1)
+							fake.chunk_bytes = (fake.chunk_bytes or 0) + #chunk
+							if self.on_body_chunk(self, response, chunk) then
+								return self.on_done(self, {}, -1, "aborted")
+							end
+						end
+						return self.on_done(self, { response }, 0, nil)
 					end
 					self.on_done(self, { { code = code, body = body, headers = {} } }, 0, nil)
 				end)

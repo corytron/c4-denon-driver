@@ -195,7 +195,7 @@ The harness reads scenarios from stdin, separated by `trial` lines, and writes o
 | A1 | `spacing` | within one session: two `net.send` calls closer than the session's spacing at the first, or one less than 1 000 ms after a send of `ZMON`/`PWON`/`Z2ON` while the queue is in charge (the heartbeat path counts too) |
 | A2 | `slider_lost` | 3 000 ms after the last set of a slider burst, with the unit on and not booting from the burst's start, the link `connected` through the burst, no fault window or drop and no later action in those 3 s: the receiver's `vol` ≠ the last value asked for |
 | A3 | `queue_growth` | the queue's size exceeds 64 at any moment (read through `queue:size()`; the engine reads its own) |
-| A4 | `silence_missed` / `silence_early` | a silent window longer than 100 000 ms that starts while connected, with no restart inside it: the link has not left `connected` 100 000 ms after its start / the link went `lost` less than 60 000 ms after the last line the receiver sent |
+| A4 | `silence_missed` / `silence_early` | a silent window longer than 100 000 ms that starts while connected, with no restart inside it: the link has not left `connected` 100 000 ms after its start / the link went `lost` less than 24 000 ms after the last line the receiver sent (60 000 ms before PF2 made the heartbeat 5 s, lost at the 6th unanswered) |
 | A5 | `backoff` | two `net.connect` calls closer than 5 000 ms within one session; while the link is `refused`, closer than 60 000 ms |
 | A6 | `probe_noise` | an `on_change` while `session:silent()` is true (the hook is not called then; the engine judges its own flag the same way) |
 | A7 | `state_stale` | at the trial end, with the link `connected` for the last 30 000 ms, no fault window open and no drop in the last 30 000 ms and the unit on and not booting: any of `main.power`, `main.volume`, `main.mute`, `main.input`, `main.surround`, `settings.BAS` in `dn.state` ≠ the receiver's |
@@ -319,6 +319,19 @@ R6, as decided: a level set before `MVMAX` is known maps against the property ca
 **#18 (2026-12-09): the stock driver's volume scale.** `level_to_half`/`half_to_level` changed in the driver and the engine together (level N is `MV` N, capped; the report is the whole-dB number, 98 as 100). Parity: `--parity 20000` identical, `--device-parity 262144` identical. 10⁶ trials: slider_lost 2 027 → 379 (R6 is gone: a level no longer scales with a cap that is not yet known; the rest sit in #14 silent windows, 5 of 5 sampled), state_stale 998, proxy_stale 1 203, standby_other_on 11 (all #14), enforce_rate 7 (by design). The new scale exposed one over_cap: the echo of a first write cleared the target while an identical repeat still waited, so `refresh()` did not see it. `refresh()` now re-clamps the last volume queued (`asked`, engine and driver alike, avproxy spec "R5 (#18)"); over_cap back to 0.
 
 **Also seen, no counter:** a release from the hold timer (R7) read as a ramp step (context *timer*) by B6 and B13; round 5 gave it the context *hold* (C23).
+
+**Follow-ups (2026-12-14, #61 and the issues FU1-FU12 of `docs/followups-design.md` close).** The parity-fix timing of PR #60 left two judges stale and one driver redundancy: A4's 60 s became 24 s (PF2), and A3 (`queue_growth`, 12 588 / 10⁶) was the after-ON read (PF9) queueing ZM?, SI?, MV?, MU?, Z2? and Z2MU? while the power-on re-read already held them: `_read_after_on` now skips a query whose `probe:` key is queued (`session:queued`). FU5 (the D13 retry re-sends the last level) first raised B7 `late_command` to 539: it now re-sends only a level the user asked for (not a ramp step or an enforced cap, `asked_ramp`), never later than HOLD_MS after that ask, and not when the receiver already reports it, and the retry drops a level still queued for the off zone (review M1); a held level released after the retry keeps the time of the first held ask. The PR #66 review found a re-read loop in standby (a standby receiver never sends CVEND): standby now closes the read and a heartbeat sets `silence_hit` only outside standby; the simulation's output fell from 706 664 to 615 282 lines on 2 000 trials. The harness counts PULSE_VOL_* as the room's volume ask, as SET_VOLUME_LEVEL. Parity `--parity 2000 --seed 7` identical. 10⁶ trials:
+
+| Counter | Trials / 10⁶ | Class |
+|---|---|---|
+| A2 slider_lost | 1 026 | R6 by design and #14 silent windows (§8 round 5) |
+| A3 queue_growth | 0 | |
+| A7 state_stale | 141 | #14: silences shorter than 5 s just after connect (FU3 re-reads after one unanswered heartbeat only) |
+| B4 enforce_rate | 4 | by design |
+| B5 proxy_stale | 111 | #14 |
+| B7 late_command | 0 | |
+| B8 standby_other_on | 7 | #14 |
+| all others | 0 | |
 
 ## 9. Stage 2: the proxy layer (#15)
 

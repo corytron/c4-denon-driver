@@ -761,6 +761,11 @@ add_variable("TUNER_FREQUENCY", "Tuner Frequency", "STRING", { "tuner.freq", "tu
 	if type(f) ~= "number" then
 		return nil
 	end
+	-- FU10 (#23): between a band line and its frequency line the pair does not match (FM is 8750-10790 in 10 kHz
+	-- units, AM 520-1710 kHz): show nothing new until it does.
+	if (f >= 5000) ~= (band == "FM") then
+		return nil
+	end
 	if band == "FM" then
 		return string.format("FM %.2f", f / 100)
 	elseif band == "AM" then

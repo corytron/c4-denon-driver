@@ -562,7 +562,8 @@ describe("dn.avproxy", function()
 			advance(600)
 			cmd("STOP_VOL_UP", { OUTPUT = 4000 })
 			advance(3000)
-			assert.are.same({ "MV43", "MV45", "MV47" }, writes()) -- x3 at 40, then x2 up to MV 70
+			-- x3 at 40, then x2 up to MV 70; MV47 was pushed at 500 ms and still waited at STOP (FU8)
+			assert.are.same({ "MV43", "MV45" }, writes())
 		end)
 
 		it("stops a Zone 2 ramp at DISCONNECT_OUTPUT of that zone only", function()
@@ -604,7 +605,7 @@ describe("dn.avproxy", function()
 			cmd("START_VOL_UP", { OUTPUT = 4000 })
 			advance(300)
 			cmd("START_VOL_DOWN", { OUTPUT = 4000 })
-			advance(400)
+			advance(900) -- the first down tick waits for the up level still queued (FU8)
 			cmd("STOP_VOL_DOWN", { OUTPUT = 4000 })
 			advance(2000)
 			local w = writes()
@@ -1103,6 +1104,9 @@ describe("dn.avproxy", function()
 				send = function(_, c, meta)
 					push(c, meta)
 				end,
+				queued = function()
+					return false
+				end,
 				drop = function(_, key)
 					for i, w in ipairs(waiting) do
 						if w.key == key then
@@ -1441,12 +1445,12 @@ describe("dn.avproxy", function()
 			assert.are.same({ "MNCUP" }, writes())
 		end)
 
-		it("keeps each press: five cursor presses are five commands", function()
+		it("keeps each press: five cursor presses a second apart are five commands", function()
 			connect()
 			for _ = 1, 5 do
 				cmd("DOWN", {})
+				advance(1000)
 			end
-			advance(5000)
 			assert.are.equal(5, count(writes(), "MNCDN"))
 		end)
 
@@ -1554,6 +1558,341 @@ describe("dn.avproxy", function()
 			advance(500)
 			rcv:drop()
 			assert.are.equal("offline", key(5003, "PLAY"))
+		end)
+	end)
+
+	-- -----------------------------------------------------------------
+	-- the follow-ups (docs/followups-design.md FU4-FU8)
+
+	describe("GET_IS_MUTED (FU4, #39.2)", function()
+		it("answers with the output's mute notification, from the receiver's report", function()
+			connect()
+			rcv:front_panel("MUON")
+			advance(500)
+			reset()
+			assert.are.equal("sent", cmd("GET_IS_MUTED", { OUTPUT = 4000 }))
+			assert.are.same({ { MUTE = "True", OUTPUT = 4000 } }, named("MUTE_CHANGED"))
+			assert.are.equal(5001, notes[1].binding)
+			advance(2000)
+			assert.are.same({}, writes())
+		end)
+
+		it("answers for the Zone 2 output with Zone 2's mute", function()
+			connect()
+			rcv:front_panel("MUON")
+			advance(500)
+			reset()
+			cmd("GET_IS_MUTED", { OUTPUT = 4001 })
+			assert.are.same({ { MUTE = "False", OUTPUT = 4001 } }, named("MUTE_CHANGED"))
+		end)
+
+		it("means the main zone when no output is named", function()
+			connect()
+			cmd("GET_IS_MUTED", {})
+			assert.are.same({ { MUTE = "False", OUTPUT = 4000 } }, named("MUTE_CHANGED"))
+		end)
+
+		it("sends nothing while the mute is unknown", function()
+			connect({ zone2_available = false })
+			assert.is_nil(session:state():get("zone2.mute"))
+			assert.are.equal("unknown", cmd("GET_IS_MUTED", { OUTPUT = 4001 }))
+			assert.are.same({}, notes)
+		end)
+
+		it("sends nothing while the receiver is not connected", function()
+			connect()
+			rcv:drop()
+			assert.are.equal("offline", cmd("GET_IS_MUTED", { OUTPUT = 4000 }))
+			assert.are.same({}, notes)
+		end)
+	end)
+
+	describe("the level again after the D13 retry (FU5, #17)", function()
+		it("sends the last level asked once the retried zone is on, when the receiver lost it", function()
+			connect()
+			cmd("CONNECT_OUTPUT", { OUTPUT = 4001 })
+			advance(2000)
+			cmd("SET_VOLUME_LEVEL", { LEVEL = 33, OUTPUT = 4001 })
+			rcv:go_silent(true) -- the level is written but the receiver drops it
+			advance(3000) -- past the power pause
+			rcv:resume()
+			assert.are.same({ "Z2ON", "Z233" }, writes())
+			assert.are_not.equal(33, rcv.state.zone2.volume)
+			rcv:front_panel("Z2OFF") -- the zone drops by itself
+			advance(9000)
+			assert.are.same({ "Z2ON", "Z233", "Z2ON", "Z233" }, writes())
+			assert.are.equal(33, rcv.state.zone2.volume)
+		end)
+
+		it("never writes a queued level to the zone that dropped, nor twice (#66 review)", function()
+			connect()
+			cmd("CONNECT_OUTPUT", { OUTPUT = 4001 })
+			advance(600) -- the zone reports on; the power pause still runs
+			cmd("SET_VOLUME_LEVEL", { LEVEL = 33, OUTPUT = 4001 })
+			advance(300)
+			rcv:front_panel("Z2OFF") -- dropped within the pause, the level still queued
+			advance(12000)
+			assert.are.same({ "Z2ON", "Z2ON", "Z233" }, writes()) -- the level only after the retried ON
+			assert.are.equal(33, rcv.state.zone2.volume)
+		end)
+
+		it("does not send the level again when the receiver already reports it", function()
+			connect()
+			cmd("CONNECT_OUTPUT", { OUTPUT = 4001 })
+			advance(2000)
+			cmd("SET_VOLUME_LEVEL", { LEVEL = 33, OUTPUT = 4001 })
+			advance(3000)
+			assert.are.equal(33, rcv.state.zone2.volume) -- taken and reported
+			rcv:front_panel("Z2OFF")
+			advance(9000)
+			assert.are.same({ "Z2ON", "Z233", "Z2ON" }, writes())
+		end)
+
+		it("never sends a ramp step again: only a level the user asked for", function()
+			connect()
+			cmd("CONNECT_OUTPUT", { OUTPUT = 4001 })
+			advance(5000)
+			cmd("START_VOL_UP", { OUTPUT = 4001 })
+			rcv:go_silent(true) -- the ramp's first step is lost
+			advance(300)
+			rcv:resume()
+			cmd("STOP_VOL_UP", { OUTPUT = 4001 })
+			rcv:front_panel("Z2OFF")
+			advance(9000)
+			local steps = 0
+			for _, w in ipairs(writes()) do
+				if w:match("^Z2%d") then
+					steps = steps + 1
+				end
+			end
+			assert.are.equal(1, steps)
+		end)
+
+		it("holds the level until the zone reports on, and drops it when it never does", function()
+			connect()
+			cmd("CONNECT_OUTPUT", { OUTPUT = 4001 })
+			advance(2000)
+			cmd("SET_VOLUME_LEVEL", { LEVEL = 33, OUTPUT = 4001 })
+			advance(3000)
+			rcv:emit("Z2OFF")
+			rcv:go_silent(true) -- the retry's ON goes out, its echo is lost: the zone is never reported on
+			advance(10000)
+			rcv:resume()
+			advance(9000)
+			assert.are.same({ "Z2ON", "Z233", "Z2ON" }, writes()) -- the level was held, not sent
+			assert.is_true(logged("info", "dropped held"))
+		end)
+
+		it("sends the main zone's half-dB level as it was asked", function()
+			connect({}, { step_main = 0.5 })
+			rcv:front_panel("ZMOFF")
+			advance(500)
+			reset()
+			cmd("CONNECT_OUTPUT", { OUTPUT = 4000 })
+			advance(2000)
+			cmd("PULSE_VOL_UP", { OUTPUT = 4000 })
+			rcv:go_silent(true) -- the receiver drops the level
+			advance(5000)
+			rcv:resume()
+			local first = writes()
+			assert.are.same({ "ZMON", "MV405" }, first)
+			rcv:front_panel("ZMOFF")
+			advance(9000)
+			assert.are.same({ "ZMON", "MV405", "ZMON", "MV405" }, writes())
+		end)
+
+		it("does not send a level asked before our ON", function()
+			connect()
+			zone2_on()
+			cmd("SET_VOLUME_LEVEL", { LEVEL = 20, OUTPUT = 4001 })
+			advance(1000)
+			cmd("DISCONNECT_OUTPUT", { OUTPUT = 4001 })
+			advance(2000)
+			cmd("CONNECT_OUTPUT", { OUTPUT = 4001 })
+			advance(2000)
+			rcv:front_panel("Z2OFF")
+			advance(9000)
+			reset()
+			advance(100)
+			local sent = 0
+			for _, l in ipairs(rcv:log()) do
+				if l.dir == "rx" and l.line == "Z220" then
+					sent = sent + 1
+				end
+			end
+			assert.are.equal(1, sent) -- only the original ask
+		end)
+
+		it("sends a newer level asked while the retried zone boots, not the old one", function()
+			connect()
+			cmd("CONNECT_OUTPUT", { OUTPUT = 4001 })
+			advance(2000)
+			cmd("SET_VOLUME_LEVEL", { LEVEL = 33, OUTPUT = 4001 })
+			advance(3000)
+			rcv:go_silent(true)
+			rcv:front_panel("Z2OFF")
+			advance(100)
+			cmd("SET_VOLUME_LEVEL", { LEVEL = 40, OUTPUT = 4001 })
+			rcv:resume()
+			advance(9000)
+			local w = writes()
+			assert.are.equal("Z240", w[#w])
+			assert.are.equal(0, count(w, "Z233") - 1)
+		end)
+	end)
+
+	describe("held keys are coalesced (FU6, #61 m1)", function()
+		it("sends one cursor key for a burst inside the spacing, and nothing after the queue drains", function()
+			connect()
+			for _ = 1, 20 do
+				cmd("DOWN", {})
+			end
+			advance(10000)
+			assert.are.same({ "MNCDN" }, writes())
+		end)
+
+		it("keeps different keys apart", function()
+			connect()
+			cmd("UP", {})
+			cmd("DOWN", {})
+			cmd("UP", {})
+			advance(3000)
+			assert.are.same({ "MNCUP", "MNCDN" }, writes())
+		end)
+
+		it("holds a key that rolls on every 50 ms to about one command per spacing", function()
+			connect()
+			for _ = 1, 40 do
+				cmd("RIGHT", {})
+				advance(50)
+			end
+			advance(5000)
+			local n = count(writes(), "MNCRT")
+			assert.is_true(n >= 7 and n <= 9, "sent " .. n)
+		end)
+
+		it("coalesces the transport keys the same way", function()
+			connect()
+			rcv:front_panel("SINET")
+			advance(500)
+			reset()
+			for _ = 1, 6 do
+				proxy:command(5003, "SKIP_FWD", {})
+			end
+			advance(5000)
+			assert.are.same({ "NS9D" }, writes())
+		end)
+	end)
+
+	describe("power words use the unit first (FU7, #61 m2)", function()
+		it("says OFF at the end of the connect read for a unit in standby, whatever main.power says", function()
+			connect()
+			assert.are.equal("on", session:state():get("main.power"))
+			rcv:emit("PWSTANDBY")
+			advance(500)
+			assert.are.equal("on", session:state():get("main.power")) -- stale
+			reset()
+			proxy:on_probe_done()
+			assert.are.same({ {} }, named("OFF"))
+			assert.are.same({}, named("ON"))
+		end)
+
+		it("does not send ON for a PWON that leaves the main zone reported off", function()
+			connect()
+			rcv:front_panel("ZMOFF")
+			advance(500)
+			rcv:emit("PWSTANDBY")
+			advance(500)
+			reset()
+			rcv:emit("PWON") -- the wake; the main zone stays reported off
+			assert.are.same({}, named("ON"))
+			rcv:front_panel("ZMON") -- the main zone coming on is what says ON
+			advance(500)
+			assert.are.same({ {} }, named("ON"))
+		end)
+
+		it("still says ON for a PWON when the main zone is reported on", function()
+			connect()
+			rcv:emit("PWSTANDBY")
+			advance(500)
+			reset()
+			rcv:emit("PWON")
+			advance(500)
+			assert.are.same({ {} }, named("ON"))
+		end)
+	end)
+
+	describe("a ramp tick and the queue (FU8, #61 m3)", function()
+		-- Command Spacing 1000 ms is longer than the 250 ms ramp rate
+		local function slow()
+			connect({ volume = 50 }, { step_main = 1 })
+			session:set_timing({ spacing_ms = 1000 })
+		end
+
+		it("never pushes a new level while the last one is still queued", function()
+			slow()
+			cmd("START_VOL_UP", { OUTPUT = 4000 })
+			advance(900)
+			assert.are.same({}, writes())
+			assert.are.equal(52, proxy.tgt[0].half / 2) -- not MV58: the target did not run ahead of the wire
+			advance(200)
+			assert.are.same({ "MV52" }, writes())
+		end)
+
+		it("goes on with the next level once the last one is written", function()
+			slow()
+			cmd("START_VOL_UP", { OUTPUT = 4000 })
+			advance(3100) -- a heartbeat may take one slot, so allow for it
+			cmd("STOP_VOL_UP", { OUTPUT = 4000 })
+			advance(5000)
+			local levels = {}
+			for _, l in ipairs(writes()) do
+				if l:match("^MV") then
+					levels[#levels + 1] = tonumber(l:sub(3))
+				end
+			end
+			assert.is_true(#levels >= 2)
+			for i, v in ipairs(levels) do
+				assert.are.equal(50 + 2 * i, v) -- every step goes out, none is skipped
+			end
+		end)
+
+		it("drops the level still queued at STOP", function()
+			slow()
+			cmd("START_VOL_UP", { OUTPUT = 4000 })
+			advance(1100) -- MV52 written, MV54 queued at 1000
+			cmd("STOP_VOL_UP", { OUTPUT = 4000 })
+			advance(5000)
+			assert.are.same({ "MV52" }, writes())
+			assert.is_nil(proxy.tgt[0])
+			assert.is_nil(proxy.asked[0])
+		end)
+
+		it("leaves a level queued by a tap alone when no ramp runs", function()
+			slow()
+			cmd("PULSE_VOL_UP", { OUTPUT = 4000 })
+			cmd("STOP_VOL_UP", { OUTPUT = 4000 })
+			advance(3000)
+			assert.are.same({ "MV51" }, writes())
+		end)
+
+		it("keeps the default ramp (spacing = ramp rate) one level per tick", function()
+			connect({ volume = 76 }, { max_db = 0 })
+			cmd("START_VOL_UP", { OUTPUT = 4000 })
+			advance(1100)
+			assert.are.same({ "MV77", "MV78", "MV79", "MV80" }, writes())
+			cmd("STOP_VOL_UP", { OUTPUT = 4000 })
+		end)
+
+		it("drops a Zone 2 level at STOP the same way", function()
+			slow()
+			zone2_on()
+			cmd("START_VOL_UP", { OUTPUT = 4001 })
+			advance(1100)
+			local first = writes()
+			cmd("STOP_VOL_UP", { OUTPUT = 4001 })
+			advance(5000)
+			assert.are.same(first, writes())
 		end)
 	end)
 end)

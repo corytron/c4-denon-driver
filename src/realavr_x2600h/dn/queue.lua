@@ -45,6 +45,7 @@ function M.new(deps, opts)
 		last_kind = nil, -- "power", "input" or "spacing": which gap that command owes
 		last_pause = nil, -- meta.pause_ms of that command: a gap of its own (PF5, the tuner's band select)
 		pause_until = nil,
+		pause_from = nil, -- when that pause was asked, so a clock step back can not stretch it
 	}, Queue)
 	return self
 end
@@ -70,7 +71,32 @@ function Queue:_gap(kind)
 	return gap
 end
 
+-- A timer fired before the wall clock reached its due time: the clock stepped back while it ran. Carry the
+-- anchors back by that step, so the time that really passed stays counted.
+function Queue:_resync(due)
+	local back = due - self.deps.now()
+	if back > 0 then
+		if self.last_at then
+			self.last_at = self.last_at - back
+		end
+		if self.pause_until then
+			self.pause_until = self.pause_until - back
+			self.pause_from = self.pause_from - back
+		end
+	end
+end
+
+-- The wall clock may step backwards (NTP at boot, #11). A wait is anchored at the moment it began, and
+-- the anchor follows the clock back, so no wait ever exceeds the gap its command owes (FU1).
 function Queue:_ready_at()
+	local now = self.deps.now()
+	if self.last_at and now < self.last_at then
+		self.last_at = now
+	end
+	if self.pause_until and self.pause_from and now < self.pause_from then
+		self.pause_until = self.pause_until - (self.pause_from - now)
+		self.pause_from = now
+	end
 	local at = self.pause_until
 	if self.last_at then
 		local owed = self.last_at + self:_gap(self.last_kind)
@@ -96,8 +122,10 @@ function Queue:_pump()
 	local now = self.deps.now()
 	local ready_at = self:_ready_at()
 	if ready_at and ready_at > now then
+		local due = now + (ready_at - now)
 		self.timer = self.deps.after(ready_at - now, function()
 			self.timer = nil
+			self:_resync(due)
 			self:_pump()
 		end)
 		return
@@ -114,6 +142,9 @@ function Queue:_pump()
 	self.last_kind = owes
 	self.last_pause = entry.meta.pause_ms
 	self.send_fn(entry.cmd .. "\r")
+	if entry.meta.on_sent then
+		entry.meta.on_sent() -- FU2: the caller counts a command only once it is written
+	end
 	self:_pump()
 end
 
@@ -167,6 +198,16 @@ function Queue:drop(key)
 	return false
 end
 
+-- Is an entry with this meta.key waiting?
+function Queue:has(key)
+	for _, entry in ipairs(self.entries) do
+		if entry.meta.key == key then
+			return true
+		end
+	end
+	return false
+end
+
 -- Drop every waiting entry (link loss). The spacing already owed stays.
 function Queue:clear()
 	self.entries = {}
@@ -175,9 +216,11 @@ end
 
 -- Hold the next send for at least ms from now.
 function Queue:pause(ms)
-	local until_ms = self.deps.now() + ms
+	local now = self.deps.now()
+	local until_ms = now + ms
 	if not self.pause_until or until_ms > self.pause_until then
 		self.pause_until = until_ms
+		self.pause_from = now
 	end
 end
 

@@ -942,4 +942,122 @@ describe("dn.session timing (PF1-PF4)", function()
 		advance(1)
 		assert.are.equal(2, connects)
 	end)
+
+	-- FU2 (#11.3, #61 m4): the heartbeat goes through the queue and counts once written.
+	it("holds the heartbeat behind the power pause and does not drop the link meanwhile (FU2)", function()
+		new_session({ power_pause_ms = 60000 })
+		advance(1000)
+		for _ = 1, 20 do -- the receiver answers all through the connect read
+			advance(1000)
+			sess:data("MV45\r")
+		end
+		sess:data("CVEND\r")
+		advance(1000)
+		sess:send("Z2ON", { kind = "power" })
+		advance(300)
+		local zon = times_of("Z2ON")[1]
+		assert.is_truthy(zon)
+		local polls = #times_of("PW?")
+		advance(50000) -- ten silent ticks inside the power pause
+		assert.are.equal("connected", sess.link_state())
+		assert.are.equal(0, disconnects)
+		assert.are.equal(polls, #times_of("PW?"), "no heartbeat inside the pause")
+		advance(11000)
+		local t = times_of("PW?")
+		assert.is_true(#t > polls)
+		assert.is_true(t[#t] - zon >= 60000, "the heartbeat waited the whole pause")
+	end)
+
+	-- FU3 (#14): a silence that swallowed answers of the connect read.
+	describe("a silence in the connect read (FU3, #14)", function()
+		local function writes_of(line)
+			return #times_of(line)
+		end
+
+		-- the receiver answers something every 2 s for `ms`
+		local function chatter(ms)
+			for _ = 1, ms / 2000 do
+				advance(2000)
+				sess:data("MV45\r")
+			end
+		end
+
+		it("reads again once when a line arrives after an unanswered heartbeat", function()
+			new_session()
+			advance(9000) -- the receiver is silent: the first heartbeat went out, the read is half through
+			assert.are.equal(1, writes_of("PSBAS ?"))
+			sess:data("MV45\r") -- it is back
+			chatter(14000)
+			advance(2000)
+			assert.are.equal(2, writes_of("PSBAS ?"))
+			chatter(10000)
+			assert.are.equal(2, writes_of("PSBAS ?"), "one re-read per silence, never a loop")
+		end)
+
+		it("never reads again while the receiver is in standby, which ends no read (#66 review)", function()
+			new_session()
+			sess:data("PWSTANDBY\r")
+			chatter(16000)
+			sess:refresh() -- Refresh State: the whole read, which a standby receiver never closes
+			for _ = 1, 40 do
+				advance(7000) -- a heartbeat goes out unanswered, then the receiver says it is in standby
+				sess:data("PWSTANDBY\r")
+			end
+			assert.is_true(writes_of("PSBAS ?") <= 2, "no re-read per silence in standby")
+		end)
+
+		it("never loops after a power-on read that standby cuts short (#66 review)", function()
+			new_session()
+			chatter(16000)
+			sess:data("CVEND\r")
+			advance(2000)
+			sess:data("PWON\r") -- read again on power-on
+			advance(3000)
+			sess:data("PWSTANDBY\r") -- off again before that read ends: no CVEND will come
+			for _ = 1, 40 do
+				advance(7000)
+				sess:data("PWSTANDBY\r")
+			end
+			assert.is_true(writes_of("PSBAS ?") <= 3, "no re-read per silence in standby")
+		end)
+
+		it("does not read again when the receiver answers all along", function()
+			new_session()
+			chatter(20000)
+			advance(2000)
+			assert.are.equal(1, writes_of("PSBAS ?"))
+		end)
+
+		it("does not read again after a silence that follows a finished read", function()
+			new_session()
+			chatter(16000) -- every query is written
+			sess:data("CVEND\r")
+			advance(6000) -- the heartbeat goes out and is not answered
+			assert.is_true(#times_of("PW?") >= 2)
+			sess:data("MV45\r")
+			chatter(20000)
+			assert.are.equal(1, writes_of("PSBAS ?"))
+		end)
+	end)
+
+	-- FU10 (#23): a hook that runs during stop() can tell the session is stopping.
+	it("says it is stopped from the first moment of stop(), and not after start() (FU10)", function()
+		local seen
+		local noop = function() end
+		now, timers, writes_at = 0, {}, {}
+		local net = { connect = noop, disconnect = noop, send = noop }
+		local s
+		s = session_mod.new({ now = function() return now end, after = after, log = { debug = noop, info = noop } },
+			net, { on_probe_done = function() seen = s:is_stopped() end }, nil)
+		assert.is_false(s:is_stopped())
+		s:start()
+		s:status("ONLINE")
+		advance(1000)
+		assert.is_true(s.silent())
+		s:stop()
+		assert.is_true(seen, "on_probe_done, run by stop(), saw a stopped session")
+		assert.is_true(s:is_stopped())
+		s:start()
+		assert.is_false(s:is_stopped())
+	end)
 end)

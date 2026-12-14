@@ -111,6 +111,9 @@ function M.new(deps, session, notify, props)
 		last = {}, -- z -> the source the driver last selected
 		tgt = {}, -- z -> {half, at}: the last volume asked for
 		asked = {}, -- z -> half: the last volume sent to the queue, kept after its echo (#18)
+		waiting = {}, -- z -> true while the last level asked is still in the queue (FU8)
+		asked_ramp = {}, -- z -> true when the last asked level was a ramp step or an enforced cap (FU5 never re-sends one)
+		asked_at = {}, -- z -> when that volume was queued (FU5: only a level asked since our ON is sent again)
 		ramps = {}, -- z -> {dir, timer}
 		holds = {}, -- z -> {input, level, mute, timer}
 		last_enforce = nil,
@@ -206,10 +209,19 @@ function Proxy:_set_volume(z, half)
 			half = cap - cap % 2
 		end
 	end
-	self.session:set(Z.volume .. volume.text(half), { kind = "volume", key = "V" .. z, name = "Volume" },
-		Z.name .. ".volume", volume.from_half(half))
+	-- FU8: `waiting` is true from the push until the queue writes the level (meta.on_sent), so a ramp tick can
+	-- tell that its last level has not gone out yet. A level replaced in the queue brings its own on_sent.
+	self.waiting[z] = true
+	self.session:set(Z.volume .. volume.text(half), {
+		kind = "volume", key = "V" .. z, name = "Volume",
+		on_sent = function()
+			self.waiting[z] = nil
+		end,
+	}, Z.name .. ".volume", volume.from_half(half))
 	self.tgt[z] = { half = half, at = self:_now() }
 	self.asked[z] = half
+	self.asked_at[z] = self:_now()
+	self.asked_ramp[z] = nil
 end
 
 function Proxy:_set_mute(z, on)
@@ -230,7 +242,9 @@ function Proxy:_read_after_on(z)
 		return
 	end
 	for _, q in ipairs(AFTER_ON[z]) do
-		self.session:send(q, { kind = "query", key = "afteron:" .. z .. ":" .. q, low = true })
+		if not self.session:queued("probe:" .. q) then -- the receiver's full read already asks it
+			self.session:send(q, { kind = "query", key = "afteron:" .. z .. ":" .. q, low = true })
+		end
 	end
 end
 
@@ -240,7 +254,7 @@ end
 function Proxy:_hold(z)
 	local h = self.holds[z]
 	if not h then
-		h = {}
+		h = { since = self:_now() } -- since: the first held ask, the oldest a released level can be (FU5)
 		self.holds[z] = h
 		self:_arm_hold(z)
 	end
@@ -293,6 +307,14 @@ function Proxy:_release_hold(z)
 	end
 	if h.level then
 		self:_set_volume(z, volume.level_to_half(h.level, self:_cap(z)))
+		self.asked_at[z] = h.since -- FU5: the level is as old as the user's ask, not the release
+	elseif h.half and self:_now() - (h.half_at or 0) <= M.HOLD_MS then
+		-- FU5: like any held set, never later than HOLD_MS after the user asked (avrsim B7), and only when the
+		-- receiver does not already report that level (it may have taken it while the zone was off)
+		local half = math.min(h.half, self:_cap(z))
+		if self.session:state():get(ZONES[z].name .. ".volume") ~= volume.from_half(half) then
+			self:_set_volume(z, half)
+		end
 	end
 	if h.mute ~= nil then
 		self:_set_mute(z, h.mute)
@@ -305,6 +327,9 @@ function Proxy:_unhold(z, field)
 	local h = self.holds[z]
 	if h then
 		h[field] = nil
+		if field == "level" then
+			h.half = nil -- FU5: a newer level replaces the one the retry would send again
+		end
 	end
 end
 
@@ -346,6 +371,7 @@ function Proxy:_step(z, dir, ramp)
 	end
 	self:_unhold(z, "level")
 	self:_set_volume(z, new)
+	self.asked_ramp[z] = ramp and true or nil -- FU5: a ramp step is not a level the user asked for
 	return new
 end
 
@@ -370,6 +396,12 @@ function Proxy:_start_ramp(z, dir)
 		end
 		if not self:_connected() or self:_now() - r.started >= M.RAMP_MAX_MS then
 			self:_stop_ramp(z)
+			return
+		end
+		-- FU8: with Command Spacing longer than the ramp rate the last level may still wait in the queue; a
+		-- new one would only run the target ahead of the wire, so this tick passes.
+		if self.waiting[z] then
+			r.timer = self.deps.after(self:_props().ramp_ms, tick)
 			return
 		end
 		local new = self:_step(z, dir, true)
@@ -420,6 +452,7 @@ HANDLERS.DISCONNECT_OUTPUT = function(self, _, params)
 	-- what still waits for this zone would go out after its OFF (#15, avrsim R2)
 	self.session:drop("SI" .. z)
 	self.session:drop("V" .. z)
+	self.waiting[z] = nil
 	self.session:drop("M" .. z)
 	for _, q in ipairs(AFTER_ON[z]) do
 		self.session:drop("afteron:" .. z .. ":" .. q)
@@ -469,7 +502,8 @@ HANDLERS.SET_VOLUME_LEVEL = function(self, _, params)
 	end
 	local z = zone_of(params)
 	if not self:_zone_on(z) then
-		self:_hold(z).level = level
+		local h = self:_hold(z)
+		h.level, h.half = level, nil
 		return "held"
 	end
 	self:_unhold(z, "level")
@@ -525,7 +559,15 @@ HANDLERS.START_VOL_UP = start(1)
 HANDLERS.START_VOL_DOWN = start(-1)
 
 local function stop(self, _, params)
-	self:_stop_ramp(zone_of(params))
+	local z = zone_of(params)
+	if self.ramps[z] then
+		self:_stop_ramp(z)
+		-- FU8: a level of the ramp that never went out must not go out after STOP
+		if self.waiting[z] and self.session:drop("V" .. z) then
+			self.waiting[z] = nil
+			self.tgt[z], self.asked[z], self.asked_at[z] = nil, nil, nil
+		end
+	end
 	return "stopped"
 end
 
@@ -543,6 +585,18 @@ local function mute(on)
 		self:_set_mute(z, on)
 		return "sent"
 	end
+end
+
+-- FU4 (#39.2): Director asks after every watch. The DriverWorks pages do not describe the command, so the
+-- answer is the output's mute notification again, from what the receiver reported; unknown sends nothing.
+HANDLERS.GET_IS_MUTED = function(self, _, params)
+	local z = zone_of(params)
+	if self:_get(z, "mute") == nil then
+		self:_debug("GET_IS_MUTED: the mute of " .. ZONES[z].name .. " is unknown, nothing sent")
+		return "unknown"
+	end
+	self:_notify_mute(z)
+	return "sent"
 end
 
 HANDLERS.MUTE_ON = mute(true)
@@ -574,7 +628,8 @@ local MENU_KEYS = {
 
 for key, wire in pairs(MENU_KEYS) do
 	HANDLERS[key] = function(self)
-		self.session:send(wire, { kind = "menu" })
+		-- FU6 (#61 m1): one waiting entry per key, so a held key never builds a backlog
+		self.session:send(wire, { kind = "menu", key = "K:" .. wire })
 		return "sent"
 	end
 end
@@ -617,7 +672,7 @@ function Proxy:_transport(binding, cmd)
 		self:_info(cmd .. " not sent: the receiver is not connected")
 		return "offline"
 	end
-	self.session:send(wire, { kind = "menu" })
+	self.session:send(wire, { kind = "menu", key = "K:" .. wire }) -- FU6
 	return "sent"
 end
 
@@ -695,13 +750,22 @@ function Proxy:_notify_input(z)
 	end
 end
 
--- The main zone's report decides; a unit in standby does not answer ZM?, so then the whole unit's PW does (PF9).
+-- FU7 (#61 m2): the word for the receiver proxy from what the receiver reported. A unit in standby is OFF,
+-- whatever a stale main.power says (it does not answer ZM?); otherwise the main zone's report decides.
+function Proxy:_power_word()
+	if self:_state():get("unit.power") == "standby" then
+		return "off"
+	end
+	local power = self:_state():get("main.power")
+	if power == "on" or power == "off" then
+		return power
+	end
+	return nil
+end
+
 function Proxy:_notify_power()
 	self.last_power = nil -- a full notification (the end of the connect read) always goes out
-	local power = self:_state():get("main.power")
-	if power == nil and self:_state():get("unit.power") == "standby" then
-		power = "off"
-	end
+	local power = self:_power_word()
 	if power == "on" then
 		self.last_power = "on"
 		self:_notify("ON", {})
@@ -726,7 +790,10 @@ function Proxy:_unit_power_changed(value)
 	if value == "standby" then
 		self:_proxy_power("off")
 	elseif value == "on" then
-		self:_proxy_power("on")
+		-- FU7: a wake that left the main zone off (Zone 2 only) is not ON for the receiver proxy
+		if self:_get(0, "power") ~= "off" then
+			self:_proxy_power("on")
+		end
 	end
 end
 
@@ -752,12 +819,24 @@ function Proxy:_power_changed(z, value)
 			rec.retried = true
 			rec.seen_on = false
 			self:_info(ZONES[z].name .. " reported off after our ON: sending it once more (D13)")
+			-- a level still queued would go to the off zone and then again by FU5 (#66 review M1)
+			self.session:drop("V" .. z)
+			self.waiting[z] = nil
 			self:_send_power_on(z)
+			-- FU5: the level asked since our ON waits for the zone to report on, like any set for a zone
+			-- that is not on; it was lost with the zone
+			local asked = self.asked[z]
+			if asked and not self.asked_ramp[z] and self.asked_at[z] >= rec.at then
+				local h = self:_hold(z)
+				if h.level == nil then
+					h.half, h.half_at = asked, self.asked_at[z]
+				end
+			end
 		end
 	end
 	if z == 0 then
-		local power = self:_get(0, "power")
-		if power == "on" or power == "off" then
+		local power = self:_power_word()
+		if power then
 			self:_proxy_power(power)
 		end
 	end
@@ -813,6 +892,7 @@ function Proxy:_enforce()
 	self.last_enforce = now
 	self:_info("volume " .. tostring(v) .. " is above the cap " .. volume.from_half(cap) .. ": sending the cap (D14)")
 	self:_set_volume(0, cap)
+	self.asked_ramp[0] = true -- FU5: the cap the driver enforces is not a level the user asked for
 end
 
 -- From OnPropertyChanged of Max Volume (dB) and Enforce Max Volume (#15, avrsim R4, R5): the
@@ -829,6 +909,7 @@ function Proxy:refresh()
 		local cap = self:_cap(z)
 		if asked and asked > cap and self.session:drop("V" .. z) then
 			self:_set_volume(z, cap)
+			self.asked_ramp[z] = true -- FU5: not a user's level
 		end
 		self:_notify_volume(z)
 	end
@@ -893,7 +974,8 @@ function Proxy:_forget()
 		end
 		self.own_on[z] = nil
 		self.own_off[z] = nil
-		self.tgt[z], self.asked[z] = nil, nil
+		self.tgt[z], self.asked[z], self.asked_at[z] = nil, nil, nil
+		self.waiting[z] = nil
 		self.last[z] = nil
 	end
 	self.last_power = nil

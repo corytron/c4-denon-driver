@@ -263,6 +263,39 @@ describe("dn.osd", function()
 			assert.are.equal(2, #requests)
 		end)
 
+		it("keeps the last good status when a later pass fails, but still shows Setup Lock (FU9)", function()
+			o:on_probe_done()
+			clock:advance(2000)
+			local good = shown[#shown]
+			assert.are.equal(1, #shown)
+			fail = { err = "HTTP 500", code = 500 }
+			o:config_changed()
+			clock:advance(2000)
+			assert.are.equal(1, #shown)
+			assert.is_truthy(logs[#logs]:find("HTTP 500", 1, true))
+			fail = { err = "Setup Lock is on at the receiver", code = 423 }
+			o:config_changed()
+			clock:advance(2000)
+			assert.are.equal("Not read: Setup Lock is on at the receiver", shown[#shown])
+			fail = nil
+			o:config_changed()
+			clock:advance(2000)
+			assert.are.equal(good, shown[#shown])
+		end)
+
+		it("says Source's own has no effect while Volume OSD is Leave as set (m6, #31)", function()
+			props = { ["Volume OSD on Media Player"] = "Source's own", ["Volume OSD on Game"] = "Source's own" }
+			o:on_probe_done()
+			clock:advance(2000)
+			assert.is_truthy(shown[#shown]:find("Volume OSD on Game, Media Player has no effect while Volume OSD is"
+				.. " Leave as set", 1, true))
+			shown = {}
+			props["Volume OSD"] = "Top"
+			o:config_changed()
+			clock:advance(2000)
+			assert.is_nil(shown[#shown]:find("no effect", 1, true))
+		end)
+
 		it("does not retry while Setup Lock is on", function()
 			fail = { err = "Setup Lock is on at the receiver", code = 423 }
 			props = { ["Info OSD"] = "Off" }

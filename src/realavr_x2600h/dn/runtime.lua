@@ -80,8 +80,10 @@ end
 
 -- #28: the receiver's Web Setup over HTTPS (docs/osd-design.md OS1, OS3, OS4). API sources: 35_url/_5-Get.md,
 -- _8-OnDone.md (responses in order; errCode 0 on success, -1 when a callback aborted), _9-OnHeaders.md (true
--- aborts), _12-SetOption.md / _13-SetOptions.md (timeout, connect_timeout, fail_on_error, ssl_verify_peer,
--- ssl_verify_host); 32_serial_network_device/_2-GetBindingAddress.md (not in OnDriverInit).
+-- aborts), _7-OnBodyChunk.md (func(transfer, response, chunk), documented since 2.10.5: true aborts the transfer, and
+-- the body is then not in the response table, so it is assembled here; FU9 uses it to stop at the size cap),
+-- _12-SetOption.md / _13-SetOptions.md (timeout, connect_timeout, fail_on_error, ssl_verify_peer, ssl_verify_host);
+-- 32_serial_network_device/_2-GetBindingAddress.md (not in OnDriverInit).
 -- The receiver's certificate is self-signed with no usable name, so it cannot be verified (OS4); nothing
 -- secret is sent, and a redirect is refused.
 function M.web()
@@ -89,8 +91,9 @@ function M.web()
 		host = function()
 			return C4:GetBindingAddress(M.BINDING)
 		end,
-		get = function(url, done)
-			local redirect
+		get = function(url, done, max_body)
+			local redirect, oversized
+			local chunks, size = {}, 0
 			local transfer = C4:url()
 			transfer:SetOptions({
 				timeout = 10,
@@ -107,9 +110,20 @@ function M.web()
 				end
 				return false
 			end)
+			transfer:OnBodyChunk(function(_, _, chunk)
+				size = size + #chunk
+				if max_body and size > max_body then
+					oversized = true
+					return true
+				end
+				chunks[#chunks + 1] = chunk
+				return false
+			end)
 			transfer:OnDone(function(_, responses, err_code, err_msg)
 				if redirect then
 					return done(nil, nil, "redirect " .. redirect .. " refused")
+				elseif oversized then
+					return done(nil, nil, "answer too large")
 				elseif err_code ~= 0 then
 					return done(nil, nil, tostring(err_msg or ("error " .. tostring(err_code))))
 				end
@@ -117,7 +131,7 @@ function M.web()
 				if type(r) ~= "table" then
 					return done(nil, nil, "no response")
 				end
-				done(r.code, r.body)
+				done(r.code, table.concat(chunks))
 			end)
 			transfer:Get(url, {})
 		end,
