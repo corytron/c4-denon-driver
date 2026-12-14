@@ -142,3 +142,16 @@ What that means for the lists:
 3. The subwoofer line of the Speaker Config (value 5 read as "No"). The page's code names value 5 `No` but the distance and level menus list a subwoofer entry; the real sub setup should be confirmed from the front panel or the web page before anything relies on it.
 4. The B/C split in section 2 follows the telnet generation and is a judgement; A (18) and D (61) are firm.
 5. The telnet sheets' names for Direct (`DSD DIRECT`) and `7.1IN` come from the inventory, not from a real report.
+
+## Addendum (#57 review, 2026-12-13)
+
+- **Commandable combinations (SM2):** all 42 entries are offered in Set
+  Surround Mode as the protocol sheets give them. Hardware has not shown
+  which `MS` combination names the X2600H accepts as commands; those it
+  only reports would end in Last Refused after 5 s. The first hardware
+  check of the feature records which are accepted. Any it refuses become
+  "reported only, not in the list" here.
+- **Speaker Config:** read on the house receiver (menu `speakers`, type 3).
+  Index 0 front, 1 center, 2 subwoofer, 3 surround and 7 front height were
+  seen. Index 4 for surround back is assumed, so an absent index 4 is
+  unknown and never gates.

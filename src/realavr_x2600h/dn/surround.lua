@@ -272,6 +272,7 @@ end
 
 -- SM7: the listed mode nearest to a name that is in no list: the decoder it starts with. First match wins.
 local NEAREST = {
+	{ "DOLBY ATMOS", "DOLBY ATMOS" },
 	{ "DOLBY HD", "DOLBY AUDIO-TRUEHD" },
 	{ "DOLBY AUDIO-TRUEHD", "DOLBY AUDIO-TRUEHD" },
 	{ "DOLBY D+ +", "DOLBY AUDIO-DD+" },
@@ -317,7 +318,68 @@ function M.resolve(report)
 	if r and r.kind == "retired" then
 		return nearest(r.wire)
 	end
+	if not r and type(report) == "string" then
+		return nearest(norm(report)) -- a spelling in no list: the decoder it starts with (#57 review m1)
+	end
 	return r
+end
+
+-- SM7: the Navigator entry a mode belongs to (#57 review M1). The Navigator only knows the ids of its own
+-- list, so a decoder or combination outside it is shown as its upmixer, or else its decoder family.
+-- Multichannel PCM with no upmixer is the receiver's own choice: Auto.
+local NAV_FAMILY = {
+	{ "find", "VIRTUAL:X", "VIRTUAL:X" },
+	{ "find", "NEURAL:X", "NEURAL:X" },
+	{ "find", "DSUR", "DOLBY AUDIO-DSUR" },
+	{ "prefix", "DOLBY", "DOLBY DIGITAL" },
+	{ "prefix", "DTS", "DTS SURROUND" },
+	{ "prefix", "MULTI CH IN", "AUTO" },
+	{ "prefix", "M CH IN", "AUTO" },
+}
+
+function M.navigator_entry(mode)
+	if not mode or mode.nav then
+		return mode
+	end
+	local wire = mode.wire or ""
+	for _, rule in ipairs(NAV_FAMILY) do
+		local hit
+		if rule[1] == "find" then
+			hit = wire:find(rule[2], 1, true) ~= nil
+		else
+			hit = wire:sub(1, #rule[2]) == rule[2]
+		end
+		if hit then
+			return BY_WIRE[rule[3]]
+		end
+	end
+	return nil
+end
+
+-- The upmixer entries whose report carries the stream's decoder in front (research 1.2: "DOLBY AUDIO-DD+DSUR"
+-- after choosing Dolby Surround on a Dolby Digital stream). Their echo is any report naming the upmixer.
+local UPMIXER_MARK = { ["DOLBY AUDIO-DSUR"] = "DSUR", ["NEURAL:X"] = "NEURAL:X", ["VIRTUAL:X"] = "VIRTUAL:X" }
+
+-- What `session:set` waits for after selecting `mode`: the list of reports, or for an upmixer a test.
+function M.echo(mode)
+	local list = M.reports(mode)
+	local mark = UPMIXER_MARK[mode.wire]
+	if not mark then
+		return list
+	end
+	return function(value)
+		if type(value) ~= "string" then
+			return false
+		end
+		for _, v in ipairs(list) do
+			if v == value then
+				return true
+			end
+		end
+		local text = norm(value)
+		-- "VIRTUAL:X" must not match the "VIRTUAL" mode, and "DSUR" also covers "DOLBY SURROUND"
+		return text:find(mark, 1, true) ~= nil or (mark == "DSUR" and text:find("DOLBY SURROUND", 1, true) ~= nil)
+	end
 end
 
 -- Every text the receiver may report for `mode`: its wire name first, then its aliases (sorted).

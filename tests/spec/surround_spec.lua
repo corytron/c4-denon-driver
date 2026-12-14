@@ -351,4 +351,35 @@ describe("dn.surround", function()
 			assert.are.equal(body, surround.capability())
 		end)
 	end)
+	describe("echo of an upmixer (#57 review M2)", function()
+		it("accepts the upmixer with the stream's decoder in front, and nothing else", function()
+			local dsur = surround.echo(surround.find("DOLBY AUDIO-DSUR"))
+			assert.is_true(dsur("DOLBY AUDIO-DSUR"))
+			assert.is_true(dsur("DOLBY AUDIO-DD+DSUR"))
+			assert.is_true(dsur("DOLBY SURROUND"))
+			assert.is_false(dsur("DOLBY DIGITAL"))
+			local vx = surround.echo(surround.find("VIRTUAL:X"))
+			assert.is_true(vx("DTS HD+VIRTUAL:X"))
+			assert.is_false(vx("VIRTUAL"))
+			assert.is_true(surround.echo(surround.find("NEURAL:X"))("DTS HD+NEURAL:X"))
+		end)
+
+		it("keeps the plain list for every other mode", function()
+			assert.are.equal("table", type(surround.echo(surround.find("STEREO"))))
+		end)
+	end)
+
+	describe("navigator_entry (SM7, #57 review M1)", function()
+		it("gives every Set Surround Mode entry an id the Navigator list holds", function()
+			local nav = {}
+			for _, m in ipairs(surround.NAVIGATOR) do
+				nav[m.id] = true
+			end
+			for _, m in ipairs(surround.MODES) do
+				local e = surround.navigator_entry(m)
+				assert.is_truthy(e, m.wire)
+				assert.is_true(nav[e.id], m.wire)
+			end
+		end)
+	end)
 end)

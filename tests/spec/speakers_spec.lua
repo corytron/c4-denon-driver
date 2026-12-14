@@ -22,14 +22,15 @@ describe("dn.speakers", function()
 	describe("parse and describe", function()
 		it("reads the house layout: a 5 channel bed with 2 front height speakers and no subwoofer", function()
 			local l = speakers.parse(fixture("speakers_5_x_2"))
-			assert.are.same({ front = "large", center = "large", surround = "small", surround_back = "none",
+			assert.are.same({ front = "large", center = "large", surround = "small", surround_back = "unknown",
 				height = "small", sub = "no" }, l)
 			assert.are.equal("5.0.2: front, center, surround, front height", speakers.describe(l))
 		end)
 
 		it("describes a layout the way the contract shows it", function()
 			local l = speakers.parse(fixture("speakers_5_1_2_hidden_back"))
-			assert.are.equal("none", l.surround_back)
+			-- no surround back entry: its index is assumed, so its absence is unknown, not none (#57 review m2)
+			assert.are.equal("unknown", l.surround_back)
 			assert.are.equal("5.1.2: front, center, surround, front height, subwoofer", speakers.describe(l))
 		end)
 
@@ -73,9 +74,10 @@ describe("dn.speakers", function()
 			end
 		end)
 
-		it("bars the ES 6.1 modes and Multi Ch In 7.1 without surround back speakers", function()
+		it("bars the ES 6.1 modes and Multi Ch In 7.1 only when surround back was read as none", function()
 			for _, w in ipairs({ "DTS ES DSCRT6.1", "DTS ES MTRX6.1", "MULTI CH IN 7.1" }) do
-				assert.are.equal("surround back speakers", speakers.gate(house, mode(w)), w)
+				assert.are.equal("surround back speakers", speakers.gate(front, mode(w)), w)
+				assert.is_nil(speakers.gate(house, mode(w)), w) -- absent from the page: unknown, never blocks
 				assert.is_nil(speakers.gate(wide, mode(w)), w)
 			end
 		end)

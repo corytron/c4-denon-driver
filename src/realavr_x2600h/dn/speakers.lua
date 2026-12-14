@@ -70,7 +70,9 @@ function M.parse(body)
 	end
 	local layout = {}
 	for _, key in ipairs(M.KEYS) do
-		layout[key] = seen[key] or ((key == "sub") and "no" or "none")
+		-- surround back's index is assumed (M.INDEX), so its absence is not proof of none (#57 review m2)
+		local missing = (key == "sub") and "no" or ((key == "surround_back") and "unknown" or "none")
+		layout[key] = seen[key] or missing
 	end
 	return layout
 end
@@ -195,6 +197,14 @@ function Speakers:on_connection(state)
 end
 
 -- Composer's Refresh State action.
+-- A different receiver was confirmed: its layout is not the old one's (#57 review m3).
+function Speakers:forget()
+	self.current = nil
+	self.found_type = nil
+	self.ctx.show("Not read yet")
+	self:refresh()
+end
+
 function Speakers:refresh()
 	if self.stopped then
 		return
@@ -225,6 +235,7 @@ function Speakers:_read()
 	end
 	if self.ctx.blocked() then
 		self.deps.log.info("speakers: not read while the identity check refuses commands")
+		self:_periodic() -- keep the 6-hour chain alive (#57 review m3)
 		return
 	end
 	if not self:_connected() then

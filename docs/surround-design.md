@@ -31,6 +31,10 @@ surround list at run time, so we do not try. It holds, in this order:
      they ask the receiver for its native decoding of the signal.
    - Check each one against the manual's list in the research doc; a mode
      the manual lacks does not go in.
+   - **Standard is out** (decided at the #57 review): the X2600H's manual
+     has no mode by that name. It is the stock driver's name for the
+     receiver's native decoding, which Auto, Dolby Digital and DTS Surround
+     already cover. RealAVR never had an id for it, so nothing breaks.
 2. **The Quick Selects,** as Denon's driver does: Quick Select 1-4 and Zone 2
    Quick Select 1-4. The X2600H has 4 per zone, not 5. Choosing one recalls
    that Quick Select (the existing Quick Select Recall wire commands); it
@@ -144,11 +148,24 @@ property only if no layout was ever read.
 ## SM7 Reporting
 
 `SURROUND_MODE_CHANGED` keeps reporting what the receiver says.
-- A reported decoder or combination that is in the "Set Surround Mode"
-  list reports its own id.
-- A reported name that is in no list (a state-only combination) reports
-  the id of its nearest listed entry: the decoder it starts with.
-  Its exact text still goes to the existing surround variable, unchanged.
+- The proxy is sent only ids that its Navigator list holds (amended at the
+  #57 review, M1): the Navigator knows no other id, so Dolby Atmos would
+  otherwise show as nothing.
+- A reported Navigator mode reports its own id.
+- A reported mode outside the Navigator list reports the entry it belongs
+  to. Its upmixer comes first: `+DSUR` → Dolby Surround, `+NEURAL:X` →
+  DTS Neural:X, `+VIRTUAL:X` → DTS Virtual:X. Otherwise its decoder family:
+  Dolby (Atmos, TrueHD, DD+) → Dolby Digital, DTS (DTS-HD, DTS:X, ES) →
+  DTS Surround. Plain multichannel PCM → Auto.
+- A reported name that is in no list (a state-only combination, or a
+  spelling the sheets lack) first resolves to the decoder it starts with,
+  then to that decoder's Navigator entry.
+- The exact text still goes to the existing surround variable and to the
+  Programming conditional, unchanged.
+- **Echo of an upmixer** (#57 review M2): choosing Dolby Surround, DTS
+  Neural:X or DTS Virtual:X waits for any report that names the upmixer
+  (`DOLBY AUDIO-DD+DSUR` counts for Dolby Surround), because the receiver
+  puts the stream's decoder in front.
 
 ## Compared with the stock Denon driver
 

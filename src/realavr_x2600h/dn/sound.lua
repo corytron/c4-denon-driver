@@ -210,7 +210,7 @@ HANDLERS.SET_SURROUND_MODE = function(self, _, params)
 		-- to wait for.
 		self.session:send(surround.command(rec.id), meta)
 	else
-		self.session:set(surround.command(rec.id), meta, "main.surround", surround.reports(rec))
+		self.session:set(surround.command(rec.id), meta, "main.surround", surround.echo(rec))
 	end
 	return "sent"
 end
@@ -291,7 +291,12 @@ function Sound:_notify_surround()
 		self:_debug("surround mode " .. tostring(text) .. " is not in the list: no notification")
 		return
 	end
-	self:_notify("SURROUND_MODE_CHANGED", { SURROUND_MODE = mode.id })
+	local entry = surround.navigator_entry(mode) -- SM7: an id the Navigator's list holds (#57 review M1)
+	if not entry then
+		self:_debug("surround mode " .. tostring(text) .. " has no Navigator entry: no notification")
+		return
+	end
+	self:_notify("SURROUND_MODE_CHANGED", { SURROUND_MODE = entry.id })
 end
 
 function Sound:_notify_tone(t)

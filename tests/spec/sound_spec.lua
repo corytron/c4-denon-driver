@@ -411,21 +411,49 @@ describe("dn.sound", function()
 	end)
 
 	describe("reporting (SM7)", function()
-		it("reports a listed decoder or combination by its own id", function()
+		local function id(wire)
+			return require("dn.surround").find(wire).id
+		end
+
+		it("reports a Navigator mode by its own id", function()
 			connect()
-			rcv:front_panel("MSDTS+NEURAL:X")
+			rcv:front_panel("MSJAZZ CLUB")
 			advance(500)
-			local want = require("dn.surround").find("DTS+NEURAL:X").id
-			assert.are.same({ { SURROUND_MODE = want, OUTPUT = 4000 } }, named("SURROUND_MODE_CHANGED"))
+			assert.are.same({ { SURROUND_MODE = id("JAZZ CLUB"), OUTPUT = 4000 } }, named("SURROUND_MODE_CHANGED"))
 		end)
 
-		it("reports a name in no list by the id of the decoder it starts with, and keeps its text", function()
+		it("reports a decoder or combination outside the Navigator list by the entry it belongs to (#57 M1)", function()
+			connect()
+			rcv:front_panel("MSDOLBY ATMOS")
+			advance(500)
+			rcv:front_panel("MSDTS+NEURAL:X")
+			advance(500)
+			rcv:front_panel("MSDOLBY AUDIO-DD+DSUR")
+			advance(500)
+			rcv:front_panel("MSDTS:X MSTR")
+			advance(500)
+			assert.are.same({
+				{ SURROUND_MODE = id("DOLBY DIGITAL"), OUTPUT = 4000 },
+				{ SURROUND_MODE = id("NEURAL:X"), OUTPUT = 4000 },
+				{ SURROUND_MODE = id("DOLBY AUDIO-DSUR"), OUTPUT = 4000 },
+				{ SURROUND_MODE = id("DTS SURROUND"), OUTPUT = 4000 },
+			}, named("SURROUND_MODE_CHANGED"))
+			assert.are.equal("DTS:X MSTR", session:state():get("main.surround"))
+		end)
+
+		it("reports a name in no list by its decoder's Navigator entry, and keeps its text", function()
 			connect()
 			rcv:front_panel("MSDTS HD+PL2X C")
 			advance(500)
-			local want = require("dn.surround").find("DTS HD").id
-			assert.are.same({ { SURROUND_MODE = want, OUTPUT = 4000 } }, named("SURROUND_MODE_CHANGED"))
+			assert.are.same({ { SURROUND_MODE = id("DTS SURROUND"), OUTPUT = 4000 } }, named("SURROUND_MODE_CHANGED"))
 			assert.are.equal("DTS HD+PL2X C", session:state():get("main.surround"))
+		end)
+
+		it("reports a spelling in no list at all by the decoder it starts with (#57 m1)", function()
+			connect()
+			rcv:emit("MSDOLBY ATMOS+DSUR") -- a spelling the fake does not offer
+			advance(500)
+			assert.are.equal(1, #named("SURROUND_MODE_CHANGED"))
 		end)
 	end)
 

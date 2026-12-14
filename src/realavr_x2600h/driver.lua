@@ -424,6 +424,9 @@ function ExecuteCommand(strCommand, tParams)
 		end
 	elseif action == "Confirm New Receiver" then
 		identity:confirm()
+		if speakers then
+			speakers:forget() -- the old receiver's layout must not gate the new one (#57 review m3)
+		end
 		if ambient then
 			ambient:on_probe_done() -- the gate opened: the panel may follow now (#26 review)
 		end
