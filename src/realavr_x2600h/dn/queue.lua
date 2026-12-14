@@ -28,8 +28,8 @@ function M.new(deps, opts)
 		send_fn = opts.send,
 		can_send = opts.can_send,
 		spacing = spacing,
-		power_pause = opts.power_pause_ms or 1000,
-		input_pause = opts.input_pause_ms or 1000,
+		power_pause = opts.power_pause_ms or 4000, -- #47: as long as Denon's driver waits after a zone power-on
+		input_pause = opts.input_pause_ms or 1250, -- #47: Denon's driver's input delay
 		entries = {},
 		timer = nil,
 		ready_at = nil,

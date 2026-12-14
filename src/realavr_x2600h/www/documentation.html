@@ -214,7 +214,8 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <ul>
 <li>A room picks a source and the driver selects the receiver's matching input, on the main zone or Zone 2. There are thirteen sources: <b>CBL/SAT</b>, <b>DVD</b>, <b>Blu-ray</b>, <b>Game</b>, <b>Media Player</b>, <b>AUX1</b>, <b>AUX2</b>, <b>TV Audio</b>, <b>CD</b>, <b>Phono</b>, <b>Tuner</b>, <b>HEOS Music</b> and <b>Bluetooth</b>. <b>Phono</b>, <b>Tuner</b>, <b>HEOS Music</b> and <b>Bluetooth</b> have no video.</li>
 <li><b>An input chosen while the zone is off is held</b> until the zone is on, for at most 15 seconds, and then sent: the receiver ignores commands while it starts, so sending it earlier would be lost. The same goes for a volume or mute set at that moment. Switching the zone off drops anything still held.</li>
-<li><b>Input Change Pause (ms)</b> (default 1000) is how long the driver waits after an input change before its next command, because the receiver sends a burst of reports then.</li>
+<li><b>Input Change Pause (ms)</b> (default 1250) is how long the driver waits after an input change before its next command, because the receiver sends a burst of reports then.</li>
+<li><b>Power On Pause (ms)</b> (default 4000) is how long the driver waits after turning a zone on before its next command. A receiver waking from standby reports the zone on within about half a second but ignores commands for a few seconds more, so an input chosen sooner is lost (#47).</li>
 <li><b>The receiver is the source of truth.</b> If someone changes the input at the receiver, Control4 follows.</li>
 <li>Control4 sends an input change once for the video path and once for the room, so the receiver gets it twice, about a second apart. It is harmless (#39).</li>
 </ul>
@@ -460,7 +461,8 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <tr><td><b>Connection</b></td><td>The link to the receiver: <code>Not connected</code>, <code>Connecting</code>, <code>Connected</code>, <code>Lost</code> or <code>Refused: another client may hold the receiver</code>.</td><td>Read-only; <code>Not connected</code></td></tr>
 <tr><td><b>Last Refused</b></td><td>The last command the receiver did not confirm within 5 seconds, with the time, for example <code>Dynamic EQ at 2026-12-09 21:02:11</code>.</td><td>Read-only; empty</td></tr>
 <tr><td><b>Command Spacing (ms)</b></td><td>The pause between commands sent to the receiver. Changing it restarts the connection once.</td><td>50 to 500; default 100</td></tr>
-<tr><td><b>Input Change Pause (ms)</b></td><td>The pause after an input change before the next command, while the receiver reports the change. Changing it restarts the connection once.</td><td>0 to 5000; default 1000</td></tr>
+<tr><td><b>Input Change Pause (ms)</b></td><td>The pause after an input change before the next command, while the receiver reports the change. Changing it restarts the connection once.</td><td>0 to 5000; default 1250</td></tr>
+<tr><td><b>Power On Pause (ms)</b></td><td>The pause after a zone power-on before the next command, while the receiver wakes. Too short, and the room's input is lost when the room starts from standby. Changing it restarts the connection once.</td><td>0 to 25000; default 4000</td></tr>
 <tr><td><b>Max Volume (dB)</b></td><td>The volume ceiling (chapter 6). The receiver's own limit still applies if lower.</td><td>&minus;40 to 18; default 0</td></tr>
 <tr><td><b>Enforce Max Volume</b></td><td>Brings back, once, a volume the receiver itself set above the ceiling.</td><td><i>On</i> (default), <i>Off</i></td></tr>
 <tr><td><b>Volume Step Main (dB)</b></td><td>The size of one up or down step of the main zone.</td><td>0.5, 1, 2; default 1</td></tr>
@@ -493,6 +495,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 13px; backgro
 <h3>Symptoms</h3>
 <table>
 <tr><th>Symptom</th><th>Cause and what to do</th></tr>
+<tr><td>The room starts on the wrong input when it is turned on from standby, though switching works once the room is on. <b>Last Refused</b> shows <i>Input</i>.</td><td>The input was sent before the receiver finished waking. Raise <b>Power On Pause (ms)</b> (default 4000) by 1000 at a time.</td></tr>
 <tr><td>After an update, rooms cannot switch inputs.</td><td>The update changed the driver's capabilities (build 45 added discrete input selection). <b>Reboot the controller from System Manager.</b> Answering <i>Restart Director?</i> in Composer does not load the change. See chapter 3, "Updating the driver".</td></tr>
 <tr><td><b>Connection</b> reads <code>Refused: another client may hold the receiver</code>.</td><td>Something else holds the receiver's one telnet connection: another Denon driver still bound, an app, a second controller. Clear its binding first (chapter 5), then run the <b>Reconnect</b> action. The driver tries again every 60 seconds by itself.</td></tr>
 <tr><td><b>Connection</b> reads <code>Lost</code>, or keeps going back to <code>Connecting</code>.</td><td>The receiver is off the network or its address changed. Check the cable, and that <i>Network Control</i> is <i>Always On</i> (a receiver in standby with <i>Off In Standby</i> drops off the network). With the Network connection bound to the receiver's SDDP entry the driver finds a moved receiver by itself; with a typed address, correct it.</td></tr>

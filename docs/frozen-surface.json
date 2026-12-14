@@ -1824,6 +1824,9 @@
    "Panel Follows Room Light": {
     "type": "LIST"
    },
+   "Power On Pause (ms)": {
+    "type": "RANGED_INTEGER"
+   },
    "Receiver Identity": {
     "type": "STRING"
    },
