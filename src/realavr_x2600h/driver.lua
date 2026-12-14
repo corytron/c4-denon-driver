@@ -160,6 +160,9 @@ local function start_session()
 	end
 	hooks.on_refused = last_refused
 	hooks.on_probe_done = function()
+		if session and session:is_stopped() then
+			return -- stop() ends the read: nothing may be sent while the session goes down (#67)
+		end
 		-- identity first: the held power-on sets below must not reach a different receiver (#24 review)
 		if identity then
 			identity:on_probe_done()

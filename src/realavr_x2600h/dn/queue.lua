@@ -12,8 +12,8 @@ local MAX_SPACING_MS = 2500
 
 -- Entries wait in `entries`; at most one timer is pending (`timer`) and it
 -- covers either the spacing/pause wait or a retry while can_send() is false.
--- The earliest time the next command may go out is the later of `pause_until` (queue:pause) and the gap
--- the last send owes (`last_at` plus the gap of its kind), so a live change of timing (PF2) is felt at once.
+-- The earliest time the next command may go out is the gap the last send owes (`last_at` plus the gap of its
+-- kind), worked out when it is needed, so a live change of timing (PF2) is felt at once.
 
 local function ends_in_on(cmd)
 	return cmd:sub(-2) == "ON"
@@ -44,8 +44,6 @@ function M.new(deps, opts)
 		last_at = nil, -- when the last command went out (or the idle wait began)
 		last_kind = nil, -- "power", "input" or "spacing": which gap that command owes
 		last_pause = nil, -- meta.pause_ms of that command: a gap of its own (PF5, the tuner's band select)
-		pause_until = nil,
-		pause_from = nil, -- when that pause was asked, so a clock step back can not stretch it
 	}, Queue)
 	return self
 end
@@ -72,17 +70,13 @@ function Queue:_gap(kind)
 end
 
 -- A timer fired before the wall clock reached its due time: the clock stepped back while it ran. Carry the
--- anchors back by that step, so the time that really passed stays counted.
-function Queue:_resync(due)
+-- anchor back by that step, so the time that really passed stays counted. `anchor` is last_at when the timer
+-- was armed: if _ready_at already snapped it to the stepped clock meanwhile, the step is counted once, not
+-- twice (#67).
+function Queue:_resync(due, anchor)
 	local back = due - self.deps.now()
-	if back > 0 then
-		if self.last_at then
-			self.last_at = self.last_at - back
-		end
-		if self.pause_until then
-			self.pause_until = self.pause_until - back
-			self.pause_from = self.pause_from - back
-		end
+	if back > 0 and self.last_at and self.last_at == anchor then
+		self.last_at = self.last_at - back
 	end
 end
 
@@ -93,18 +87,10 @@ function Queue:_ready_at()
 	if self.last_at and now < self.last_at then
 		self.last_at = now
 	end
-	if self.pause_until and self.pause_from and now < self.pause_from then
-		self.pause_until = self.pause_until - (self.pause_from - now)
-		self.pause_from = now
-	end
-	local at = self.pause_until
 	if self.last_at then
-		local owed = self.last_at + self:_gap(self.last_kind)
-		if not at or owed > at then
-			at = owed
-		end
+		return self.last_at + self:_gap(self.last_kind)
 	end
-	return at
+	return nil
 end
 
 function Queue:_pump()
@@ -122,10 +108,10 @@ function Queue:_pump()
 	local now = self.deps.now()
 	local ready_at = self:_ready_at()
 	if ready_at and ready_at > now then
-		local due = now + (ready_at - now)
+		local due, anchor = ready_at, self.last_at
 		self.timer = self.deps.after(ready_at - now, function()
 			self.timer = nil
-			self:_resync(due)
+			self:_resync(due, anchor)
 			self:_pump()
 		end)
 		return
@@ -212,16 +198,6 @@ end
 function Queue:clear()
 	self.entries = {}
 	self:_cancel_timer()
-end
-
--- Hold the next send for at least ms from now.
-function Queue:pause(ms)
-	local now = self.deps.now()
-	local until_ms = now + ms
-	if not self.pause_until or until_ms > self.pause_until then
-		self.pause_until = until_ms
-		self.pause_from = now
-	end
 end
 
 -- PF2: take new timing at once (no reconnect). Any of spacing_ms, power_pause_ms, input_pause_ms; a field

@@ -104,6 +104,7 @@ function M.web()
 			})
 			transfer:OnHeaders(function(_, response)
 				local code = type(response) == "table" and tonumber(response.code) or nil
+				chunks, size = {}, 0 -- a new response: an earlier one's body (a 100 or 401) is not this one's (#67)
 				if code and code >= 300 and code <= 399 then
 					redirect = code
 					return true

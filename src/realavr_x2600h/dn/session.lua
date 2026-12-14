@@ -338,11 +338,11 @@ function M.new(deps, net, hooks, opts)
 		return true
 	end
 
-	-- True from the first moment of stop() (before the read ends and its hooks run) until start().
 	function self.queued(_, key)
 		return queue:has(key)
 	end
 
+	-- True from the first moment of stop() (before the read ends and its hooks run) until start().
 	function self.is_stopped()
 		return stopped
 	end
