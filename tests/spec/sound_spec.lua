@@ -10,14 +10,14 @@ local fake_receiver = require("helpers.fake_receiver")
 
 local MODULES = {
 	"dn.log", "dn.runtime", "dn.session", "dn.link", "dn.queue", "dn.parser", "dn.state",
-	"dn.surround", "dn.sound",
+	"dn.surround", "dn.speakers", "dn.sound",
 }
 
 local CONNECT_MS = 15000
-local MOVIE, DIRECT, STEREO = 21630, 21618, 21606
+local MOVIE, MUSIC, GAME, DIRECT, STEREO, ROCK = 21630, 21631, 21632, 21618, 21606, 21605
 
 describe("dn.sound", function()
-	local fake, rcv, session, sound, notes, mark, refusals
+	local fake, rcv, session, sound, notes, mark, refusals, layout_now, refused_text
 
 	-- every mode of the list is selectable, plus two the list does not know
 	local function all_modes()
@@ -25,6 +25,10 @@ describe("dn.sound", function()
 		for _, m in ipairs(require("dn.surround").MODES) do
 			out[#out + 1] = m.wire
 		end
+		for _, w in ipairs({ "MOVIE", "MUSIC", "GAME" }) do
+			out[#out + 1] = w -- the fake receiver takes the category buttons; the real one reports a decoder
+		end
+		out[#out + 1] = "DTS HD+PL2X C" -- a retired name: the receiver may still report it
 		out[#out + 1] = "WIDE SCREEN"
 		out[#out + 1] = "DSD DIRECT"
 		return out
@@ -41,6 +45,7 @@ describe("dn.sound", function()
 			prep(rcv)
 		end
 		notes = {}
+		layout_now, refused_text = nil, {}
 		local deps = fake.deps()
 		local hooks = {}
 		refusals = {}
@@ -50,7 +55,14 @@ describe("dn.sound", function()
 		session = require("dn.session").new(deps, require("dn.runtime").net(), hooks)
 		sound = require("dn.sound").new(deps, session, function(binding, command, params)
 			notes[#notes + 1] = { binding = binding, command = command, params = params }
-		end)
+		end, {
+			layout = function()
+				return layout_now
+			end,
+			refuse = function(text)
+				refused_text[#refused_text + 1] = text
+			end,
+		})
 		hooks.on_change = function(path, value)
 			sound:on_change(path, value)
 		end
@@ -139,27 +151,27 @@ describe("dn.sound", function()
 	describe("SET_SURROUND_MODE", function()
 		it("sends MS<wire> and notifies the mode the receiver then reports", function()
 			connect()
-			local r, w = run("SET_SURROUND_MODE", { SURROUND_MODE = MOVIE, OUTPUT = 4000 })
+			local r, w = run("SET_SURROUND_MODE", { SURROUND_MODE = ROCK, OUTPUT = 4000 })
 			assert.are.equal("sent", r)
-			assert.are.same({ "MSMOVIE" }, w)
-			assert.are.same({ { SURROUND_MODE = MOVIE, OUTPUT = 4000 } }, named("SURROUND_MODE_CHANGED"))
+			assert.are.same({ "MSROCK ARENA" }, w)
+			assert.are.same({ { SURROUND_MODE = ROCK, OUTPUT = 4000 } }, named("SURROUND_MODE_CHANGED"))
 			assert.are.equal(5001, notes[1].binding)
 		end)
 
 		it("takes the parameter name in any case or spelling", function()
 			connect()
-			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SurroundMode = MOVIE }))
+			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SurroundMode = ROCK }))
 			advance(2000)
 			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { ["surround mode"] = DIRECT }))
 			advance(2000)
-			assert.are.same({ "MSMOVIE", "MSDIRECT" }, writes())
+			assert.are.same({ "MSROCK ARENA", "MSDIRECT" }, writes())
 		end)
 
 		it("takes the id as text", function()
 			connect()
-			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = "21630" }))
+			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = "21605" }))
 			advance(2000)
-			assert.are.same({ "MSMOVIE" }, writes())
+			assert.are.same({ "MSROCK ARENA" }, writes())
 		end)
 
 		it("accepts no OUTPUT, 4000 and 2000 as the main zone", function()
@@ -201,7 +213,7 @@ describe("dn.sound", function()
 			connect(function(r)
 				r.modes = { "STEREO", "DOLBY DIGITAL", "DIRECT" }
 			end)
-			for _, id in ipairs({ 21630, 21631, 21632, 21633 }) do
+			for _, id in ipairs({ MOVIE, MUSIC, GAME, 21633 }) do
 				assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id }))
 			end
 			advance(8000)
@@ -218,17 +230,244 @@ describe("dn.sound", function()
 		end)
 	end)
 
+	describe("SET_SURROUND_MODE: category recalls (SM3)", function()
+		it("recalls Movie, Music and Game with MSMOVIE, MSMUSIC and MSGAME and waits for no echo", function()
+			connect(function(r)
+				r.modes = { "STEREO", "DOLBY DIGITAL" } -- the receiver never reports the category's name
+			end)
+			local sent = {}
+			for _, id in ipairs({ MOVIE, MUSIC, GAME }) do
+				assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id }))
+				advance(2000)
+				sent[#sent + 1] = writes()[#sent + 1]
+			end
+			advance(8000)
+			assert.are.same({}, refusals)
+			assert.are.same({ "MSMOVIE", "MSMUSIC", "MSGAME" }, sent)
+			assert.are.same({}, refused_text)
+		end)
+
+		it("reports no mode until the receiver says which decoder it picked", function()
+			connect()
+			run("SET_SURROUND_MODE", { SURROUND_MODE = MOVIE })
+			assert.are.same({}, named("SURROUND_MODE_CHANGED"))
+			rcv:front_panel("MSDOLBY DIGITAL")
+			advance(500)
+			assert.are.same({ { SURROUND_MODE = 21619, OUTPUT = 4000 } }, named("SURROUND_MODE_CHANGED"))
+		end)
+	end)
+
+	describe("SET_SURROUND_MODE: Quick Selects (SM1)", function()
+		it("recalls Main Quick Select n with MSQUICKn and Zone 2 Quick Select n with Z2QUICKn", function()
+			connect()
+			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = 31002 }))
+			advance(2000)
+			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = 31008 }))
+			advance(2000)
+			assert.are.same({ "MSQUICK2", "Z2QUICK4" }, writes())
+			assert.are.same({}, refusals)
+		end)
+
+		it("is never reported as a mode", function()
+			connect()
+			run("SET_SURROUND_MODE", { SURROUND_MODE = 31001 })
+			assert.are.same({}, named("SURROUND_MODE_CHANGED"))
+		end)
+	end)
+
+	describe("SET_SURROUND_MODE: retired entries (SM4)", function()
+		it("refuses them, sends nothing and says so in Last Refused", function()
+			connect()
+			local surround = require("dn.surround")
+			local pl2x = surround.find("DOLBY PL2X C")
+			local r, w = run("SET_SURROUND_MODE", { SURROUND_MODE = pl2x.id })
+			assert.are.equal("refused", r)
+			assert.are.same({}, w)
+			assert.are.same({ "Surround mode not on this model" }, refused_text)
+		end)
+
+		it("sends an old S1 twin id as the listed mode it stands for", function()
+			connect(function(r)
+				r.modes = { "STEREO", "DOLBY AUDIO-DSUR" }
+			end)
+			local r, w = run("SET_SURROUND_MODE", { SURROUND_MODE = require("dn.surround").find("DOLBY SURROUND").id })
+			assert.are.equal("sent", r)
+			assert.are.same({ "MSDOLBY AUDIO-DSUR" }, w)
+		end)
+	end)
+
+	describe("SET_SURROUND_MODE: the speaker layout gate (SM5)", function()
+		local HOUSE = { front = "large", center = "large", surround = "small", surround_back = "none",
+			height = "small", sub = "no" }
+		local WIDE = { front = "large", center = "small", surround = "small", surround_back = "small",
+			height = "none", sub = "yes" }
+		local FRONT_ONLY = { front = "large", center = "none", surround = "none", surround_back = "none",
+			height = "none", sub = "yes" }
+		local function id_of(wire)
+			return require("dn.surround").find(wire).id
+		end
+
+		it("refuses DTS Virtual:X when a height speaker is in use, names why, and sends nothing", function()
+			connect()
+			layout_now = HOUSE
+			local r, w = run("SET_SURROUND_MODE", { SURROUND_MODE = id_of("VIRTUAL:X") })
+			assert.are.equal("refused", r)
+			assert.are.same({}, w)
+			assert.are.same({ "DTS Virtual:X: needs no height speakers" }, refused_text)
+			local logged = false
+			for _, l in ipairs(fake.logs) do
+				if l.level == "info" and l.msg:find("DTS Virtual:X needs no height speakers", 1, true) then
+					logged = true
+				end
+			end
+			assert.is_true(logged)
+		end)
+
+		it("refuses every +Virtual:X combination the same way", function()
+			connect()
+			layout_now = HOUSE
+			for _, wire in ipairs({ "DTS+VIRTUAL:X", "DTS HD+VIRTUAL:X", "DTS:X+VIRTUAL:X", "M CH IN+VIRTUAL:X" }) do
+				assert.are.equal("refused", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id_of(wire) }), wire)
+			end
+			advance(2000)
+			assert.are.same({}, writes())
+		end)
+
+		it("refuses the ES 6.1 modes and Multi Ch In 7.1 without surround back speakers", function()
+			connect()
+			layout_now = HOUSE
+			local r = cmd("SET_SURROUND_MODE", { SURROUND_MODE = id_of("DTS ES DSCRT6.1") })
+			assert.are.equal("refused", r)
+			assert.are.equal("refused", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id_of("DTS ES MTRX6.1") }))
+			assert.are.equal("refused", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id_of("MULTI CH IN 7.1") }))
+			assert.are.equal("DTS-ES Discrete 6.1: needs surround back speakers", refused_text[1])
+			advance(2000)
+			assert.are.same({}, writes())
+		end)
+
+		it("sends them when the layout has what they need", function()
+			connect(function(r)
+				r.modes = { "STEREO", "VIRTUAL:X", "DTS ES DSCRT6.1" }
+			end)
+			layout_now = WIDE
+			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id_of("VIRTUAL:X") }))
+			advance(2000)
+			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id_of("DTS ES DSCRT6.1") }))
+			advance(2000)
+			assert.are.same({ "MSVIRTUAL:X", "MSDTS ES DSCRT6.1" }, writes())
+			assert.are.same({}, refused_text)
+		end)
+
+		it("refuses Dolby Surround on a front-only layout and sends it with a center", function()
+			connect(function(r)
+				r.modes = { "STEREO", "DOLBY AUDIO-DSUR" }
+			end)
+			layout_now = FRONT_ONLY
+			assert.are.equal("refused", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id_of("DOLBY AUDIO-DSUR") }))
+			assert.are.same({ "Dolby Surround: needs more than front speakers" }, refused_text)
+			layout_now = HOUSE
+			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id_of("DOLBY AUDIO-DSUR") }))
+		end)
+
+		it("never gates the modes without a rule: Atmos, DTS:X, Stereo, Direct", function()
+			connect(function(r)
+				r.modes = { "STEREO", "DOLBY ATMOS", "DTS:X", "DIRECT" }
+			end)
+			layout_now = FRONT_ONLY
+			for _, wire in ipairs({ "DOLBY ATMOS", "DTS:X", "STEREO", "DIRECT" }) do
+				assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id_of(wire) }), wire)
+				advance(2000)
+			end
+			assert.are.same({}, refused_text)
+		end)
+
+		it("gates nothing while the layout is unknown: the receiver decides", function()
+			connect(function(r)
+				r.modes = { "STEREO", "VIRTUAL:X", "DTS ES DSCRT6.1", "DOLBY AUDIO-DSUR" }
+			end)
+			layout_now = nil
+			for _, wire in ipairs({ "VIRTUAL:X", "DTS ES DSCRT6.1", "DOLBY AUDIO-DSUR" }) do
+				assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id_of(wire) }), wire)
+				advance(2000)
+			end
+			assert.are.same({}, refused_text)
+		end)
+
+		it("gates nothing on a setting the layout does not know", function()
+			connect(function(r)
+				r.modes = { "STEREO", "VIRTUAL:X" }
+			end)
+			layout_now = { front = "large", center = "large", surround = "small" } -- height and back unknown
+			assert.are.equal("sent", cmd("SET_SURROUND_MODE", { SURROUND_MODE = id_of("VIRTUAL:X") }))
+		end)
+
+		it("does not gate Next and Previous Surround Mode: the receiver steps through what it allows", function()
+			connect()
+			layout_now = HOUSE
+			local r, w = run("PULSE_SUR_UP", {})
+			assert.are.equal("sent", r)
+			assert.are.same({ "MSRIGHT" }, w)
+		end)
+	end)
+
+	describe("reporting (SM7)", function()
+		local function id(wire)
+			return require("dn.surround").find(wire).id
+		end
+
+		it("reports a Navigator mode by its own id", function()
+			connect()
+			rcv:front_panel("MSJAZZ CLUB")
+			advance(500)
+			assert.are.same({ { SURROUND_MODE = id("JAZZ CLUB"), OUTPUT = 4000 } }, named("SURROUND_MODE_CHANGED"))
+		end)
+
+		it("reports a decoder or combination outside the Navigator list by the entry it belongs to (#57 M1)", function()
+			connect()
+			rcv:front_panel("MSDOLBY ATMOS")
+			advance(500)
+			rcv:front_panel("MSDTS+NEURAL:X")
+			advance(500)
+			rcv:front_panel("MSDOLBY AUDIO-DD+DSUR")
+			advance(500)
+			rcv:front_panel("MSDTS:X MSTR")
+			advance(500)
+			assert.are.same({
+				{ SURROUND_MODE = id("DOLBY DIGITAL"), OUTPUT = 4000 },
+				{ SURROUND_MODE = id("NEURAL:X"), OUTPUT = 4000 },
+				{ SURROUND_MODE = id("DOLBY AUDIO-DSUR"), OUTPUT = 4000 },
+				{ SURROUND_MODE = id("DTS SURROUND"), OUTPUT = 4000 },
+			}, named("SURROUND_MODE_CHANGED"))
+			assert.are.equal("DTS:X MSTR", session:state():get("main.surround"))
+		end)
+
+		it("reports a name in no list by its decoder's Navigator entry, and keeps its text", function()
+			connect()
+			rcv:front_panel("MSDTS HD+PL2X C")
+			advance(500)
+			assert.are.same({ { SURROUND_MODE = id("DTS SURROUND"), OUTPUT = 4000 } }, named("SURROUND_MODE_CHANGED"))
+			assert.are.equal("DTS HD+PL2X C", session:state():get("main.surround"))
+		end)
+
+		it("reports a spelling in no list at all by the decoder it starts with (#57 m1)", function()
+			connect()
+			rcv:emit("MSDOLBY ATMOS+DSUR") -- a spelling the fake does not offer
+			advance(500)
+			assert.are.equal(1, #named("SURROUND_MODE_CHANGED"))
+		end)
+	end)
+
 	describe("PULSE_SUR_UP", function()
 		it("sends MSRIGHT and notifies the mode the receiver moves to", function()
 			connect(function(r)
-				r:front_panel("MSMOVIE")
+				r:front_panel("MSDIRECT")
 			end)
 			local r, w = run("PULSE_SUR_UP", { OUTPUT = 4000 })
 			assert.are.equal("sent", r)
 			assert.are.same({ "MSRIGHT" }, w)
 			local n = named("SURROUND_MODE_CHANGED")
 			assert.are.equal(1, #n)
-			assert.are.equal(require("dn.surround").by_id(n[1].SURROUND_MODE).wire, "MUSIC")
+			assert.are.equal(require("dn.surround").by_id(n[1].SURROUND_MODE).wire, "PURE DIRECT")
 		end)
 
 		it("is ignored for another zone", function()
@@ -444,19 +683,19 @@ describe("dn.sound", function()
 			connect()
 			rcv:set_greyed("MS", true)
 			rcv:set_greyed("BAS", true)
-			run("SET_SURROUND_MODE", { SURROUND_MODE = MOVIE })
+			run("SET_SURROUND_MODE", { SURROUND_MODE = ROCK })
 			run("SET_BASS_LEVEL", { LEVEL = 55 })
 			assert.are.same({}, notes)
 		end)
 
 		it("sends nothing during the silent connect read, then the whole set once (K30)", function()
 			setup(function(r)
-				r:front_panel("MSMOVIE")
+				r:front_panel("MSROCK ARENA")
 				r:front_panel("PSBAS 53")
 				r:front_panel("PSTRE 47")
 			end)
 			advance(CONNECT_MS)
-			assert.are.same({ { SURROUND_MODE = MOVIE, OUTPUT = 4000 } }, named("SURROUND_MODE_CHANGED"))
+			assert.are.same({ { SURROUND_MODE = ROCK, OUTPUT = 4000 } }, named("SURROUND_MODE_CHANGED"))
 			assert.are.same({ { LEVEL = 53, OUTPUT = 4000 } }, named("BASS_LEVEL_CHANGED"))
 			assert.are.same({ { LEVEL = 47, OUTPUT = 4000 } }, named("TREBLE_LEVEL_CHANGED"))
 			assert.are.equal(3, #notes)

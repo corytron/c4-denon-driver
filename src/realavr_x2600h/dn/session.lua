@@ -96,8 +96,12 @@ function M.new(deps, net, hooks, opts)
 		end
 	end
 
-	-- `expected` is one value or a list of allowed values (R37: Bluetooth may echo NET).
+	-- `expected` is one value, a list of allowed values (R37: Bluetooth may echo NET), or a function that
+	-- says whether a value is the echo (#57 review M2: an upmixer reports with the stream's decoder in front).
 	local function echoes(expected, value)
+		if type(expected) == "function" then
+			return expected(value) == true
+		end
 		if type(expected) == "table" then
 			for _, v in ipairs(expected) do
 				if v == value then

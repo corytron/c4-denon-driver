@@ -2,11 +2,19 @@
 -- Contract: docs/stage3-design.md section 4. These check the table's shape, the frozen order and the
 -- derived events and conditionals; dn.programming_spec checks what the rows do.
 
-local SURROUND_STUB = {
+local SURROUND_STUB
+SURROUND_STUB = {
 	MODES = {
 		{ id = 21619, name = "Dolby Digital", wire = "DOLBY DIGITAL" },
 		{ id = 30001, name = "Dolby Atmos", wire = "DOLBY ATMOS" },
 	},
+	by_name = function(name)
+		for _, m in ipairs(SURROUND_STUB.MODES) do
+			if m.name == name then
+				return m
+			end
+		end
+	end,
 }
 
 local PARAM_TYPES = { LIST = true, RANGED_INTEGER = true, RANGED_FLOAT = true }
@@ -35,11 +43,12 @@ describe("dn.surface", function()
 			unique(surface.COMMANDS, function(c)
 				return c.name
 			end)
-			assert.are.equal(54, #surface.COMMANDS)
+			assert.are.equal(55, #surface.COMMANDS)
 			assert.are.equal("Zone Power", surface.COMMANDS[1].name)
 			assert.are.equal("Receiver Standby", surface.COMMANDS[2].name)
 			assert.are.equal("Tuner Preset Store", surface.COMMANDS[52].name)
-			assert.are.equal("Set Volume OSD", surface.COMMANDS[#surface.COMMANDS].name)
+			assert.are.equal("Set Volume OSD", surface.COMMANDS[54].name)
+			assert.are.equal("Recall Sound Category", surface.COMMANDS[#surface.COMMANDS].name)
 			for i, c in ipairs(surface.COMMANDS) do
 				assert.are.equal(i - 1, c.sort_order)
 			end

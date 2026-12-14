@@ -39,6 +39,7 @@ function M.surround()
 	return mod
 end
 
+-- The names Set Surround Mode offers and the conditional asks by (SM2): the modes of dn.surround's MODES list.
 local function surround_names()
 	local names = {}
 	for _, mode in ipairs(M.surround().MODES) do
@@ -321,10 +322,11 @@ add_command("Set Surround Mode", { list("Mode", surround_names) }, {
 		return "SET_SURROUND_MODE"
 	end,
 	params = function(p)
-		for _, mode in ipairs(M.surround().MODES) do
-			if mode.name == p.Mode then
-				return { SURROUND_MODE = mode.id }
-			end
+		-- by_name also finds the names an older command stored (a retired mode, Movie, Music, Game): dn.sound
+		-- then refuses it or recalls the category (SM3, SM4)
+		local rec = M.surround().by_name(p.Mode)
+		if rec then
+			return { SURROUND_MODE = rec.id }
 		end
 		return nil
 	end,
@@ -553,6 +555,15 @@ add_command("Set Volume OSD", { list("Mode", { "Top", "Bottom", "Off", "Follow P
 	params = function(p)
 		return { MODE = p.Mode }
 	end,
+})
+
+-- SM3: Movie, Music and Game are category recalls: the receiver goes back to the last mode chosen on that
+-- button and reports the mode it picked, never the category, so there is no echo to wait for (D17).
+add_command("Recall Sound Category", { list("Category", { "Movie", "Music", "Game" }) }, {
+	wire = function(p)
+		return "MS" .. p.Category:upper()
+	end,
+	key = "MS",
 })
 
 -- ---------------------------------------------------------------------

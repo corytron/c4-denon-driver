@@ -66,119 +66,30 @@
 		<has_toad_surround_mode_select>False</has_toad_surround_mode_select>
 		<surround_modes>
 			<!-- surface:surround -->
-			<surround_mode><id>21630</id><name>Movie</name></surround_mode>
-			<surround_mode><id>21631</id><name>Music</name></surround_mode>
-			<surround_mode><id>21632</id><name>Game</name></surround_mode>
 			<surround_mode><id>21618</id><name>Direct</name></surround_mode>
 			<surround_mode><id>21695</id><name>Pure Direct</name></surround_mode>
 			<surround_mode><id>21606</id><name>Stereo</name></surround_mode>
 			<surround_mode><id>21633</id><name>Auto</name></surround_mode>
-			<surround_mode><id>21697</id><name>MCH Stereo</name></surround_mode>
+			<surround_mode><id>21619</id><name>Dolby Digital</name></surround_mode>
+			<surround_mode><id>21620</id><name>DTS Surround</name></surround_mode>
+			<surround_mode><id>21697</id><name>Multi Ch Stereo</name></surround_mode>
 			<surround_mode><id>21605</id><name>Rock Arena</name></surround_mode>
 			<surround_mode><id>21604</id><name>Jazz Club</name></surround_mode>
 			<surround_mode><id>21609</id><name>Mono Movie</name></surround_mode>
 			<surround_mode><id>21603</id><name>Matrix</name></surround_mode>
 			<surround_mode><id>21607</id><name>Video Game</name></surround_mode>
 			<surround_mode><id>21608</id><name>Virtual</name></surround_mode>
-			<surround_mode><id>21619</id><name>Dolby Digital</name></surround_mode>
-			<surround_mode><id>30001</id><name>DOLBY PRO LOGIC</name></surround_mode>
-			<surround_mode><id>30002</id><name>DOLBY PLII MV</name></surround_mode>
-			<surround_mode><id>30003</id><name>DOLBY PLII MS</name></surround_mode>
-			<surround_mode><id>30004</id><name>DOLBY PLII GM</name></surround_mode>
-			<surround_mode><id>30005</id><name>DOLBY PL2X C</name></surround_mode>
-			<surround_mode><id>30006</id><name>DOLBY PL2X M</name></surround_mode>
-			<surround_mode><id>30007</id><name>DOLBY PL2Z H</name></surround_mode>
-			<surround_mode><id>30008</id><name>DOLBY ATMOS</name></surround_mode>
-			<surround_mode><id>30009</id><name>DOLBY AUDIO-DSUR</name></surround_mode>
-			<surround_mode><id>30010</id><name>DOLBY AUDIO-DD</name></surround_mode>
-			<surround_mode><id>30011</id><name>DOLBY D EX</name></surround_mode>
-			<surround_mode><id>30012</id><name>DOLBY D+PL2X C</name></surround_mode>
-			<surround_mode><id>30013</id><name>DOLBY D+PL2X M</name></surround_mode>
-			<surround_mode><id>30014</id><name>DOLBY D+PL2Z H</name></surround_mode>
-			<surround_mode><id>30015</id><name>DOLBY AUDIO-DD+DSUR</name></surround_mode>
-			<surround_mode><id>30016</id><name>DOLBY D+NEO:X C</name></surround_mode>
-			<surround_mode><id>30017</id><name>DOLBY D+NEO:X M</name></surround_mode>
-			<surround_mode><id>30018</id><name>DOLBY D+NEO:X G</name></surround_mode>
-			<surround_mode><id>30019</id><name>DOLBY AUDIO-DD+NEURAL:X</name></surround_mode>
-			<surround_mode><id>30020</id><name>DOLBY AUDIO-DD+</name></surround_mode>
-			<surround_mode><id>30021</id><name>DOLBY D+ +EX</name></surround_mode>
-			<surround_mode><id>30022</id><name>DOLBY D+ +PL2X C</name></surround_mode>
-			<surround_mode><id>30023</id><name>DOLBY D+ +PL2X M</name></surround_mode>
-			<surround_mode><id>30024</id><name>DOLBY D+ +PL2Z H</name></surround_mode>
-			<surround_mode><id>30025</id><name>DOLBY AUDIO-DD+ +DSUR</name></surround_mode>
-			<surround_mode><id>30026</id><name>DOLBY D+ +NEO:X C</name></surround_mode>
-			<surround_mode><id>30027</id><name>DOLBY D+ +NEO:X M</name></surround_mode>
-			<surround_mode><id>30028</id><name>DOLBY D+ +NEO:X G</name></surround_mode>
-			<surround_mode><id>30029</id><name>DOLBY AUDIO-DD+ +NEURAL:X</name></surround_mode>
-			<surround_mode><id>30030</id><name>DOLBY AUDIO-TRUEHD</name></surround_mode>
-			<surround_mode><id>30031</id><name>DOLBY HD+EX</name></surround_mode>
-			<surround_mode><id>30032</id><name>DOLBY HD+PL2X C</name></surround_mode>
-			<surround_mode><id>30033</id><name>DOLBY HD+PL2X M</name></surround_mode>
-			<surround_mode><id>30034</id><name>DOLBY HD+PL2Z H</name></surround_mode>
-			<surround_mode><id>30035</id><name>DOLBY AUDIO-TRUEHD+DSUR</name></surround_mode>
-			<surround_mode><id>30036</id><name>DOLBY HD+NEO:X C</name></surround_mode>
-			<surround_mode><id>30037</id><name>DOLBY HD+NEO:X M</name></surround_mode>
-			<surround_mode><id>30038</id><name>DOLBY HD+NEO:X G</name></surround_mode>
-			<surround_mode><id>30039</id><name>DOLBY AUDIO-TRUEHD+NEURAL:X</name></surround_mode>
-			<surround_mode><id>30040</id><name>DOLBY SURROUND</name></surround_mode>
-			<surround_mode><id>30041</id><name>DOLBY D+DS</name></surround_mode>
-			<surround_mode><id>30042</id><name>DOLBY D+</name></surround_mode>
-			<surround_mode><id>30043</id><name>DOLBY D+ +DS</name></surround_mode>
-			<surround_mode><id>30044</id><name>DOLBY HD</name></surround_mode>
-			<surround_mode><id>30045</id><name>DOLBY HD+DS</name></surround_mode>
-			<surround_mode><id>21620</id><name>DTS Surround</name></surround_mode>
-			<surround_mode><id>30046</id><name>DTS NEO:6 C</name></surround_mode>
-			<surround_mode><id>30047</id><name>DTS NEO:6 M</name></surround_mode>
-			<surround_mode><id>30048</id><name>DTS NEO:X C</name></surround_mode>
-			<surround_mode><id>30049</id><name>DTS NEO:X M</name></surround_mode>
-			<surround_mode><id>30050</id><name>DTS NEO:X G</name></surround_mode>
-			<surround_mode><id>30051</id><name>NEURAL:X</name></surround_mode>
-			<surround_mode><id>30052</id><name>VIRTUAL:X</name></surround_mode>
-			<surround_mode><id>30053</id><name>DTS ES DSCRT6.1</name></surround_mode>
-			<surround_mode><id>30054</id><name>DTS ES MTRX6.1</name></surround_mode>
-			<surround_mode><id>30055</id><name>DTS+PL2X C</name></surround_mode>
-			<surround_mode><id>30056</id><name>DTS+PL2X M</name></surround_mode>
-			<surround_mode><id>30057</id><name>DTS+PL2Z H</name></surround_mode>
-			<surround_mode><id>30058</id><name>DTS+DSUR</name></surround_mode>
-			<surround_mode><id>30059</id><name>DTS96/24</name></surround_mode>
-			<surround_mode><id>30060</id><name>DTS96 ES MTRX</name></surround_mode>
-			<surround_mode><id>30061</id><name>DTS+NEO:6</name></surround_mode>
-			<surround_mode><id>30062</id><name>DTS+NEO:X C</name></surround_mode>
-			<surround_mode><id>30063</id><name>DTS+NEO:X M</name></surround_mode>
-			<surround_mode><id>30064</id><name>DTS+NEO:X G</name></surround_mode>
-			<surround_mode><id>30065</id><name>DTS+NEURAL:X</name></surround_mode>
-			<surround_mode><id>30066</id><name>DTS+VIRTUAL:X</name></surround_mode>
-			<surround_mode><id>30067</id><name>DTS ES MTRX+NEURAL:X</name></surround_mode>
-			<surround_mode><id>30068</id><name>DTS ES DSCRT+NEURAL:X</name></surround_mode>
-			<surround_mode><id>30069</id><name>DTS ES 8CH DSCRT</name></surround_mode>
-			<surround_mode><id>30070</id><name>DTS EXPRESS</name></surround_mode>
-			<surround_mode><id>30071</id><name>DTS HD</name></surround_mode>
-			<surround_mode><id>30072</id><name>DTS HD MSTR</name></surround_mode>
-			<surround_mode><id>30073</id><name>DTS HD+PL2X C</name></surround_mode>
-			<surround_mode><id>30074</id><name>DTS HD+PL2X M</name></surround_mode>
-			<surround_mode><id>30075</id><name>DTS HD+PL2Z H</name></surround_mode>
-			<surround_mode><id>30076</id><name>DTS HD+DSUR</name></surround_mode>
-			<surround_mode><id>30077</id><name>DTS HD+NEO:6</name></surround_mode>
-			<surround_mode><id>30078</id><name>DTS HD+NEO:X C</name></surround_mode>
-			<surround_mode><id>30079</id><name>DTS HD+NEO:X M</name></surround_mode>
-			<surround_mode><id>30080</id><name>DTS HD+NEO:X G</name></surround_mode>
-			<surround_mode><id>30081</id><name>DTS HD+NEURAL:X</name></surround_mode>
-			<surround_mode><id>30082</id><name>DTS HD+VIRTUAL:X</name></surround_mode>
-			<surround_mode><id>30083</id><name>DTS:X</name></surround_mode>
-			<surround_mode><id>30084</id><name>DTS:X MSTR</name></surround_mode>
-			<surround_mode><id>30085</id><name>DTS:X+VIRTUAL:X</name></surround_mode>
-			<surround_mode><id>30086</id><name>MULTI CH IN</name></surround_mode>
-			<surround_mode><id>30087</id><name>MULTI CH IN 7.1</name></surround_mode>
-			<surround_mode><id>30088</id><name>M CH IN+DOLBY EX</name></surround_mode>
-			<surround_mode><id>30089</id><name>M CH IN+PL2X C</name></surround_mode>
-			<surround_mode><id>30090</id><name>M CH IN+PL2X M</name></surround_mode>
-			<surround_mode><id>30091</id><name>M CH IN+PL2Z H</name></surround_mode>
-			<surround_mode><id>30092</id><name>M CH IN+DSUR</name></surround_mode>
-			<surround_mode><id>30093</id><name>M CH IN+NEO:X C</name></surround_mode>
-			<surround_mode><id>30094</id><name>M CH IN+NEO:X M</name></surround_mode>
-			<surround_mode><id>30095</id><name>M CH IN+NEO:X G</name></surround_mode>
-			<surround_mode><id>30096</id><name>M CH IN+NEURAL:X</name></surround_mode>
-			<surround_mode><id>30097</id><name>M CH IN+VIRTUAL:X</name></surround_mode>
+			<surround_mode><id>30009</id><name>Dolby Surround</name></surround_mode>
+			<surround_mode><id>30051</id><name>DTS Neural:X</name></surround_mode>
+			<surround_mode><id>30052</id><name>DTS Virtual:X</name></surround_mode>
+			<surround_mode><id>31001</id><name>Quick Select 1</name></surround_mode>
+			<surround_mode><id>31002</id><name>Quick Select 2</name></surround_mode>
+			<surround_mode><id>31003</id><name>Quick Select 3</name></surround_mode>
+			<surround_mode><id>31004</id><name>Quick Select 4</name></surround_mode>
+			<surround_mode><id>31005</id><name>Zone 2 Quick Select 1</name></surround_mode>
+			<surround_mode><id>31006</id><name>Zone 2 Quick Select 2</name></surround_mode>
+			<surround_mode><id>31007</id><name>Zone 2 Quick Select 3</name></surround_mode>
+			<surround_mode><id>31008</id><name>Zone 2 Quick Select 4</name></surround_mode>
 			<!-- /surface:surround -->
 		</surround_modes>
 		<!-- the tuner proxy (5002, section 3.2) -->
@@ -1112,6 +1023,12 @@
 				<default>Not read yet</default>
 			</property>
 			<property>
+				<name>Speaker Layout</name>
+				<type>STRING</type>
+				<readonly>true</readonly>
+				<default>Not read yet</default>
+			</property>
+			<property>
 				<name>Connection</name>
 				<type>STRING</type>
 				<readonly>true</readonly>
@@ -1475,119 +1392,48 @@
 						<name>Mode</name>
 						<type>LIST</type>
 						<items>
-							<item>Movie</item>
-							<item>Music</item>
-							<item>Game</item>
 							<item>Direct</item>
 							<item>Pure Direct</item>
 							<item>Stereo</item>
 							<item>Auto</item>
-							<item>MCH Stereo</item>
+							<item>Dolby Digital</item>
+							<item>DTS Surround</item>
+							<item>Multi Ch Stereo</item>
 							<item>Rock Arena</item>
 							<item>Jazz Club</item>
 							<item>Mono Movie</item>
 							<item>Matrix</item>
 							<item>Video Game</item>
 							<item>Virtual</item>
-							<item>Dolby Digital</item>
-							<item>DOLBY PRO LOGIC</item>
-							<item>DOLBY PLII MV</item>
-							<item>DOLBY PLII MS</item>
-							<item>DOLBY PLII GM</item>
-							<item>DOLBY PL2X C</item>
-							<item>DOLBY PL2X M</item>
-							<item>DOLBY PL2Z H</item>
-							<item>DOLBY ATMOS</item>
-							<item>DOLBY AUDIO-DSUR</item>
-							<item>DOLBY AUDIO-DD</item>
-							<item>DOLBY D EX</item>
-							<item>DOLBY D+PL2X C</item>
-							<item>DOLBY D+PL2X M</item>
-							<item>DOLBY D+PL2Z H</item>
-							<item>DOLBY AUDIO-DD+DSUR</item>
-							<item>DOLBY D+NEO:X C</item>
-							<item>DOLBY D+NEO:X M</item>
-							<item>DOLBY D+NEO:X G</item>
-							<item>DOLBY AUDIO-DD+NEURAL:X</item>
-							<item>DOLBY AUDIO-DD+</item>
-							<item>DOLBY D+ +EX</item>
-							<item>DOLBY D+ +PL2X C</item>
-							<item>DOLBY D+ +PL2X M</item>
-							<item>DOLBY D+ +PL2Z H</item>
-							<item>DOLBY AUDIO-DD+ +DSUR</item>
-							<item>DOLBY D+ +NEO:X C</item>
-							<item>DOLBY D+ +NEO:X M</item>
-							<item>DOLBY D+ +NEO:X G</item>
-							<item>DOLBY AUDIO-DD+ +NEURAL:X</item>
-							<item>DOLBY AUDIO-TRUEHD</item>
-							<item>DOLBY HD+EX</item>
-							<item>DOLBY HD+PL2X C</item>
-							<item>DOLBY HD+PL2X M</item>
-							<item>DOLBY HD+PL2Z H</item>
-							<item>DOLBY AUDIO-TRUEHD+DSUR</item>
-							<item>DOLBY HD+NEO:X C</item>
-							<item>DOLBY HD+NEO:X M</item>
-							<item>DOLBY HD+NEO:X G</item>
-							<item>DOLBY AUDIO-TRUEHD+NEURAL:X</item>
-							<item>DOLBY SURROUND</item>
-							<item>DOLBY D+DS</item>
-							<item>DOLBY D+</item>
-							<item>DOLBY D+ +DS</item>
-							<item>DOLBY HD</item>
-							<item>DOLBY HD+DS</item>
-							<item>DTS Surround</item>
-							<item>DTS NEO:6 C</item>
-							<item>DTS NEO:6 M</item>
-							<item>DTS NEO:X C</item>
-							<item>DTS NEO:X M</item>
-							<item>DTS NEO:X G</item>
-							<item>NEURAL:X</item>
-							<item>VIRTUAL:X</item>
-							<item>DTS ES DSCRT6.1</item>
-							<item>DTS ES MTRX6.1</item>
-							<item>DTS+PL2X C</item>
-							<item>DTS+PL2X M</item>
-							<item>DTS+PL2Z H</item>
-							<item>DTS+DSUR</item>
-							<item>DTS96/24</item>
-							<item>DTS96 ES MTRX</item>
-							<item>DTS+NEO:6</item>
-							<item>DTS+NEO:X C</item>
-							<item>DTS+NEO:X M</item>
-							<item>DTS+NEO:X G</item>
-							<item>DTS+NEURAL:X</item>
-							<item>DTS+VIRTUAL:X</item>
-							<item>DTS ES MTRX+NEURAL:X</item>
-							<item>DTS ES DSCRT+NEURAL:X</item>
-							<item>DTS ES 8CH DSCRT</item>
-							<item>DTS EXPRESS</item>
-							<item>DTS HD</item>
-							<item>DTS HD MSTR</item>
-							<item>DTS HD+PL2X C</item>
-							<item>DTS HD+PL2X M</item>
-							<item>DTS HD+PL2Z H</item>
-							<item>DTS HD+DSUR</item>
-							<item>DTS HD+NEO:6</item>
-							<item>DTS HD+NEO:X C</item>
-							<item>DTS HD+NEO:X M</item>
-							<item>DTS HD+NEO:X G</item>
-							<item>DTS HD+NEURAL:X</item>
-							<item>DTS HD+VIRTUAL:X</item>
+							<item>Dolby Surround</item>
+							<item>DTS Neural:X</item>
+							<item>DTS Virtual:X</item>
+							<item>Dolby Atmos</item>
+							<item>Dolby Digital + Dolby Surround</item>
+							<item>Dolby Digital Plus</item>
+							<item>Dolby Digital Plus + Dolby Surround</item>
+							<item>Dolby TrueHD</item>
+							<item>Dolby TrueHD + Dolby Surround</item>
+							<item>DTS 96/24</item>
+							<item>DTS-ES Discrete 6.1</item>
+							<item>DTS-ES Matrix 6.1</item>
+							<item>DTS + Dolby Surround</item>
+							<item>DTS + Neural:X</item>
+							<item>DTS + Virtual:X</item>
+							<item>DTS-HD High Resolution</item>
+							<item>DTS-HD Master Audio</item>
+							<item>DTS Express</item>
+							<item>DTS-HD + Dolby Surround</item>
+							<item>DTS-HD + Neural:X</item>
+							<item>DTS-HD + Virtual:X</item>
 							<item>DTS:X</item>
-							<item>DTS:X MSTR</item>
-							<item>DTS:X+VIRTUAL:X</item>
-							<item>MULTI CH IN</item>
-							<item>MULTI CH IN 7.1</item>
-							<item>M CH IN+DOLBY EX</item>
-							<item>M CH IN+PL2X C</item>
-							<item>M CH IN+PL2X M</item>
-							<item>M CH IN+PL2Z H</item>
-							<item>M CH IN+DSUR</item>
-							<item>M CH IN+NEO:X C</item>
-							<item>M CH IN+NEO:X M</item>
-							<item>M CH IN+NEO:X G</item>
-							<item>M CH IN+NEURAL:X</item>
-							<item>M CH IN+VIRTUAL:X</item>
+							<item>DTS:X Master Audio</item>
+							<item>DTS:X + Virtual:X</item>
+							<item>Multi Ch In</item>
+							<item>Multi Ch In 7.1</item>
+							<item>Multi Ch In + Dolby Surround</item>
+							<item>Multi Ch In + Neural:X</item>
+							<item>Multi Ch In + Virtual:X</item>
 						</items>
 					</param>
 				</params>
@@ -2218,6 +2064,22 @@
 					</param>
 				</params>
 			</command>
+			<command>
+				<name>Recall Sound Category</name>
+				<description>Recall Sound Category: PARAM1</description>
+				<sort_order>54</sort_order>
+				<params>
+					<param>
+						<name>Category</name>
+						<type>LIST</type>
+						<items>
+							<item>Movie</item>
+							<item>Music</item>
+							<item>Game</item>
+						</items>
+					</param>
+				</params>
+			</command>
 		</commands>
 		<!-- /surface:commands -->
 		<!-- surface:conditionals -->
@@ -2324,119 +2186,48 @@
 				<condition_statement>Surround Mode</condition_statement>
 				<description>NAME Surround Mode LOGIC STRING</description>
 				<items>
-					<item>Movie</item>
-					<item>Music</item>
-					<item>Game</item>
 					<item>Direct</item>
 					<item>Pure Direct</item>
 					<item>Stereo</item>
 					<item>Auto</item>
-					<item>MCH Stereo</item>
+					<item>Dolby Digital</item>
+					<item>DTS Surround</item>
+					<item>Multi Ch Stereo</item>
 					<item>Rock Arena</item>
 					<item>Jazz Club</item>
 					<item>Mono Movie</item>
 					<item>Matrix</item>
 					<item>Video Game</item>
 					<item>Virtual</item>
-					<item>Dolby Digital</item>
-					<item>DOLBY PRO LOGIC</item>
-					<item>DOLBY PLII MV</item>
-					<item>DOLBY PLII MS</item>
-					<item>DOLBY PLII GM</item>
-					<item>DOLBY PL2X C</item>
-					<item>DOLBY PL2X M</item>
-					<item>DOLBY PL2Z H</item>
-					<item>DOLBY ATMOS</item>
-					<item>DOLBY AUDIO-DSUR</item>
-					<item>DOLBY AUDIO-DD</item>
-					<item>DOLBY D EX</item>
-					<item>DOLBY D+PL2X C</item>
-					<item>DOLBY D+PL2X M</item>
-					<item>DOLBY D+PL2Z H</item>
-					<item>DOLBY AUDIO-DD+DSUR</item>
-					<item>DOLBY D+NEO:X C</item>
-					<item>DOLBY D+NEO:X M</item>
-					<item>DOLBY D+NEO:X G</item>
-					<item>DOLBY AUDIO-DD+NEURAL:X</item>
-					<item>DOLBY AUDIO-DD+</item>
-					<item>DOLBY D+ +EX</item>
-					<item>DOLBY D+ +PL2X C</item>
-					<item>DOLBY D+ +PL2X M</item>
-					<item>DOLBY D+ +PL2Z H</item>
-					<item>DOLBY AUDIO-DD+ +DSUR</item>
-					<item>DOLBY D+ +NEO:X C</item>
-					<item>DOLBY D+ +NEO:X M</item>
-					<item>DOLBY D+ +NEO:X G</item>
-					<item>DOLBY AUDIO-DD+ +NEURAL:X</item>
-					<item>DOLBY AUDIO-TRUEHD</item>
-					<item>DOLBY HD+EX</item>
-					<item>DOLBY HD+PL2X C</item>
-					<item>DOLBY HD+PL2X M</item>
-					<item>DOLBY HD+PL2Z H</item>
-					<item>DOLBY AUDIO-TRUEHD+DSUR</item>
-					<item>DOLBY HD+NEO:X C</item>
-					<item>DOLBY HD+NEO:X M</item>
-					<item>DOLBY HD+NEO:X G</item>
-					<item>DOLBY AUDIO-TRUEHD+NEURAL:X</item>
-					<item>DOLBY SURROUND</item>
-					<item>DOLBY D+DS</item>
-					<item>DOLBY D+</item>
-					<item>DOLBY D+ +DS</item>
-					<item>DOLBY HD</item>
-					<item>DOLBY HD+DS</item>
-					<item>DTS Surround</item>
-					<item>DTS NEO:6 C</item>
-					<item>DTS NEO:6 M</item>
-					<item>DTS NEO:X C</item>
-					<item>DTS NEO:X M</item>
-					<item>DTS NEO:X G</item>
-					<item>NEURAL:X</item>
-					<item>VIRTUAL:X</item>
-					<item>DTS ES DSCRT6.1</item>
-					<item>DTS ES MTRX6.1</item>
-					<item>DTS+PL2X C</item>
-					<item>DTS+PL2X M</item>
-					<item>DTS+PL2Z H</item>
-					<item>DTS+DSUR</item>
-					<item>DTS96/24</item>
-					<item>DTS96 ES MTRX</item>
-					<item>DTS+NEO:6</item>
-					<item>DTS+NEO:X C</item>
-					<item>DTS+NEO:X M</item>
-					<item>DTS+NEO:X G</item>
-					<item>DTS+NEURAL:X</item>
-					<item>DTS+VIRTUAL:X</item>
-					<item>DTS ES MTRX+NEURAL:X</item>
-					<item>DTS ES DSCRT+NEURAL:X</item>
-					<item>DTS ES 8CH DSCRT</item>
-					<item>DTS EXPRESS</item>
-					<item>DTS HD</item>
-					<item>DTS HD MSTR</item>
-					<item>DTS HD+PL2X C</item>
-					<item>DTS HD+PL2X M</item>
-					<item>DTS HD+PL2Z H</item>
-					<item>DTS HD+DSUR</item>
-					<item>DTS HD+NEO:6</item>
-					<item>DTS HD+NEO:X C</item>
-					<item>DTS HD+NEO:X M</item>
-					<item>DTS HD+NEO:X G</item>
-					<item>DTS HD+NEURAL:X</item>
-					<item>DTS HD+VIRTUAL:X</item>
+					<item>Dolby Surround</item>
+					<item>DTS Neural:X</item>
+					<item>DTS Virtual:X</item>
+					<item>Dolby Atmos</item>
+					<item>Dolby Digital + Dolby Surround</item>
+					<item>Dolby Digital Plus</item>
+					<item>Dolby Digital Plus + Dolby Surround</item>
+					<item>Dolby TrueHD</item>
+					<item>Dolby TrueHD + Dolby Surround</item>
+					<item>DTS 96/24</item>
+					<item>DTS-ES Discrete 6.1</item>
+					<item>DTS-ES Matrix 6.1</item>
+					<item>DTS + Dolby Surround</item>
+					<item>DTS + Neural:X</item>
+					<item>DTS + Virtual:X</item>
+					<item>DTS-HD High Resolution</item>
+					<item>DTS-HD Master Audio</item>
+					<item>DTS Express</item>
+					<item>DTS-HD + Dolby Surround</item>
+					<item>DTS-HD + Neural:X</item>
+					<item>DTS-HD + Virtual:X</item>
 					<item>DTS:X</item>
-					<item>DTS:X MSTR</item>
-					<item>DTS:X+VIRTUAL:X</item>
-					<item>MULTI CH IN</item>
-					<item>MULTI CH IN 7.1</item>
-					<item>M CH IN+DOLBY EX</item>
-					<item>M CH IN+PL2X C</item>
-					<item>M CH IN+PL2X M</item>
-					<item>M CH IN+PL2Z H</item>
-					<item>M CH IN+DSUR</item>
-					<item>M CH IN+NEO:X C</item>
-					<item>M CH IN+NEO:X M</item>
-					<item>M CH IN+NEO:X G</item>
-					<item>M CH IN+NEURAL:X</item>
-					<item>M CH IN+VIRTUAL:X</item>
+					<item>DTS:X Master Audio</item>
+					<item>DTS:X + Virtual:X</item>
+					<item>Multi Ch In</item>
+					<item>Multi Ch In 7.1</item>
+					<item>Multi Ch In + Dolby Surround</item>
+					<item>Multi Ch In + Neural:X</item>
+					<item>Multi Ch In + Virtual:X</item>
 				</items>
 				<sort_order>8</sort_order>
 			</conditional>

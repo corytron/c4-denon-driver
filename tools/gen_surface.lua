@@ -164,7 +164,7 @@ local function main()
 		fail("cannot load dn.surround: " .. tostring(surround))
 	end
 	local modes = {}
-	for _, m in ipairs(surround.MODES) do
+	for _, m in ipairs(surround.NAVIGATOR) do
 		modes[#modes + 1] = "<surround_mode><id>" .. m.id .. "</id><name>" .. escape(m.name) .. "</name></surround_mode>"
 	end
 	blocks.surround = modes
