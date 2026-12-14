@@ -31,7 +31,7 @@
 --      link stayed connected from the first set to the judge (no on_connection away from connected, no restart),
 --      no silent/busy/drop falls in [first set, judge] and no other action instant (an act time, another slider
 --      sub-step or a ramp's STOP) falls in [first set, judge].
---  C12 A5 "while refused": the state before `connecting` was `refused` -> 60 000 ms, else 5 000 ms. Per session.
+--  C12 A5 (PF4, #56): reconnects at least 5 000 ms apart, refused or not, as Denon's driver. Per session.
 --  C13 A8: the receiver "echoed" when a line it delivered within [write, write+5000] parsed to the refused path
 --      with an expected value; the write is the latest net.send of the path's latest set command.
 --  C14 Output carries the counters of the A- and B-tables only; the informational ones appear as trace comments.
@@ -46,7 +46,7 @@
 --      queue writes: the queue's own pacing (spacing, the power and input pauses) is stage 1's.
 --  C21 A2 waits for the connect read: a judge that falls while the session is silent moves 3 s later, again
 --      until the read is done (the proxy holds a zone's commands until the read reports it on).
---  C22 C11's "other action instant" includes a ramp's whole span, from START to its STOP (or START + 10 250 ms
+--  C22 C11's "other action instant" includes a ramp's whole span, from START to its STOP (or START + 30 250 ms
 --      when it has none): a ramp of the same room moves the volume while it runs.
 --  C23 Round 5 (section 9.6): a timer that releases a zone's hold (the hold existed before it ran and is gone
 --      at the ask) is context "hold", a hold released like probe_done, not a ramp tick. A change of max_db or
@@ -70,7 +70,7 @@ local INPUT_MODE = {
 local Z2_MAX_HALF = 196
 local HOLD_LIMIT_MS = 15000 -- B1, B2, B7
 local ENFORCE_GAP_MS = 2000 -- B4
-local RAMP_LIMIT_MS = 10250 -- B13: RAMP_MAX_MS + RAMP_MS
+local RAMP_LIMIT_MS = 30250 -- B13: RAMP_MAX_MS + RAMP_MS
 
 M.COUNTERS = {
 	"spacing", "slider_lost", "queue_growth", "silence_missed", "silence_early",
@@ -781,7 +781,7 @@ local function net_connect(W, rec)
 	if R.connected then
 		bump(W, "double_connect")
 	end
-	local min_gap = rec.prev == "refused" and 60000 or 5000
+	local min_gap = 5000 -- PF4: every 5 s, refused or not
 	if rec.last_connect and W.now - rec.last_connect < min_gap then
 		bump(W, "backoff")
 	end

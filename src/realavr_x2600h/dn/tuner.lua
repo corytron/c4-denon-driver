@@ -29,9 +29,11 @@ M.ANTENNA = { AM = 3020, FM = 3021 }
 -- US limits (PP 26 _1/_2): what INPUT_CHANGED reports and what SET_CHANNEL accepts
 M.LIMITS = {
 	FM = { min = 8750, max = 10790, spacing = 20, bandtype = "FMBand" },
-	AM = { min = 530, max = 1710, spacing = 10, bandtype = "AMBand" },
+	AM = { min = 520, max = 1710, spacing = 10, bandtype = "AMBand" }, -- #51: 520 as the stock driver reports
 }
-local AM_GUESS_MIN = 520 -- 3.2: an integer from 520 to 1710 is taken as AM kHz
+-- #51 (PF5): the queue holds this long after a band select, so the frequency that follows is not lost
+-- (the stock driver: 2 s after FM, its input pause of 1.25 s after AM). Carried as meta.pause_ms.
+M.BAND_PAUSE_MS = { FM = 2000, AM = 1250 }
 
 local function squash(k)
 	return (tostring(k):upper():gsub("[^%w]", ""))
@@ -97,14 +99,13 @@ function M.resolve_channel(channel, bandtype)
 		value = round(n)
 	elseif n >= 8750 then
 		band, value = "FM", round(n)
-	elseif n >= AM_GUESS_MIN and n <= 1710 then
+	elseif n >= M.LIMITS.AM.min and n <= M.LIMITS.AM.max then
 		band, value = "AM", round(n)
 	else
 		return nil
 	end
 	local lim = M.LIMITS[band]
-	local min = band == "AM" and AM_GUESS_MIN or lim.min
-	if value < min or value > lim.max then
+	if value < lim.min or value > lim.max then
 		return nil
 	end
 	return band, value
@@ -120,11 +121,13 @@ end
 
 local PULSE_TUNE = {
 	TUNE_UP = "TFANUP", TUNE_DOWN = "TFANDOWN", PULSE_TUNE_UP = "TFANUP", PULSE_TUNE_DOWN = "TFANDOWN",
+	SKIP_FWD = "TFANUP", SKIP_REV = "TFANDOWN", -- #51 (PF7)
 }
 local PULSE_PRESET = {
 	PULSE_CH_UP = "TPANUP", PULSE_CH_DOWN = "TPANDOWN",
 	PULSE_CHANNEL_UP = "TPANUP", PULSE_CHANNEL_DOWN = "TPANDOWN",
 	PRESET_UP = "TPANUP", PRESET_DOWN = "TPANDOWN",
+	START_CH_UP = "TPANUP", START_CH_DOWN = "TPANDOWN", -- #51 (PF7): one step a press; the STOP_ is ignored
 }
 local IGNORED = {
 	ON = true, OFF = true, RECALL = true, BACK = true, CANCEL = true, INFO = true, STAR = true, POUND = true,
@@ -142,7 +145,8 @@ Tuner.__index = Tuner
 -- tuner.new(deps, session, notify): notify(binding, command, params) is C4:SendToProxy;
 -- deps is {now, after, log}. Nothing here arms a timer.
 function M.new(deps, session, notify)
-	return setmetatable({ deps = deps, session = session, notify_fn = notify, stopped = false }, Tuner)
+	return setmetatable({ deps = deps, session = session, notify_fn = notify, stopped = false,
+		active = false }, Tuner)
 end
 
 function Tuner:_info(msg)
@@ -164,9 +168,15 @@ function Tuner:_notify(command, params)
 	self.notify_fn(M.BINDING, command, params or {})
 end
 
+-- A band select: the queue then holds for M.BAND_PAUSE_MS (kind "input" is the existing hold of the
+-- input pause, a floor; meta.pause_ms is the exact time).
+local function band_meta(band, name)
+	return { kind = "input", key = "TM", name = name, pause_ms = M.BAND_PAUSE_MS[band] }
+end
+
 function Tuner:_set_band(band)
 	local cmd = band == "AM" and "TMANAM" or "TMANFM"
-	self.session:set(cmd, { kind = "set", key = "TM", name = "Tuner Band" }, "tuner.band", band)
+	self.session:set(cmd, band_meta(band, "Tuner Band"), "tuner.band", band)
 end
 
 -- Stands in for the session while offline: sends nothing, knows nothing.
@@ -214,7 +224,7 @@ function Tuner:_dispatch(cmd, params)
 		end
 		if self:_get("tuner.band") ~= band then
 			-- the band first; the receiver answers with the band's last frequency, ours follows
-			session:send(band == "AM" and "TMANAM" or "TMANFM", { kind = "set", key = "TM" })
+			session:send(band == "AM" and "TMANAM" or "TMANFM", band_meta(band))
 		end
 		session:set(wire_freq(band, value), { kind = "set", key = "TF", name = "Tuner Frequency" },
 			"tuner.freq", value)
@@ -234,6 +244,20 @@ function Tuner:_dispatch(cmd, params)
 		end
 		session:set(string.format("TPAN%02d", n), { kind = "set", key = "TP", name = "Tuner Preset" },
 			"tuner.preset", n)
+		return "sent"
+	elseif cmd == "INPUT_TOGGLE" then
+		-- #51 (PF7): flips AM and FM from the band the receiver last reported
+		local band = self:_get("tuner.band")
+		if band ~= "AM" and band ~= "FM" then
+			self:_info("INPUT_TOGGLE refused: the band is not known yet")
+			return "refused"
+		end
+		self:_set_band(band == "AM" and "FM" or "AM")
+		return "sent"
+	elseif cmd == "REQUEST_CURRENT_MEDIA_INFO" then
+		-- #51 (PF7): read the band and the frequency again; the answers reach the proxy through state
+		session:send("TMAN?", { kind = "query", key = "tuner:TMAN?" })
+		session:send("TFAN?", { kind = "query", key = "tuner:TFAN?" })
 		return "sent"
 	elseif cmd == "SET_INPUT" then
 		local id = tonumber(param(params, "INPUT", "INPUTBINDINGID"))
@@ -269,12 +293,31 @@ function Tuner:_notify_channel()
 	self:_notify("CHANNEL_CHANGED", { CHANNEL = freq })
 end
 
+-- #51 (PF6): the tuner proxy is ON while the main zone is on with the tuner as its input, from the
+-- receiver's reports only. ON then the channel (from state) when it becomes so; OFF when it stops.
+function Tuner:_follow_input()
+	local want = self:_get("main.input") == "TUNER" and self:_get("main.power") == "on"
+	if want == self.active then
+		return false
+	end
+	self.active = want
+	if want then
+		self:_notify("ON", {})
+		self:_notify_channel()
+	else
+		self:_notify("OFF", {})
+	end
+	return want
+end
+
 function Tuner:on_change(path)
 	if self.stopped then
 		return
 	end
 	if path == "tuner.freq" or path == "tuner.band" then
 		self:_notify_channel()
+	elseif path == "main.input" or path == "main.power" then
+		self:_follow_input()
 	end
 end
 
@@ -283,7 +326,9 @@ function Tuner:on_probe_done()
 	if self.stopped or self.session:link_state() ~= "connected" then
 		return
 	end
-	self:_notify_channel()
+	if not self:_follow_input() then -- when it turns the proxy ON, the channel went out with it
+		self:_notify_channel()
+	end
 end
 
 function Tuner:stop()

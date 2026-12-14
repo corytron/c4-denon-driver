@@ -66,7 +66,7 @@ describe("dn.tuner", function()
 		session:send("TMAN?", { kind = "query" })
 		session:send("TFAN?", { kind = "query" })
 		session:send("TPAN?", { kind = "query" })
-		advance(1000)
+		advance(5000) -- the connect read, spaced by the queue, is over before the spec starts
 		reset()
 	end
 
@@ -125,7 +125,7 @@ describe("dn.tuner", function()
 				it("tunes " .. row.name, function()
 					connect()
 					assert.are.equal("sent", cmd("SET_CHANNEL", row.params))
-					advance(1500)
+					advance(3000)
 					assert.are.same(row.wire, writes())
 					assert.is_true(tuned(row.band, row.value))
 				end)
@@ -250,6 +250,224 @@ describe("dn.tuner", function()
 		end)
 	end)
 
+	-- #51 (PF7)
+	describe("channel keys, toggle and media info", function()
+		local keys = {
+			{ "START_CH_UP", "TPANUP" }, { "START_CH_DOWN", "TPANDOWN" },
+			{ "SKIP_FWD", "TFANUP" }, { "SKIP_REV", "TFANDOWN" },
+		}
+		for _, row in ipairs(keys) do
+			it(row[1] .. " sends " .. row[2], function()
+				connect()
+				assert.are.equal("sent", cmd(row[1]))
+				advance(500)
+				assert.are.same({ row[2] }, writes())
+			end)
+		end
+
+		it("a STOP_CH key sends nothing after a START_CH", function()
+			connect()
+			cmd("START_CH_UP")
+			cmd("STOP_CH_UP")
+			advance(500)
+			assert.are.same({ "TPANUP" }, writes())
+		end)
+
+		it("INPUT_TOGGLE flips FM to AM and back", function()
+			connect()
+			assert.are.equal("FM", session:state():get("tuner.band"))
+			assert.are.equal("sent", cmd("INPUT_TOGGLE"))
+			advance(2500)
+			assert.are.same({ "TMANAM" }, writes())
+			assert.are.equal("AM", session:state():get("tuner.band"))
+			reset()
+			assert.are.equal("sent", cmd("INPUT_TOGGLE"))
+			advance(2500)
+			assert.are.same({ "TMANFM" }, writes())
+			assert.are.equal("FM", session:state():get("tuner.band"))
+		end)
+
+		it("INPUT_TOGGLE is refused while the band is unknown", function()
+			connect()
+			local sent = {}
+			tuner.session = {
+				link_state = function() return "connected" end,
+				state = function() return { get = function() end } end,
+				send = function(_, c) sent[#sent + 1] = c end,
+				set = function(_, c) sent[#sent + 1] = c end,
+			}
+			assert.are.equal("refused", cmd("INPUT_TOGGLE"))
+			assert.are.same({}, sent)
+		end)
+
+		it("REQUEST_CURRENT_MEDIA_INFO reads the band and the frequency", function()
+			connect()
+			assert.are.equal("sent", cmd("REQUEST_CURRENT_MEDIA_INFO"))
+			advance(500)
+			local asked = {}
+			for i = mark + 1, #rcv:log() do
+				local e = rcv:log()[i]
+				if e.dir == "rx" then
+					asked[#asked + 1] = e.line
+				end
+			end
+			assert.are.same({ "TMAN?", "TFAN?" }, asked)
+		end)
+
+		it("REQUEST_CURRENT_MEDIA_INFO sends nothing while offline", function()
+			setup()
+			assert.are.equal("offline", cmd("REQUEST_CURRENT_MEDIA_INFO"))
+		end)
+	end)
+
+	-- #51 (PF5): the queue holds after a band select
+	describe("pause after a band select", function()
+		local function sent_at(line)
+			for i = mark + 1, #rcv:log() do
+				local e = rcv:log()[i]
+				if e.dir == "rx" and e.line == line then
+					return e.at
+				end
+			end
+		end
+
+		it("holds 1250 ms after AM before the frequency", function()
+			connect()
+			cmd("SET_CHANNEL", { CHANNEL = "1010", BANDTYPE = "AM" })
+			advance(3000)
+			local band, freq = sent_at("TMANAM"), sent_at("TFAN101000")
+			assert.is_truthy(band and freq)
+			assert.is_true(freq - band >= 1250, "gap " .. (freq - band))
+		end)
+
+		it("holds 2000 ms after FM before the frequency", function()
+			connect()
+			cmd("SET_INPUT", { INPUT = 3020 })
+			advance(3000)
+			reset()
+			cmd("SET_CHANNEL", { CHANNEL = "99.5" })
+			advance(4000)
+			local band, freq = sent_at("TMANFM"), sent_at("TFAN009950")
+			assert.is_truthy(band and freq)
+			assert.is_true(freq - band >= 2000, "gap " .. (freq - band))
+		end)
+
+		it("holds the next command after SET_INPUT and INPUT_TOGGLE too", function()
+			connect()
+			cmd("INPUT_TOGGLE")
+			cmd("TUNE_UP")
+			advance(3000)
+			assert.is_true(sent_at("TFANUP") - sent_at("TMANAM") >= 1250)
+		end)
+
+		it("marks the band command with its pause", function()
+			connect()
+			local metas = {}
+			local real = session.send
+			session.send = function(self, c, meta)
+				metas[c] = meta
+				return real(self, c, meta)
+			end
+			cmd("SET_CHANNEL", { CHANNEL = "1010", BANDTYPE = "AM" })
+			cmd("SET_INPUT", { INPUT = 3021 })
+			assert.are.equal(1250, metas.TMANAM.pause_ms)
+			assert.are.equal(2000, require("dn.tuner").BAND_PAUSE_MS.FM)
+		end)
+	end)
+
+	-- #51 (PF6): the proxy's ON and OFF follow the receiver's reports
+	describe("tuner proxy ON and OFF", function()
+		local function onoff()
+			local out = {}
+			for _, n in ipairs(notes) do
+				if n.command == "ON" or n.command == "OFF" then
+					out[#out + 1] = n.command
+				end
+			end
+			return out
+		end
+
+		it("ON when the input becomes the tuner while the zone is on", function()
+			connect()
+			rcv:front_panel("SITUNER")
+			advance(500)
+			assert.are.same({ "ON" }, onoff())
+			assert.are.equal(5002, notes[1].binding)
+			assert.are.equal("ON", notes[1].command)
+			assert.are.equal("INPUT_CHANGED", notes[2].command) -- then the channel, from state
+		end)
+
+		it("OFF when the input leaves the tuner", function()
+			connect()
+			rcv:front_panel("SITUNER")
+			advance(500)
+			rcv:front_panel("SIDVD")
+			advance(500)
+			assert.are.same({ "ON", "OFF" }, onoff())
+		end)
+
+		it("OFF when the main zone goes off, ON again when it returns", function()
+			connect()
+			rcv:front_panel("SITUNER")
+			advance(500)
+			rcv:front_panel("ZMOFF")
+			advance(500)
+			assert.are.same({ "ON", "OFF" }, onoff())
+			rcv:front_panel("ZMON")
+			advance(500)
+			assert.are.same({ "ON", "OFF", "ON" }, onoff())
+		end)
+
+		it("nothing while the zone is off, and a repeat is not a change", function()
+			connect()
+			rcv:front_panel("ZMOFF")
+			advance(500)
+			rcv:front_panel("SITUNER")
+			advance(500)
+			assert.are.same({}, onoff())
+			rcv:front_panel("SITUNER")
+			advance(500)
+			assert.are.same({}, onoff())
+		end)
+
+		it("sending a command alone does not turn it ON", function()
+			connect()
+			rcv:go_silent(true)
+			cmd("SET_CHANNEL", { CHANNEL = "99.5" })
+			advance(3000)
+			assert.are.same({}, onoff())
+		end)
+
+		it("on_probe_done sends ON once when the tuner is already the input", function()
+			connect()
+			rcv:front_panel("SITUNER")
+			advance(500)
+			notes = {}
+			tuner:on_probe_done()
+			assert.are.same({}, onoff())
+			assert.are.equal("INPUT_CHANGED", notes[1].command)
+		end)
+
+		it("on_probe_done sends the ON with the channel set when first told", function()
+			setup({}, function(r)
+				r.state.main.input = "TUNER"
+			end)
+			advance(CONNECT_MS + 1000)
+			assert.are.same({ "ON" }, onoff())
+			assert.are.equal("ON", notes[1].command)
+			assert.are.equal("INPUT_CHANGED", notes[2].command)
+			assert.are.equal(3, #notes)
+		end)
+
+		it("stop() ends them", function()
+			connect()
+			tuner:stop()
+			rcv:front_panel("SITUNER")
+			advance(500)
+			assert.are.same({}, notes)
+		end)
+	end)
+
 	describe("SET_INPUT", function()
 		it("3020 selects AM and 3021 selects FM", function()
 			connect()
@@ -259,7 +477,7 @@ describe("dn.tuner", function()
 			assert.are.equal("AM", session:state():get("tuner.band"))
 			reset()
 			assert.are.equal("sent", cmd("SET_INPUT", { INPUT = 3021 }))
-			advance(500)
+			advance(2500)
 			assert.are.same({ "TMANFM" }, writes())
 			assert.are.equal("FM", session:state():get("tuner.band"))
 		end)
@@ -274,7 +492,7 @@ describe("dn.tuner", function()
 
 	describe("commands that send nothing", function()
 		local names = {
-			"START_CH_UP", "STOP_CH_UP", "START_CH_DOWN", "STOP_CH_DOWN", "START_SEARCH_UP", "STOP_SEARCH_DOWN",
+			"STOP_CH_UP", "STOP_CH_DOWN", "START_SEARCH_UP", "STOP_SEARCH_DOWN",
 			"SEARCH_UP", "SEARCH_DOWN", "SCAN_UP", "NUMBER5", "ON", "OFF", "RECALL", "START_PAGE_UP",
 		}
 		for _, name in ipairs(names) do
@@ -332,7 +550,7 @@ describe("dn.tuner", function()
 		it("an AM change goes out on 3020 in kHz, once the frequency has arrived", function()
 			connect()
 			cmd("SET_CHANNEL", { CHANNEL = "1010", BANDTYPE = "AM" })
-			advance(1500)
+			advance(3000)
 			-- the band report alone (with the old FM frequency) sends nothing; the frequencies do
 			local inputs, chans = {}, {}
 			for _, n in ipairs(notes) do
@@ -344,7 +562,7 @@ describe("dn.tuner", function()
 			end
 			assert.are.same({ 530, 1010 }, chans)
 			for _, p in ipairs(inputs) do
-				assert.are.same({ INPUT = 3020, BANDTYPE = "AMBand", MINCHANNEL = 530, MAXCHANNEL = 1710,
+				assert.are.same({ INPUT = 3020, BANDTYPE = "AMBand", MINCHANNEL = 520, MAXCHANNEL = 1710,
 					CHANNELSPACING = 10 }, p)
 			end
 			assert.are.equal("INPUT_CHANGED", notes[#notes - 1].command)
@@ -372,12 +590,12 @@ describe("dn.tuner", function()
 		it("a preset recall notifies its frequency; the preset itself has no notification", function()
 			connect({ tuner_presets = { [3] = "009150" } })
 			cmd("SET_PRESET", { PRESET = 2 })
-			advance(500)
+			advance(1500)
 			assert.are.equal(2, #notes)
 			assert.are.same({ CHANNEL = 9150 }, notes[2].params)
 			notes = {}
 			cmd("SET_PRESET", { PRESET = 4 })
-			advance(500)
+			advance(1500)
 			assert.are.same({}, notes)
 		end)
 
@@ -434,6 +652,7 @@ describe("dn.tuner", function()
 			{ "107.9", nil, "FM", 10790 },
 			{ "10570", nil, "FM", 10570 },
 			{ "520", nil, "AM", 520 },
+			{ "520", "AMBand", "AM", 520 },
 			{ "1710", nil, "AM", 1710 },
 			{ "1010", "AMBand", "AM", 1010 },
 			{ "97", "FM", "FM", 9700 },

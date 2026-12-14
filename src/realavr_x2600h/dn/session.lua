@@ -233,8 +233,31 @@ function M.new(deps, net, hooks, opts)
 		if old and old.timer then
 			old.timer:cancel()
 		end
+		-- PF3 (#39): an input that repeats the zone's pending or current input goes without the input pause.
+		if meta.kind == "input" then
+			local repeated
+			if old then
+				repeated = old.cmd == cmd and old.timer ~= nil -- already written, echo awaited
+			else
+				repeated = echoes(expected, state:get(path))
+			end
+			if repeated then
+				local copy = {}
+				for k, v in pairs(meta) do
+					copy[k] = v
+				end
+				copy.repeat_input = true
+				meta = copy
+			end
+		end
 		pending[path] = { expected = expected, name = meta.name or cmd, cmd = cmd }
 		queue:push(cmd, meta)
+	end
+
+	-- PF2 (#50): new queue timing at once, with no reconnect and no re-read. Any of spacing_ms,
+	-- power_pause_ms, input_pause_ms; a field left out keeps its value.
+	function self.set_timing(_, t)
+		queue:set_timing(t)
 	end
 
 	function self.start()

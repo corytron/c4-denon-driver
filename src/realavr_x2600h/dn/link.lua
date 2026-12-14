@@ -1,4 +1,4 @@
--- RealAVR: connection state machine (heartbeat, backoff, refused). Copyright 2026 Cory Fair. Apache-2.0.
+-- RealAVR: connection state machine (heartbeat, reconnect, refused). Copyright 2026 Cory Fair. Apache-2.0.
 -- Implements design D6 and session-design 5.2. Time comes from deps.now()/deps.after() only.
 
 local M = {}
@@ -6,14 +6,13 @@ local M = {}
 local Link = {}
 Link.__index = Link
 
-local HEARTBEAT_MS = 30000
-local MAX_UNANSWERED = 2
+local HEARTBEAT_MS = 5000 -- PF4 (#56): Denon's driver polls PW? after 5 s of silence
+local MAX_UNANSWERED = 5 -- and drops the link at the sixth silent poll: about 30 s
 local CONNECT_TIMEOUT_MS = 10000
 local REFUSED_WINDOW_MS = 3000
 local REFUSED_STREAK = 2
 local READY_MS = 1000
-local STABLE_MS = 60000
-local BACKOFF = { 5000, 10000, 20000, 40000, 60000 }
+local RECONNECT_MS = 5000 -- every 5 s while down, refused or not
 local REFUSED_DETAIL = "another client may hold the receiver"
 
 function M.new(deps, net, handlers)
@@ -29,7 +28,6 @@ function M.new(deps, net, handlers)
 		parser = parser,
 		cur = "idle",
 		timers = {},
-		backoff_idx = 1,
 		refused_count = 0,
 		unanswered = 0,
 		got_line = false,
@@ -83,26 +81,16 @@ function Link:_begin_connect()
 	self:_set_timer("connect", CONNECT_TIMEOUT_MS, function()
 		self.deps.log.debug("link: connect timeout")
 		self.net.disconnect()
-		self:_fail("lost", "connect timeout", false)
+		self:_fail("lost", "connect timeout")
 	end)
 	self.net.connect()
 end
 
--- Enter lost/refused and schedule the reconnect. refused jumps the backoff to its top.
-function Link:_fail(new_state, detail, jump)
+-- Enter lost/refused and schedule the reconnect, the same 5 s whatever the cause.
+function Link:_fail(new_state, detail)
 	self:_clear_all_timers()
-	local delay
-	if jump then
-		self.backoff_idx = #BACKOFF
-		delay = BACKOFF[#BACKOFF]
-	else
-		delay = BACKOFF[self.backoff_idx]
-		if self.backoff_idx < #BACKOFF then
-			self.backoff_idx = self.backoff_idx + 1
-		end
-	end
 	self:_set_state(new_state, detail)
-	self:_set_timer("reconnect", delay, function()
+	self:_set_timer("reconnect", RECONNECT_MS, function()
 		if self.cur == "lost" or self.cur == "refused" then
 			self:_begin_connect()
 		end
@@ -117,7 +105,7 @@ function Link:_arm_silence()
 		if self.unanswered >= MAX_UNANSWERED then
 			self.deps.log.info("link: receiver silent, reconnecting")
 			self.net.disconnect()
-			self:_fail("lost", "no answer to heartbeat", false)
+			self:_fail("lost", "no answer to heartbeat")
 			return
 		end
 		self.unanswered = self.unanswered + 1
@@ -154,27 +142,22 @@ function Link:_online()
 	self:_set_timer("ready", READY_MS, function()
 		self:_fire_connected()
 	end)
-	self:_set_timer("stable", STABLE_MS, function()
-		self.backoff_idx = 1
-	end)
 end
 
 function Link:start()
 	if self.cur == "idle" or self.cur == "stopped" then
-		self.backoff_idx = 1
 		self.refused_count = 0
 		self:_begin_connect()
 	end
 end
 
--- Stage 3b (#21): a lost or refused link connects now and starts its backoff over.
+-- Stage 3b (#21): a lost or refused link connects now instead of waiting out the 5 s.
 -- Returns true when it started a connect.
 function Link:retry_now()
 	if self.cur ~= "lost" and self.cur ~= "refused" then
 		return false
 	end
 	self:_clear_timer("reconnect")
-	self.backoff_idx = 1
 	self:_begin_connect()
 	return true
 end
@@ -216,9 +199,9 @@ function Link:status(online)
 			self.refused_count = 0
 		end
 		if self.refused_count >= REFUSED_STREAK then
-			self:_fail("refused", REFUSED_DETAIL, true)
+			self:_fail("refused", REFUSED_DETAIL)
 		else
-			self:_fail("lost", "connection closed", false)
+			self:_fail("lost", "connection closed")
 		end
 	end
 	-- OFFLINE in lost/refused: the echo of our own disconnect; nothing to do.

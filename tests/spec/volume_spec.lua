@@ -75,6 +75,12 @@ describe("dn.volume", function()
 			assert.are.equal(0, volume.half_to_level(-4, 160))
 		end)
 
+		it("reads an MV 99 (or 99.5) as level 0, as the stock driver does (#52)", function()
+			assert.are.equal(0, volume.half_to_level(198, 196))
+			assert.are.equal(0, volume.half_to_level(199, 196))
+			assert.are.equal(100, volume.half_to_level(196, 196))
+		end)
+
 		it("does not scale the report by the cap", function()
 			assert.are.equal(25, volume.half_to_level(50, 0))
 			assert.are.equal(25, volume.half_to_level(50, 196))
@@ -90,6 +96,28 @@ describe("dn.volume", function()
 					assert.are.equal(want >= 98 and 100 or want, back, ("cap %d level %d"):format(cap, level))
 				end
 			end
+		end)
+	end)
+
+	describe("ramp_factor (#52)", function()
+		local rows = {
+			-- half-step, step dB, factor
+			{ 0, 0.5, 4 }, { 80, 0.5, 4 }, { 81, 0.5, 2 }, -- up to MV 40: x4 for 0.5 dB
+			{ 0, 1, 3 }, { 80, 1, 3 }, { 81, 1, 2 }, -- x3 for 1 dB
+			{ 40, 2, 3 }, { 80, 2, 3 }, -- and for 2 dB
+			{ 100, 0.5, 2 }, { 140, 1, 2 }, { 140, 2, 2 }, -- up to MV 70: x2
+			{ 141, 0.5, 1 }, { 141, 1, 1 }, { 160, 2, 1 }, { 196, 1, 1 }, -- above 70: plain
+		}
+		for _, r in ipairs(rows) do
+			it(("half %d, step %s dB -> x%d"):format(r[1], tostring(r[2]), r[3]), function()
+				assert.are.equal(r[3], volume.ramp_factor(r[1], r[2]))
+			end)
+		end
+
+		it("makes the bigger step the receiver sees", function()
+			local half = volume.to_half(30)
+			local got = volume.step(half, 0.5 * volume.ramp_factor(half, 0.5), 1, 160)
+			assert.are.equal(volume.to_half(32), got)
 		end)
 	end)
 

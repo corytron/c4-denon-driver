@@ -34,8 +34,12 @@ function M.level_to_half(level, cap)
 end
 
 -- The reported level is the whole-dB MV number (a half-dB is truncated); +18 dB (98) reports as 100, as the
--- stock driver does. The cap does not scale the report.
+-- stock driver does. The cap does not scale the report. An MV 99 (or 99.5) report reads as level 0, as the
+-- stock driver does (#52).
 function M.half_to_level(half, _cap)
+	if half == 198 or half == 199 then
+		return 0
+	end
 	local level = math.floor(clamp(half, 0, MAX_HALF) / 2)
 	if level >= 98 then
 		return 100
@@ -62,6 +66,18 @@ end
 
 function M.step(half, step_db, dir, cap)
 	return clamp(half + dir * round(step_db * 2), 0, cap)
+end
+
+-- The factor a ramp tick multiplies the step by (#52, the stock driver's behaviour; our own constants):
+-- up to MV 40, x4 for a 0.5 dB step and x3 for a larger one; up to MV 70, x2; above 70, the plain step.
+-- `half` is the level before the tick. Taps (pulses) never use it.
+function M.ramp_factor(half, step_db)
+	if half <= 80 then
+		return step_db <= 0.5 and 4 or 3
+	elseif half <= 140 then
+		return 2
+	end
+	return 1
 end
 
 return M

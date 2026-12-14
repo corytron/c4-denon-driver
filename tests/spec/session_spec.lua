@@ -53,7 +53,7 @@ describe("session through driver.lua", function()
 
 	it("connects, reads the receiver silently and ends connected", function()
 		boot({ power = "on" })
-		fake.clock:advance(10000)
+		fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 		assert.are.equal("Connected", last_update(fake, "Connection"))
 		local session = require("dn.session")
 		assert.is_true(#writes(rcv) >= #session.PROBE)
@@ -63,7 +63,7 @@ describe("session through driver.lua", function()
 
 	it("never sends two commands closer than the spacing", function()
 		boot({ power = "on" })
-		fake.clock:advance(10000)
+		fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 		local w = writes(rcv)
 		for i = 2, #w do
 			assert.is_true(w[i].at - w[i - 1].at >= 100, "gap " .. (w[i].at - w[i - 1].at) .. " at write " .. i)
@@ -72,27 +72,30 @@ describe("session through driver.lua", function()
 
 	it("survives chunks split at random points", function()
 		boot({ power = "on" }, { split_seed = 7 })
-		fake.clock:advance(10000)
+		fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 		assert.are.equal("Connected", last_update(fake, "Connection"))
 	end)
 
 	it("reports Lost after the receiver goes silent, then reconnects", function()
 		boot({ power = "on" })
-		fake.clock:advance(10000)
+		fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 		rcv:go_silent(true)
+		local silent_at = fake.clock:now()
 		local before = #fake.updates
-		fake.clock:advance(95000)
+		fake.clock:advance(60000)
 		local saw_lost = false
 		for i = before + 1, #fake.updates do
 			local u = fake.updates[i]
 			if u.name == "Connection" and u.value == "Lost" then
 				saw_lost = true
-				assert.is_true(u.at - 10000 >= 60000, "lost too early at " .. u.at)
+				-- PF4 (#56): 30 s of silence (six 5 s polls), not the old 90 s
+				assert.is_true(u.at - silent_at >= 20000, "lost too early at " .. u.at)
+				assert.is_true(u.at - silent_at <= 35000, "lost too late at " .. u.at)
 			end
 		end
 		assert.is_true(saw_lost)
 		rcv:resume()
-		fake.clock:advance(10000)
+		fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 		assert.are.equal("Connected", last_update(fake, "Connection"))
 	end)
 
@@ -106,7 +109,7 @@ describe("session through driver.lua", function()
 	describe("identity and SDDP (stage 3b)", function()
 		local function boot_with(rcv_opts, persist)
 			boot(rcv_opts, { persist = persist })
-			fake.clock:advance(10000)
+			fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 		end
 
 		local function wrote(line)
@@ -193,7 +196,7 @@ describe("session through driver.lua", function()
 			boot({ power = "on", serial = "DNTEST0000002" }, { persist = { receiver_serial = "DNTEST0000001" } })
 			-- before the link is up and before VIALL2? is answered
 			ReceivedFromProxy(5001, "SET_VOLUME_LEVEL", { OUTPUT = "7000", LEVEL = "30" })
-			fake.clock:advance(10000)
+			fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 			assert.is_false(wrote("MV30"))
 			assert.are.equal("VIALL2?", writes(rcv)[1].line)
 			assert.are.equal("Receiver changed: run Confirm New Receiver", last_update(fake, "Receiver Identity"))
@@ -265,7 +268,7 @@ describe("session through driver.lua", function()
 				bound = { ["1001:6002"] = 77 },
 				persist = { ambient_source = "77:202" },
 			})
-			fake.clock:advance(10000)
+			fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 		end
 
 		local function reading(level, group)
@@ -285,6 +288,7 @@ describe("session through driver.lua", function()
 
 		it("dims the panel in a dark room once the range is learned", function()
 			boot_bound()
+			fake.clock:advance(6000) -- past the 30 s re-bind, now that the connect read is longer (#50)
 			OnBindingChanged(6002, "AMBIENT_LEVEL", true, 77, 400)
 			fake.clock:advance(6000)
 			reading(200)
@@ -323,7 +327,7 @@ describe("session through driver.lua", function()
 				persist = { receiver_serial = "DNTEST0000001" },
 				properties = { ["Debug Mode"] = "Off", ["Panel Follows Room Light"] = "On" },
 			})
-			fake.clock:advance(10000)
+			fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 			OnBindingChanged(6002, "AMBIENT_LEVEL", true, 77, 400)
 			fake.clock:advance(6000)
 			reading(200)
@@ -508,7 +512,7 @@ describe("driver.lua with the receiver proxy (#15)", function()
 		dofile("src/realavr_x2600h/driver.lua")
 		OnDriverInit()
 		OnDriverLateInit()
-		fake.clock:advance(10000)
+		fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 	end)
 
 	after_each(function()
@@ -519,7 +523,7 @@ describe("driver.lua with the receiver proxy (#15)", function()
 	it("turns the main zone on and selects the input a room asks for", function()
 		ReceivedFromProxy(5001, "CONNECT_OUTPUT", { OUTPUT = "4000" })
 		ReceivedFromProxy(5001, "SET_INPUT", { INPUT = "1004", OUTPUT = "4000" })
-		fake.clock:advance(10000)
+		fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 		local sent = {}
 		for _, e in ipairs(rcv:log()) do
 			if e.dir == "rx" then
@@ -539,7 +543,7 @@ describe("driver.lua with the receiver proxy (#15)", function()
 
 	it("ignores the proxy's plain OFF (D24)", function()
 		ReceivedFromProxy(5001, "CONNECT_OUTPUT", { OUTPUT = "4000" })
-		fake.clock:advance(10000)
+		fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 		local before = #rcv:log()
 		ReceivedFromProxy(5001, "OFF", {})
 		fake.clock:advance(2000)
@@ -559,7 +563,7 @@ describe("driver.lua with the receiver proxy (#15)", function()
 
 	it("routes a surround mode on 5001 to dn.sound (stage 3)", function()
 		ReceivedFromProxy(5001, "CONNECT_OUTPUT", { OUTPUT = "4000" })
-		fake.clock:advance(10000)
+		fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 		ReceivedFromProxy(5001, "SET_SURROUND_MODE", { SURROUND_MODE = "21606", OUTPUT = "4000" })
 		fake.clock:advance(2000)
 		assert.is_true(received("MSSTEREO"))
@@ -567,7 +571,7 @@ describe("driver.lua with the receiver proxy (#15)", function()
 
 	it("routes a tuner channel on 5002 to dn.tuner (stage 3)", function()
 		ReceivedFromProxy(5001, "CONNECT_OUTPUT", { OUTPUT = "4000" })
-		fake.clock:advance(10000)
+		fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 		ReceivedFromProxy(5002, "SET_CHANNEL", { CHANNEL = "105.7" })
 		fake.clock:advance(2000)
 		assert.is_true(received("TFAN010570"))
@@ -575,7 +579,7 @@ describe("driver.lua with the receiver proxy (#15)", function()
 
 	it("runs a Programming command and keeps its variable (stage 3)", function()
 		ReceivedFromProxy(5001, "CONNECT_OUTPUT", { OUTPUT = "4000" })
-		fake.clock:advance(10000)
+		fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 		ExecuteCommand("Dimmer", { Brightness = "Dark" })
 		fake.clock:advance(2000)
 		assert.is_true(received("DIM DAR"))
@@ -624,7 +628,7 @@ describe("driver.lua with the on-screen displays (#28)", function()
 		dofile("src/realavr_x2600h/driver.lua")
 		OnDriverInit()
 		OnDriverLateInit()
-		fake.clock:advance(10000)
+		fake.clock:advance(25000) -- the connect read at 250 ms spacing (#50)
 	end)
 
 	after_each(function()
@@ -681,7 +685,7 @@ describe("driver.lua with the speaker layout (#57)", function()
 		dofile("src/realavr_x2600h/driver.lua")
 		OnDriverInit()
 		OnDriverLateInit()
-		fake.clock:advance(10000)
+		fake.clock:advance(30000) -- the connect read takes about 15 s at the 250 ms spacing (PF1)
 	end)
 
 	after_each(function()
@@ -704,7 +708,9 @@ describe("driver.lua with the speaker layout (#57)", function()
 		local before = #fake.sent
 		ReceivedFromProxy(5001, "SET_SURROUND_MODE", { SURROUND_MODE = 30052 })
 		fake.clock:advance(2000)
-		assert.are.equal(before, #fake.sent)
+		for i = before + 1, #fake.sent do -- only the 5 s heartbeat (PF4) may go out
+			assert.are.equal("PW?\r", fake.sent[i].data)
+		end
 		assert.is_truthy(fake.properties["Last Refused"]:find("^DTS Virtual:X: needs no height speakers at "))
 	end)
 
@@ -713,5 +719,205 @@ describe("driver.lua with the speaker layout (#57)", function()
 		ReceivedFromProxy(5001, "SET_SURROUND_MODE", { SURROUND_MODE = 21606 })
 		fake.clock:advance(2000)
 		assert.is_true(#fake.sent > before)
+	end)
+end)
+
+-- PF1-PF4 (#50, #39, #56): the session on its own, with a virtual clock and a scripted net.
+describe("dn.session timing (PF1-PF4)", function()
+	local session_mod = require("dn.session")
+	local now, timers, writes_at, connects, disconnects, sess, states
+
+	local function after(ms, fn)
+		local h = { at = now + ms, fn = fn, live = true }
+		function h:cancel()
+			self.live = false
+		end
+		timers[#timers + 1] = h
+		return h
+	end
+
+	local function advance(ms)
+		local target = now + ms
+		while true do
+			local best, bi
+			for i, h in ipairs(timers) do
+				if h.live and h.at <= target and (not best or h.at < best.at) then
+					best, bi = h, i
+				end
+			end
+			if not best then
+				break
+			end
+			table.remove(timers, bi)
+			now = math.max(now, best.at)
+			best.live = false
+			best.fn()
+		end
+		now = target
+	end
+
+	local function lines_sent()
+		local out = {}
+		for _, w in ipairs(writes_at) do
+			out[#out + 1] = w[2]
+		end
+		return out
+	end
+
+	local function times_of(line)
+		local out = {}
+		for _, w in ipairs(writes_at) do
+			if w[2] == line then
+				out[#out + 1] = w[1]
+			end
+		end
+		return out
+	end
+
+	local function new_session(opts)
+		now, timers, writes_at, connects, disconnects, states = 0, {}, {}, 0, 0, {}
+		local noop = function() end
+		local net = {
+			connect = function()
+				connects = connects + 1
+			end,
+			disconnect = function()
+				disconnects = disconnects + 1
+			end,
+			send = function(data)
+				writes_at[#writes_at + 1] = { now, (data:gsub("\r$", "")) }
+			end,
+		}
+		sess = session_mod.new({ now = function() return now end, after = after, log = { debug = noop, info = noop } },
+			net, { on_connection = function(_, st) states[#states + 1] = st end }, opts)
+		sess:start()
+		sess:status("ONLINE")
+	end
+
+	-- connected, with the connect read's queries answered away (nothing left in the queue)
+	local function connected_idle(opts)
+		new_session(opts)
+		advance(1000)
+		sess:data("CVEND\r")
+		advance(20000)
+		sess:data("PWON\r") -- a line now and then: the link is alive
+	end
+
+	it("spaces commands 250 ms apart by default and waits it before the first (PF1)", function()
+		new_session()
+		advance(1000) -- the link is ready; the connect read is queued now
+		advance(249)
+		assert.are.same({}, lines_sent())
+		advance(1)
+		assert.are.same({ "VIALL2?" }, lines_sent())
+		advance(250)
+		assert.are.same({ "VIALL2?", "PW?" }, lines_sent())
+		assert.are.same({ 1250 }, times_of("VIALL2?"))
+		assert.are.same({ 1500 }, times_of("PW?"))
+	end)
+
+	it("takes a new spacing at once, with no reconnect and no re-read (PF2)", function()
+		connected_idle()
+		local before = #writes_at
+		sess:set_timing({ spacing_ms = 1000, input_pause_ms = 100, power_pause_ms = 100 })
+		assert.are.equal(1, connects)
+		assert.are.equal(0, disconnects)
+		assert.are.equal("connected", sess.link_state())
+		advance(500)
+		assert.are.equal(before, #writes_at, "a change of timing re-reads nothing")
+		sess:send("MUON", { kind = "set" })
+		sess:send("MUOFF", { kind = "set" })
+		advance(4000)
+		sess:data("PWON\r")
+		assert.are.equal(1000, times_of("MUOFF")[1] - times_of("MUON")[1])
+	end)
+
+	it("applies a new input pause to the next input at once (PF2)", function()
+		connected_idle()
+		sess:set_timing({ input_pause_ms = 3000 })
+		sess:set("SIGAME", { kind = "input", key = "SI0" }, "main.input", "GAME")
+		sess:send("MUON", { kind = "set" })
+		advance(10000)
+		assert.are.equal(3000, times_of("MUON")[1] - times_of("SIGAME")[1])
+	end)
+
+	it("sends an input that repeats the one already pending without the input pause (PF3)", function()
+		connected_idle()
+		sess:set("SIGAME", { kind = "input", key = "SI0" }, "main.input", "GAME")
+		advance(1000) -- written, echo awaited
+		sess:set("SIGAME", { kind = "input", key = "SI0" }, "main.input", "GAME")
+		sess:send("MUON", { kind = "set" })
+		advance(10000)
+		local t = times_of("SIGAME")
+		assert.are.equal(2, #t)
+		assert.is_true(times_of("MUON")[1] - t[2] < 500, "no input pause after the repeat")
+	end)
+
+	it("sends an input that repeats the zone's current input without the input pause (PF3)", function()
+		connected_idle()
+		sess:data("SIGAME\r")
+		sess:set("SIGAME", { kind = "input", key = "SI0" }, "main.input", "GAME")
+		sess:send("MUON", { kind = "set" })
+		advance(10000)
+		assert.is_true(times_of("MUON")[1] - times_of("SIGAME")[1] < 500)
+	end)
+
+	it("keeps the input pause for an input that changes the input (PF3)", function()
+		connected_idle()
+		sess:data("SIGAME\r")
+		sess:set("SICD", { kind = "input", key = "SI0" }, "main.input", "CD")
+		sess:send("MUON", { kind = "set" })
+		advance(10000)
+		assert.are.equal(1250, times_of("MUON")[1] - times_of("SICD")[1])
+	end)
+
+	it("keeps the pause when a repeat only replaces the waiting input (PF3)", function()
+		connected_idle()
+		sess:set("SIGAME", { kind = "input", key = "SI0" }, "main.input", "GAME")
+		sess:set("SIGAME", { kind = "input", key = "SI0" }, "main.input", "GAME") -- still waiting: one write
+		sess:send("MUON", { kind = "set" })
+		advance(10000)
+		assert.are.equal(1, #times_of("SIGAME"))
+		assert.are.equal(1250, times_of("MUON")[1] - times_of("SIGAME")[1])
+	end)
+
+	it("does not treat a different pending input as current (PF3)", function()
+		connected_idle()
+		sess:data("SIGAME\r")
+		sess:set("SICD", { kind = "input", key = "SI0" }, "main.input", "CD")
+		advance(1000) -- written
+		sess:set("SIGAME", { kind = "input", key = "SI0" }, "main.input", "GAME")
+		sess:send("MUON", { kind = "set" })
+		advance(3000)
+		sess:data("PWON\r")
+		local t = times_of("SIGAME")
+		assert.are.equal(1, #t) -- (only the second one: the first was SICD)
+		assert.are.equal(1250, times_of("MUON")[1] - t[1])
+	end)
+
+	it("polls PW? every 5 s and drops the link on the sixth silent poll (PF4)", function()
+		connected_idle()
+		local start = now
+		local lost_at
+		for _ = 1, 4000 do
+			advance(10)
+			if sess.link_state() ~= "connected" then
+				lost_at = now - start
+				break
+			end
+		end
+		assert.is_truthy(lost_at)
+		assert.is_true(lost_at >= 25000 and lost_at <= 35000, "lost after " .. tostring(lost_at))
+		assert.is_true(#times_of("PW?") >= 5)
+	end)
+
+	it("reconnects 5 s after a loss, refused or not (PF4)", function()
+		connected_idle()
+		sess:status("OFFLINE")
+		assert.are.equal("lost", sess.link_state())
+		advance(4999)
+		assert.are.equal(1, connects)
+		advance(1)
+		assert.are.equal(2, connects)
 	end)
 end)

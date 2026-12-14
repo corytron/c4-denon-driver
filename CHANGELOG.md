@@ -5,6 +5,17 @@ dealers, with the issue number.
 
 ## Unreleased
 
+- Matches Denon's own driver where RealAVR had differed (#49-#56):
+  - commands are spaced 250 ms apart, and timing settings apply without reconnecting;
+  - a silent receiver is noticed within about 30 s, with a retry every 5 s;
+  - a repeated input skips the input pause;
+  - the main volume step defaults to 0.5 dB, with faster ramps at low volume and a new Volume Ramp Rate setting;
+  - after a zone turns on, its state is read again, and the receiver proxy follows the whole unit's power;
+  - the menu keys drive the receiver's on-screen menu;
+  - play, pause, stop and skip work on HEOS Music and Bluetooth;
+  - the tuner pauses after a band change, the Tuner proxy shows on and off, channel and skip keys tune, and the AM minimum is 520 kHz;
+  - Debug Mode turns itself off after 90 minutes;
+  - the power-management and FM/AM declarations of Denon's driver are added.
 - Project start: design and research (#1).
 - The driver talks to the receiver: one telnet connection on port 23 with spaced, coalesced commands, a heartbeat, reconnect with backoff, a silent read of the receiver at every connect, and the properties Connection, Last Refused, Command Spacing (ms) and Input Change Pause (ms) (#9).
 - Found by the new session simulation and fixed: Control4 commands no longer wait behind the connect-time read, the receiver is read again after it powers on, the heartbeat keeps the command spacing, a driver restart no longer drops its fresh connection, and a Zone 2 answer no longer ends the connect read early (#12).

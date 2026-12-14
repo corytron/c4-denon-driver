@@ -71,11 +71,19 @@ Parser: `TFAN` + 6 digits `n`: `n >= 50000` → `{kind="tuner", key="freq", band
 | `PULSE_CH_UP`/`PULSE_CH_DOWN`, `PRESET_UP`/`PRESET_DOWN` | `TPANUP`/`TPANDOWN` | channel up/down walks presets, as the stock driver's capabilities say |
 | `SET_PRESET {PRESET}` | `TPAN%02d` of PRESET + 1 | the stock driver treats PRESET as 0-based; check C10 (§8). Outside 1-56 after the shift → "refused". |
 | `SET_INPUT {INPUT}` on 5002 | 3020 → `TMANAM`, 3021 → `TMANFM` | |
-| `START_*`/`STOP_*`, `SCAN_*`, `SEARCH_*`, digits, `ON`, `OFF` | nothing ("ignored", logged) | no ramps; no search capability; plain ON/OFF ignored as D24 |
+| `START_CH_UP`/`START_CH_DOWN` | `TPANUP`/`TPANDOWN` | one step a press (#51) |
+| `SKIP_FWD`/`SKIP_REV` | `TFANUP`/`TFANDOWN` | #51 |
+| `INPUT_TOGGLE` | `TMANAM` when the state's band is FM, `TMANFM` when AM | refused while the band is unknown (#51) |
+| `REQUEST_CURRENT_MEDIA_INFO` | `TMAN?` then `TFAN?` | answers reach the proxy through state (#51) |
+| other `START_*`/`STOP_*`, `SCAN_*`, `SEARCH_*`, digits, `ON`, `OFF` | nothing ("ignored", logged) | no ramps; no search capability; plain ON/OFF ignored as D24 |
 
-The tuner never selects the receiver's input: the room's source selection does that through 4011→3011 (stage 2). This departs from the stock driver, which selects TUNER on every `SET_CHANNEL`.
+The tuner never selects the receiver's input: the room's source selection does that through 4011→3011 (stage 2). The stock driver does not either: its `SET_CHANNEL` selects the AM/FM band (when it differs from the last one it set), not the TUNER input (corrected in #51).
 
-Notifications to 5002, from state only: on a change of `tuner.freq` or `tuner.band`, `INPUT_CHANGED {INPUT=3020|3021, BANDTYPE="AMBand"|"FMBand", MINCHANNEL, MAXCHANNEL, CHANNELSPACING}` then at once `CHANNEL_CHANGED {CHANNEL}` (PP `26/_1`, `_2`: both, in that order). US limits: FM 8750-10790 spacing 20; AM 530-1710 spacing 10. Our antenna ids are 3020/3021, so `BANDTYPE` is always sent (the id rule of PP `26/_1` does not apply to them). Presets have no proxy notification; they are a variable (§4). The set once in `on_probe_done`.
+After a band select (`SET_CHANNEL` with a band change, `SET_INPUT`, `INPUT_TOGGLE`) the queue holds before the next command: `M.BAND_PAUSE_MS`, FM 2000 ms and AM 1250 ms, passed as `meta.pause_ms` on a `kind = "input"` command (#51, PF5).
+
+Proxy ON/OFF (#51, PF6): `on_change` of `main.input` or `main.power` (and `on_probe_done`) sends `ON` to 5002 when `main.input` is `TUNER` and `main.power` is `on`, then the channel from state; `OFF` when either stops being so. Never from a command sent.
+
+Notifications to 5002, from state only: on a change of `tuner.freq` or `tuner.band`, `INPUT_CHANGED {INPUT=3020|3021, BANDTYPE="AMBand"|"FMBand", MINCHANNEL, MAXCHANNEL, CHANNELSPACING}` then at once `CHANNEL_CHANGED {CHANNEL}` (PP `26/_1`, `_2`: both, in that order). US limits: FM 8750-10790 spacing 20; AM 520-1710 spacing 10. Our antenna ids are 3020/3021, so `BANDTYPE` is always sent (the id rule of PP `26/_1` does not apply to them). Presets have no proxy notification; they are a variable (§4). The set once in `on_probe_done`.
 
 Capabilities (coordinator): `has_tune_up_down` True, `has_preset_up_down` True, `has_discrete_preset` True, `preset_count` 56, `has_discrete_channel_select` True, `has_search_up_down` False, `has_feedback` True, `preface_band_with_tuner` True (as the stock driver; agent B checks PP `25` for each and says if one is not a tuner capability).
 
@@ -174,9 +182,12 @@ Agent C checks each wire string against INV §4-§10 and the probe; one that is 
 | Surround ids | its own | the same ids for the 17 shared modes | |
 | Bass/treble | Raw 44-56, `PSTONE CTRL ON` before each set; no feedback | Same scale and the same tone-on step (only when off); feedback from the receiver | D3 |
 | Tuner frequency | `nnnn.nn` format | the same (our inventory had it reversed) | |
-| Tuner presets | PRESET + 1 | the same | check C10 |
-| Tuner and input | `SET_CHANNEL` also selects TUNER | never selects an input | rooms select sources (K18) |
-| Tuner band limits | placeholder values | US FM 8750-10790/20, AM 530-1710/10 | PP 26 |
+| Tuner presets | Addresses a preset as a letter A-G plus 1-8; PRESET + 1 | Sends `TPANnn` (01-56) of PRESET + 1, from the sheet; the numbering is the same, the wire form differs on purpose | check C10 on hardware (#51) |
+| Tuner and input | `SET_CHANNEL` selects the AM/FM band, and only when it differs from the band it last set; it does not select the TUNER input | the same: the band first when it differs from the receiver's, never an input | rooms select sources (K18); corrected in #51 |
+| Band change pause | holds the queue 2 s after an FM band select and its input pause (1.25 s) after an AM one | the same (`meta.pause_ms`: FM 2000, AM 1250), so the frequency that follows is not lost | PF5, #51 |
+| Tuner proxy ON/OFF | ON when the input becomes the tuner, OFF when it leaves or the main zone goes off | the same, from the receiver's `main.input` and `main.power` reports only; ON is followed by the channel from state | PF6, #51 |
+| Tuner keys | `START_CH_UP/DOWN` step the preset, `SKIP_FWD/REV` step the frequency, `INPUT_TOGGLE` flips AM/FM, `REQUEST_CURRENT_MEDIA_INFO` re-reads the band | the same (`TPANUP/DOWN`, `TFANUP/DOWN`, band flip, `TMAN?` and `TFAN?`); one step a `START_CH_*`, the `STOP_CH_*` ignored; `SCAN_*` stay out (no discrete command, D8) | PF7, #51 |
+| Tuner band limits | placeholder values; reports 520 kHz as the AM minimum | US FM 8750-10790/20, AM 520-1710/10 (520 as the stock driver reports) | PP 26; PF7 |
 | Programming commands | 70 one-shot commands (`DIMMER_DIM`, `MULTEQ_FLAT`, …), no variables, no events | parameterised commands with variables, events and conditionals | D7 |
 | Repeat, Random, Restart, Option | present | absent (no discrete command on this generation; Restart: never-send list D8) | D8 |
 
