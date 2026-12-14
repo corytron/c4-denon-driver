@@ -994,6 +994,33 @@ describe("dn.session timing (PF1-PF4)", function()
 			assert.are.equal(2, writes_of("PSBAS ?"), "one re-read per silence, never a loop")
 		end)
 
+		it("never reads again while the receiver is in standby, which ends no read (#66 review)", function()
+			new_session()
+			sess:data("PWSTANDBY\r")
+			chatter(16000)
+			sess:refresh() -- Refresh State: the whole read, which a standby receiver never closes
+			for _ = 1, 40 do
+				advance(7000) -- a heartbeat goes out unanswered, then the receiver says it is in standby
+				sess:data("PWSTANDBY\r")
+			end
+			assert.is_true(writes_of("PSBAS ?") <= 2, "no re-read per silence in standby")
+		end)
+
+		it("never loops after a power-on read that standby cuts short (#66 review)", function()
+			new_session()
+			chatter(16000)
+			sess:data("CVEND\r")
+			advance(2000)
+			sess:data("PWON\r") -- read again on power-on
+			advance(3000)
+			sess:data("PWSTANDBY\r") -- off again before that read ends: no CVEND will come
+			for _ = 1, 40 do
+				advance(7000)
+				sess:data("PWSTANDBY\r")
+			end
+			assert.is_true(writes_of("PSBAS ?") <= 3, "no re-read per silence in standby")
+		end)
+
 		it("does not read again when the receiver answers all along", function()
 			new_session()
 			chatter(20000)

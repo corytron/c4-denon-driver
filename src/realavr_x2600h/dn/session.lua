@@ -174,6 +174,11 @@ function M.new(deps, net, hooks, opts)
 		if silent and saw_cvend and queue:size() == 0 then
 			end_probe()
 		end
+		if state:get("unit.power") == "standby" then
+			-- A receiver in standby never ends a read (no CVEND): the read is over, nothing re-reads (#66 review B1)
+			read_open = false
+			silence_hit = false
+		end
 		if silence_hit then
 			-- The first line after a silence that swallowed read answers: read again, once per silence
 			-- (the silence is over, so the heartbeat count is zero and this cannot loop).
@@ -226,7 +231,7 @@ function M.new(deps, net, hooks, opts)
 				kind = "query",
 				on_sent = function()
 					written() -- FU2: unanswered counts heartbeats written, not pushed
-					if read_open then
+					if read_open and state:get("unit.power") ~= "standby" then
 						silence_hit = true -- FU3
 					end
 				end,

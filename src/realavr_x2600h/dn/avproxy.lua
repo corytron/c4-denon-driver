@@ -819,6 +819,9 @@ function Proxy:_power_changed(z, value)
 			rec.retried = true
 			rec.seen_on = false
 			self:_info(ZONES[z].name .. " reported off after our ON: sending it once more (D13)")
+			-- a level still queued would go to the off zone and then again by FU5 (#66 review M1)
+			self.session:drop("V" .. z)
+			self.waiting[z] = nil
 			self:_send_power_on(z)
 			-- FU5: the level asked since our ON waits for the zone to report on, like any set for a zone
 			-- that is not on; it was lost with the zone

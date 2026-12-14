@@ -1624,6 +1624,18 @@ describe("dn.avproxy", function()
 			assert.are.equal(33, rcv.state.zone2.volume)
 		end)
 
+		it("never writes a queued level to the zone that dropped, nor twice (#66 review)", function()
+			connect()
+			cmd("CONNECT_OUTPUT", { OUTPUT = 4001 })
+			advance(600) -- the zone reports on; the power pause still runs
+			cmd("SET_VOLUME_LEVEL", { LEVEL = 33, OUTPUT = 4001 })
+			advance(300)
+			rcv:front_panel("Z2OFF") -- dropped within the pause, the level still queued
+			advance(12000)
+			assert.are.same({ "Z2ON", "Z2ON", "Z233" }, writes()) -- the level only after the retried ON
+			assert.are.equal(33, rcv.state.zone2.volume)
+		end)
+
 		it("does not send the level again when the receiver already reports it", function()
 			connect()
 			cmd("CONNECT_OUTPUT", { OUTPUT = 4001 })

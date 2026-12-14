@@ -320,15 +320,15 @@ R6, as decided: a level set before `MVMAX` is known maps against the property ca
 
 **Also seen, no counter:** a release from the hold timer (R7) read as a ramp step (context *timer*) by B6 and B13; round 5 gave it the context *hold* (C23).
 
-**Follow-ups (2026-12-14, #61 and the issues FU1-FU12 of `docs/followups-design.md` close).** The parity-fix timing of PR #60 left two judges stale and one driver redundancy: A4's 60 s became 24 s (PF2), and A3 (`queue_growth`, 12 588 / 10⁶) was the after-ON read (PF9) queueing ZM?, SI?, MV?, MU?, Z2? and Z2MU? while the power-on re-read already held them: `_read_after_on` now skips a query whose `probe:` key is queued (`session:queued`). FU5 (the D13 retry re-sends the last level) first raised B7 `late_command` to 539: it now re-sends only a level the user asked for (not a ramp step or an enforced cap, `asked_ramp`), never later than HOLD_MS after that ask, and not when the receiver already reports it; a held level released after the retry keeps the time of the first held ask. The harness counts PULSE_VOL_* as the room's volume ask, as SET_VOLUME_LEVEL. Parity `--parity 2000 --seed 7` identical. 10⁶ trials:
+**Follow-ups (2026-12-14, #61 and the issues FU1-FU12 of `docs/followups-design.md` close).** The parity-fix timing of PR #60 left two judges stale and one driver redundancy: A4's 60 s became 24 s (PF2), and A3 (`queue_growth`, 12 588 / 10⁶) was the after-ON read (PF9) queueing ZM?, SI?, MV?, MU?, Z2? and Z2MU? while the power-on re-read already held them: `_read_after_on` now skips a query whose `probe:` key is queued (`session:queued`). FU5 (the D13 retry re-sends the last level) first raised B7 `late_command` to 539: it now re-sends only a level the user asked for (not a ramp step or an enforced cap, `asked_ramp`), never later than HOLD_MS after that ask, and not when the receiver already reports it, and the retry drops a level still queued for the off zone (review M1); a held level released after the retry keeps the time of the first held ask. The PR #66 review found a re-read loop in standby (a standby receiver never sends CVEND): standby now closes the read and a heartbeat sets `silence_hit` only outside standby; the simulation's output fell from 706 664 to 615 282 lines on 2 000 trials. The harness counts PULSE_VOL_* as the room's volume ask, as SET_VOLUME_LEVEL. Parity `--parity 2000 --seed 7` identical. 10⁶ trials:
 
 | Counter | Trials / 10⁶ | Class |
 |---|---|---|
-| A2 slider_lost | 951 | R6 by design and #14 silent windows (§8 round 5) |
-| A3 queue_growth | 1 | one burst over 64 during a re-read; open |
-| A7 state_stale | 137 | #14: silences shorter than 5 s just after connect (FU3 re-reads after one unanswered heartbeat only) |
+| A2 slider_lost | 1 026 | R6 by design and #14 silent windows (§8 round 5) |
+| A3 queue_growth | 0 | |
+| A7 state_stale | 141 | #14: silences shorter than 5 s just after connect (FU3 re-reads after one unanswered heartbeat only) |
 | B4 enforce_rate | 4 | by design |
-| B5 proxy_stale | 121 | #14 |
+| B5 proxy_stale | 111 | #14 |
 | B7 late_command | 0 | |
 | B8 standby_other_on | 7 | #14 |
 | all others | 0 | |
