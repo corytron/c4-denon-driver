@@ -113,9 +113,30 @@ function M.new(deps, net, hooks, opts)
 		return value == expected
 	end
 
+	-- PF3 review M1: a zone's input state is current only once the receiver reported it after the zone's or the
+	-- unit's last power change; until then a "repeat" of it may be a real switch and keeps the input pause.
+	local input_fresh = {}
+
+	local function track_fresh(changed, path)
+		if not path then
+			return
+		end
+		local zone, leaf = path:match("^(%w+)%.(%w+)$")
+		if leaf == "input" then
+			input_fresh[zone] = true
+		elseif changed and leaf == "power" then
+			if zone == "unit" then
+				input_fresh = {}
+			else
+				input_fresh[zone] = nil
+			end
+		end
+	end
+
 	local function on_line(line)
 		local ev = parser.parse(line)
 		local changed, path = state:apply(ev)
+		track_fresh(changed, path)
 		if path and pending[path] then
 			local p = pending[path]
 			if echoes(p.expected, state:get(path)) then
@@ -239,7 +260,8 @@ function M.new(deps, net, hooks, opts)
 			if old then
 				repeated = old.cmd == cmd and old.timer ~= nil -- already written, echo awaited
 			else
-				repeated = echoes(expected, state:get(path))
+				local zone = path:match("^(%w+)%.input$")
+				repeated = zone ~= nil and input_fresh[zone] == true and echoes(expected, state:get(path))
 			end
 			if repeated then
 				local copy = {}
