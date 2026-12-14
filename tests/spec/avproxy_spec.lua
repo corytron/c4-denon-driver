@@ -1868,6 +1868,23 @@ describe("dn.avproxy", function()
 			assert.is_nil(proxy.asked[0])
 		end)
 
+		it("drops the ramp's last level at STOP even when the ramp already ended at the cap (#67)", function()
+			connect({ volume = 76 }, { step_main = 1, max_db = -2 })
+			session:set_timing({ spacing_ms = 1000 })
+			cmd("START_VOL_UP", { OUTPUT = 4000 })
+			for _ = 1, 100 do -- until the tick that queues MV78, the cap, ends the ramp by itself
+				if not proxy.ramps[0] then
+					break
+				end
+				advance(50)
+			end
+			assert.is_nil(proxy.ramps[0])
+			assert.is_true(proxy.waiting[0] == true, "the cap level is still queued")
+			cmd("STOP_VOL_UP", { OUTPUT = 4000 })
+			advance(5000)
+			assert.are.same({ "MV77" }, writes())
+		end)
+
 		it("leaves a level queued by a tap alone when no ramp runs", function()
 			slow()
 			cmd("PULSE_VOL_UP", { OUTPUT = 4000 })

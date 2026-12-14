@@ -562,11 +562,12 @@ local function stop(self, _, params)
 	local z = zone_of(params)
 	if self.ramps[z] then
 		self:_stop_ramp(z)
-		-- FU8: a level of the ramp that never went out must not go out after STOP
-		if self.waiting[z] and self.session:drop("V" .. z) then
-			self.waiting[z] = nil
-			self.tgt[z], self.asked[z], self.asked_at[z] = nil, nil, nil
-		end
+	end
+	-- FU8: a level of a ramp that never went out must not go out after STOP, even when the ramp already
+	-- ended by itself (#67)
+	if self.waiting[z] and self.asked_ramp[z] and self.session:drop("V" .. z) then
+		self.waiting[z] = nil
+		self.tgt[z], self.asked[z], self.asked_at[z] = nil, nil, nil
 	end
 	return "stopped"
 end
