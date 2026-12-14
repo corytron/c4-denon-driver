@@ -226,6 +226,8 @@ dd { margin: 2px 0 6px 18px; }
 
 <ol>
 <li><b>Install the driver file</b> <code>realavr_x2600h.c4z</code> through <b>Driver</b> &#9656; <b>Add or Update Driver or Agent&hellip;</b>.
+<img src="img/add-driver-menu.png" width="296" alt="Composer's Driver menu with Add or Update Driver or Agent highlighted">
+<p class="caption">Composer's <b>Driver</b> menu with <b>Add or Update Driver or Agent&hellip;</b> highlighted: the one route for installing and for updating.</p>
 <ul><li><b>Check:</b> the driver is in Composer's driver list. If this is an update of a RealAVR already in the project, chapter 16 applies instead, and the device keeps its bindings and programming.</li></ul></li>
 
 <li><b>Add the device to the receiver's room.</b> In <b>System Design</b>, select the room; in the <b>Items</b> pane, on the <b>Search</b> tab, type <code>X2600H</code>. Pick <b>RealAVR for Denon AVR-X2600H</b>, model <code>AVR-X2600H (RealAVR)</code>, manufacturer <b>Denon</b>, and double-click it. One device per receiver. Added fresh, the device binds its own proxies (the receiver, the Tuner, HEOS Music and Bluetooth) by itself.
@@ -327,6 +329,10 @@ dd { margin: 2px 0 6px 18px; }
 <p>The device has these connections in Composer's <b>Connections</b> view. Names are exactly as Composer shows them; the number is the binding id, useful when reading a trace. There are 38 connections in all (the four proxies, the room, output, input and tuner connections, the network connection and the optional light-sensor connection). Their ids and counts are fixed from the first release: adding a connection later is possible, but changing or removing one is not, and a change to how many inputs the receiver declares needs a controller reboot (chapter 16).</p>
 
 <p>In short: 7000 and 7001 are what a room's end points bind to; 4000, 4001 and 2000 are what leaves the receiver (speakers and monitor); 1001 to 1009 and 3001 to 3013 are what arrives, one id pair per <i>source</i> (for example 1003 and 3003 both mean <b>Blu-ray</b>). When a room picks a source, Director sends the receiver an input id and the driver turns either id of the pair into that source's input command (<code>SIBD</code> for Blu-ray), then tells Control4 which input and output the receiver reports, so Navigator shows the same source.</p>
+<img src="img/connections.png" width="700" alt="The top of the device's connection list: the HDMI and audio inputs">
+<p class="caption">The top of the device's <b>Connections</b> list: each source's HDMI input, then its analog and digital audio inputs. Here a game console and an Apple TV are bound.</p>
+<img src="img/connections-outputs.png" width="700" alt="The rest of the connection list: the internal sources, the outputs, the light sensor input and the room outputs">
+<p class="caption">The rest of the list: Phono and the driver's own Tuner, HEOS Music and Bluetooth sources, the HDMI monitor and speaker outputs, the ambient light input and the two zones' room outputs.</p>
 
 <table>
 <tr><th>Connection (id)</th><th>What to bind</th></tr>
@@ -946,6 +952,8 @@ dd { margin: 2px 0 6px 18px; }
 <ul>
 <li>It is read from the receiver's setup page (the page of chapter 8, HTTPS port 10443, the Speaker Config menu). Nothing is written to it.</li>
 <li>It shows in <b>Speaker Layout</b>, for example <code>5.1.2: front, center, surround, front height, subwoofer</code>. The numbers are the bed, the subwoofer and the height speakers; the words are the groups the receiver has set.</li>
+<img src="img/speaker-layout.png" width="630" alt="The Speaker Layout property reading 5.0.2: front, center, surround, front height">
+<p class="caption"><b>Speaker Layout</b> on a 5.0.2 system: front, center and surround speakers with front heights, and no subwoofer.</p>
 <li><b>When it is read:</b> at every connect, 1 second after the connect read; 15 seconds after the main zone powers on (so it stays out of the power-on and the input selection of chapter 6); every 6 hours while connected; and when the <b>Refresh State</b> action runs. A change updates <b>Speaker Layout</b> and the rules at once and logs one information line.</li>
 <li><b>If it cannot be read</b> (Setup Lock is on, the page gave an error, it was not read yet, or the receiver does not offer it as the driver expects), <b>Speaker Layout</b> reads <code>Not read: ...</code> and why, and <b>nothing is held back</b>: the receiver decides. A failed later read keeps the last good layout.</li>
 <li><b>Confirm New Receiver</b> forgets the layout and reads again, so the old receiver's layout never gates the new one. The layout is not read while the driver refuses commands for a receiver it has not confirmed.</li>
@@ -1249,6 +1257,12 @@ dd { margin: 2px 0 6px 18px; }
 
 <h2 id="properties">11. Properties</h2>
 <p>In the order Composer shows them. &ldquo;You&rdquo; means you may edit it; &ldquo;read-only&rdquo; means the driver writes it; &ldquo;developer&rdquo; means it exists for diagnostics and should be left alone. A timing or volume property applies at once, with no reconnect.</p>
+<img src="img/properties.png" width="700" alt="The top of the device's Properties page: identity, panel and on-screen display settings">
+<p class="caption">The top of the <b>Properties</b> page: the receiver's identity, Panel Follows Room Light and the per-input volume pop-ups. (Taken on build 64.)</p>
+<img src="img/properties-sound.png" width="700" alt="The bottom of the Properties page: status, timing, volume and debug settings">
+<p class="caption">The bottom of the page: the on-screen display summary, Speaker Layout, Connection, Last Refused, then the timing and volume settings and Debug Mode, all at their defaults except Panel Follows Room Light.</p>
+<img src="img/set-button.png" width="700" alt="A property row after editing, with its Set and Cancel buttons">
+<p class="caption">A property row after editing: only <b>Set</b> hands the change to the driver; <b>Cancel</b> puts the old value back.</p>
 <table>
 <tr><th>Property</th><th>Who</th><th>Default</th><th>What it shows or does</th></tr>
 <tr><td><b>Driver Version</b></td><td>read-only</td><td></td><td>The build number of the installed driver. A newer build has a higher number (chapter 16).</td></tr>
@@ -1448,6 +1462,8 @@ dd { margin: 2px 0 6px 18px; }
 
 <h2 id="actions">12. Actions</h2>
 <p>On the device's <b>Actions</b> tab.</p>
+<img src="img/actions.png" width="400" alt="The device's Actions tab with its four buttons">
+<p class="caption">The <b>Actions</b> tab: Confirm New Receiver, Refresh State, Receiver Standby and Reconnect.</p>
 <table>
 <tr><th>Action</th><th>What it does</th></tr>
 <tr><td><b>Reconnect</b></td><td>Drops the connection to the receiver and makes it again.</td></tr>
@@ -1502,6 +1518,9 @@ dd { margin: 2px 0 6px 18px; }
 
 <h2 id="programming">13. Programming</h2>
 <p>The device's own commands, events, variables and conditionals are in Composer's <b>Programming</b> view under the device. Their names are fixed from the first release: programming written for one release keeps working in the releases after it. Variables show what the receiver reports; they are read-only and fill in after the first read of the receiver. Commands act on the receiver, and while <b>Receiver Identity</b> reads <code>Receiver changed: run Confirm New Receiver</code> they do nothing (chapter 3).</p>
+
+<img src="img/programming-commands.png" width="528" alt="The device's commands in Programming, with the surround mode list open">
+<p class="caption">The device's <b>Commands</b> in Programming, with the Surround Sound list open: the 16 modes the X2600H can choose.</p>
 
 <h3 id="programming-how">How Programming reaches the receiver</h3>
 <p>A command, an event or a conditional is Control4 programming like any other, with these rules that come from the driver:</p>
